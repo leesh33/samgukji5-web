@@ -223,12 +223,14 @@ const PROVIDER_LABEL = { google: 'Google', kakao: '카카오', apple: 'Apple' };
 
 /* ---------- iOS 앱(Expo WebView 래퍼) 다리 ----------
    앱은 페이지 스크립트보다 먼저 아래를 심는다.
-     window.__SAMGUK_NATIVE__ = { shell: 'ios', appleAuth: true, appVersion: '1.0.0' }
+     window.__SAMGUK_NATIVE__ = { shell: 'ios', appleAuth: true, storeReview: true, rewardedAd: true, appVersion: '1.0.1' }
    앱 안에서는 페이지가 외부 주소로 이동하지 않는다(로그인 창은 앱이 띄운다).
      · Apple  : 앱의 네이티브 Sign in with Apple → id_token → Supabase id_token grant
      · Google·카카오 : 앱이 ASWebAuthenticationSession 으로 열고 `samguk://auth-callback` 으로 돌아옴
    돌아온 주소는 앱이 window.SamgukNative.oauthCallback(url) 로 넘겨 준다(PKCE verifier 는 이 페이지에 있음).
-   웹에서는 지금처럼 페이지 이동(OAuth 리다이렉트) 방식 그대로 — 앱 밖 동작은 달라지지 않는다. */
+   웹에서는 지금처럼 페이지 이동(OAuth 리다이렉트) 방식 그대로 — 앱 밖 동작은 달라지지 않는다.
+   1.0.1 — 앱 평점·보상형 광고 다리. storeReview / rewardedAd 가 true 인 앱에서만
+   ads.js 가 앱 평점과 「광고 보고 금·군량 보급」을 연다. */
 const NATIVE_REDIRECT = 'samguk://auth-callback';
 
 function nativeInfo() {
@@ -756,6 +758,15 @@ try {
     },
     native: nativeApp,
     appleReady() { return !!(nativeInfo() && nativeInfo().appleAuth); },
+    /* 1.0.1 — 보상형 광고·앱 평점 결과. ads.js 가 넘겨 준 자리로 전달한다. */
+    onRewardedAdResult(requestId, status) {
+      const fn = globalThis.__SAMGUK_AD_RESULT__;
+      return typeof fn === 'function' ? fn(requestId, status) : 'ok';
+    },
+    onReviewResult(status) {
+      const fn = globalThis.__SAMGUK_REVIEW_RESULT__;
+      return typeof fn === 'function' ? fn(status) : 'ok';
+    },
     deleteAccount: deleteAccountAndData,
     state,
     signOut: signOutNow,

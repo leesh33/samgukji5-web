@@ -5,7 +5,7 @@
   "type": "module",
   "description": "삼국 한 턴 — 다크 우드·금빛 HD-2D 스타일 웹 전략 게임",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "serve": "python3 -m http.server 4173"
   }
 }

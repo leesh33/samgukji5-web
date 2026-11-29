@@ -10,6 +10,7 @@ import { openLegal } from './legal.js';
 import { createMapView } from './mapview.js';
 import { sfx } from './audio.js';
 import * as Cloud from './sync.js';
+import * as SamgukAds from './ads.js';
 import * as Legion from './legion.js';
 import * as LGC from './legion-core.js';
 
@@ -683,6 +684,108 @@ function refreshContinue() {
   if (b) b.disabled = !localStorage.getItem(KEYS.auto);
 }
 
+/* ---------- 1.0.1 iOS 앱 — 보상형 광고 보급 ----------
+   앱(window.__SAMGUK_NATIVE__.rewardedAd)에서만 버튼을 내보낸다.
+   웹 브라우저·1.0.0 앱에서는 광고 다리가 없어 버튼이 보이지 않고, 이 코드는 아무 일도 하지 않는다. */
+const AD_SUPPLY_GOLD = 0.2;   // 곳간 상한의 20% (최소 300)
+const AD_SUPPLY_FOOD = 0.2;   // 곳간 상한의 20% (최소 600)
+
+function adSupplyAvailable() {
+  return !!(game && !game.gameOver && SamgukAds.adsAvailable());
+}
+
+/** 올해 보급을 아직 받지 않았는가 — 한 해에 한 번 */
+function adSupplyLeft() {
+  return !!game && game.adSupplyYear !== game.year;
+}
+
+/** 보급 버튼은 앱 + 아직 올해 것을 받지 않았을 때만 */
+function refreshAdSupply() {
+  const b = $('#btn-ad-supply');
+  if (!b) return;
+  b.hidden = !(adSupplyAvailable() && adSupplyLeft());
+}
+
+/* 보급은 군주가 있는 성(없으면 첫 성)에 —— 곳간 상한까지만 쌓인다 */
+function adSupplyCityId() {
+  const f = game.factions[game.playerId];
+  const lord = f && f.lord ? game.generals[f.lord] : null;
+  if (lord && lord.city && game.cities[lord.city] && game.cities[lord.city].owner === game.playerId) return lord.city;
+  return E.factionCities(game, game.playerId)[0] || null;
+}
+
+function adSupplyPlan() {
+  const cityId = adSupplyCityId();
+  if (!cityId) return null;
+  const c = game.cities[cityId];
+  const store = E.cityStoreCap(game, cityId);
+  const gold = Math.max(300, Math.round(store.gold * AD_SUPPLY_GOLD));
+  const food = Math.max(600, Math.round(store.food * AD_SUPPLY_FOOD));
+  return { cityId, gold, food, room: { gold: Math.max(0, store.gold - c.gold), food: Math.max(0, store.food - c.food) } };
+}
+
+function openAdSupply() {
+  const plan = adSupplyPlan();
+  if (!plan) { toast('보급할 성이 없습니다.'); return; }
+  const name = CITY_BY_ID[plan.cityId].ko;
+  openSheet('광고 보고 보급', `
+    <p class="note">광고를 끝까지 보면 <b style="color:#f5d97a">${name}</b>에 금·군량을 보급합니다.</p>
+    <div class="officer-row" style="pointer-events:none">
+      <div class="or-main"><div class="or-name">금</div><div class="or-stats">지금 ${fmt(game.cities[plan.cityId].gold)} / 곳간 상한 ${fmt(E.cityStoreCap(game, plan.cityId).gold)}</div></div>
+      <b style="color:#f5d97a;font-size:15px">+${fmt(Math.min(plan.gold, plan.room.gold))}</b>
+    </div>
+    <div class="officer-row" style="pointer-events:none">
+      <div class="or-main"><div class="or-name">식량</div><div class="or-stats">지금 ${fmt(game.cities[plan.cityId].food)} / 곳간 상한 ${fmt(E.cityStoreCap(game, plan.cityId).food)}</div></div>
+      <b style="color:#f5d97a;font-size:15px">+${fmt(Math.min(plan.food, plan.room.food))}</b>
+    </div>
+    <p class="note">한 해에 한 번 받을 수 있습니다. 광고를 끝까지 보지 않으면 아무것도 바뀌지 않습니다.</p>
+    <button class="btn big" data-act="ad-supply-go" style="margin-top:6px">광고 보고 보급받기</button>
+  `);
+}
+
+function grantAdSupply() {
+  const cityId = adSupplyCityId();
+  if (!cityId) return null;
+  const c = game.cities[cityId];
+  const store = E.cityStoreCap(game, cityId);
+  const before = { gold: c.gold, food: c.food };
+  c.gold = Math.min(store.gold, c.gold + Math.max(300, Math.round(store.gold * AD_SUPPLY_GOLD)));
+  c.food = Math.min(store.food, c.food + Math.max(600, Math.round(store.food * AD_SUPPLY_FOOD)));
+  game.adSupplyYear = game.year;
+  const got = { cityId, gold: c.gold - before.gold, food: c.food - before.food };
+  E.log(game, `보상형 광고 — ${CITY_BY_ID[cityId].ko}에 금 ${fmt(got.gold)} · 식량 ${fmt(got.food)}을 보급받았습니다.`);
+  return got;
+}
+
+async function watchAdSupply() {
+  if (!game) return;
+  if (!adSupplyLeft()) { closeSheet(); toast('올해 보급은 이미 받았습니다. 다음 해에 다시 오세요.'); return; }
+  closeSheet();
+  toast('광고를 준비하고 있어요…', 1400);
+  let status = 'ERROR';
+  try { status = await SamgukAds.showRewardedAd('supply'); } catch (e) { status = 'ERROR'; }
+  if (status !== 'EARNED_REWARD') {
+    toast(status === 'CLOSED'
+      ? '광고를 끝까지 봐야 보급을 받을 수 있습니다.'
+      : '광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요.');
+    refreshAdSupply();
+    return;
+  }
+  const got = grantAdSupply();
+  refreshAdSupply();
+  renderGame();
+  autoSave();
+  if (got) toast(`🎬 광고 보상 — ${CITY_BY_ID[got.cityId].ko}에 금 ${fmt(got.gold)} · 식량 ${fmt(got.food)}을 보급했습니다.`, 2600);
+}
+
+/* 성을 처음 함락한날 — 앱(1.0.1+)에서만, 기기당 한 번 앱 평점을 청한다 */
+let captureReviewPending = false;
+function maybeAskReviewAfterCapture() {
+  if (!captureReviewPending) return;
+  captureReviewPending = false;
+  setTimeout(() => { SamgukAds.maybeRequestReview(); }, 1400);
+}
+
 /* ---------- HUD ---------- */
 // 자원 수치가 칸 폭을 넘으면 글자를 줄여 한 줄에 담는다(자릿수가 커지는 후반부 대비)
 function fitResValues() {
@@ -727,7 +830,7 @@ function renderGame() {
   $('#btn-endturn').classList.toggle('confirm', endTurnConfirm);
   $('#btn-endturn').disabled = !!game.gameOver;
 
-
+  refreshAdSupply();
   renderCityPanel();
   if (mapView) {
     mapView.setState(game);
@@ -2682,6 +2785,7 @@ function finishBattle() {
 
   // 엔진 반영 (포로는 여기서 붙잡혀 처분 대기 상태가 된다)
   const applied = E.applyBattleResult(game, res);
+  if (win && iAmAttacker) captureReviewPending = true;   // 성을 함락했다 — 앱 평점을 청할 순간
   const prisoners = (applied.prisoners || []).map((p) => gd(p.gid).ko).join(', ');
   autoSave();
 
@@ -2736,6 +2840,7 @@ function continueAfterBattle() {
   }
   renderGame();
   autoSave();
+  maybeAskReviewAfterCapture();
 }
 
 /* ---------- 승전 후 포로 처분 (등용 · 해방 · 참수) ---------- */
@@ -4445,6 +4550,8 @@ function onClick(e) {
       break;
     }
     case 'region-menu': sfx.click(); openRegionMenu(); break;
+    case 'ad-supply': sfx.click(); openAdSupply(); break;
+    case 'ad-supply-go': watchAdSupply(); break;
     case 'diplomacy': openDiplomacy(); break;
     case 'diplo-act': doDiplomacy(el.dataset.kind, el.dataset.fid); break;
     case 'joint-open': openJointSheet(el.dataset.fid); break;

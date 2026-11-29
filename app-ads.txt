@@ -1,0 +1,3 @@
+# app-ads.txt — 삼국 한 턴 (AdMob / Google AdSense)
+# AdMob → 앱 설정 → app-ads.txt 에서 확인한 발행자 ID. 줄을 지우거나 바꾸지 마세요.
+google.com, pub-1842356287298197, DIRECT, f08c47fec0942fa0

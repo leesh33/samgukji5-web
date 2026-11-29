@@ -6,6 +6,16 @@
 - 이전 주소: https://samgukji5-web.vercel.app → 새 주소로 308 영구 리다이렉트
 - 저장소: https://github.com/leesh33/samgukji5-web
 
+## 🎬 1.0.1 iOS 앱 — 앱 평점 · 보상형 광고(AdMob)
+
+앱(`../samguk-app`, 1.0.1+)이 심는 `window.__SAMGUK_NATIVE__` 의 `storeReview` · `rewardedAd` 가 **true 일 때만** 열리는 다리입니다. 브라우저·1.0.0 앱에서는 둘 다 없어서 화면과 동작이 지금과 똑같습니다.
+
+- [`js/ads.js`](js/ads.js) — 페이지 → 앱 `{type:'showRewardedAd', requestId, rewardKey}` · `{type:'requestReview'}`, 앱 → 페이지 `SamgukNative.onRewardedAdResult(requestId, status)` · `onReviewResult(status)`. `status` 는 `EARNED_REWARD` · `CLOSED` · `ERROR`.
+- 보급 — 지도 위 `🎬 광고 보급` 버튼(앱에서만 보임). 광고를 끝까지 본 경우에만 군주가 있는 성에 금·식량이 **곳간 상한의 20%(최소 300금·600량)** 까지 들어가고, **한 해에 한 번**입니다. 닫히거나 실패하면 아무것도 바뀌지 않습니다.
+- 앱 평점 — 성을 처음 함락한 뒤 기기당 한 번 `requestReview` 를 보냅니다(`localStorage samguk5.reviewAsked`). 실제 창이 뜰지는 iOS 가 정합니다.
+- [`app-ads.txt`](app-ads.txt) — `google.com, pub-1842356287298197, DIRECT, f08c47fec0942fa0`. AdMob 이 앱 스토어에 적힌 개발자 웹사이트에서 읽어 갑니다(배포되면 그대로 라이브).
+- 검사 — `tests/ads.test.js`(9항목). 전체 `node --test tests/*.test.js` **496 통과**.
+
 ## 무엇을 할 수 있나
 
 | 항목 | 내용 |
