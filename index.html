@@ -4,6 +4,26 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#14100c" />
+<script>
+  /* 안드로이드 앱(WebView) 상단 여백
+     상태바가 화면 위에 겹쳐 그려지는 안드로이드 앱에서는 env(safe-area-inset-top) 이
+     0 으로 나와 헤더(`오돌군` / 날짜 / 현령)가 상태바와 겹친다. 앱이 심어 주는
+     window.__SAMGUK_NATIVE__ 의 platform·insets.top 을 읽어 --app-safe-top 을 채운다.
+     · iOS 앱·모바일 브라우저: 아래 조건에 걸리지 않아 아무 일도 하지 않는다(env 값 그대로).
+     · 값(insets)이 없는 예전 안드로이드 앱: 상태바 높이 기본값 32px. */
+  (function () {
+    function applySafeTop() {
+      var n = window.__SAMGUK_NATIVE__;
+      if (!n || n.platform !== 'android') return;
+      var top = (n.insets && typeof n.insets.top === 'number') ? n.insets.top : 32;
+      if (!isFinite(top) || top < 0) top = 32;
+      document.documentElement.style.setProperty('--app-safe-top', top + 'px');
+    }
+    applySafeTop();
+    document.addEventListener('DOMContentLoaded', applySafeTop);
+    window.addEventListener('load', applySafeTop);   // 앱이 로드 뒤에 한 번 더 심는다
+  })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>삼국 한 턴</title>

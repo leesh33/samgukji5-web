@@ -218,7 +218,7 @@ function ensureStyle() {
   st.id = 'legal-style';
   st.textContent = `
     .legal { position: fixed; inset: 0; z-index: 140; display: flex; align-items: center; justify-content: center;
-      padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+      padding: max(10px, var(--safe-top)) 10px max(10px, env(safe-area-inset-bottom));
       background: radial-gradient(120% 90% at 50% 40%, rgba(26,16,8,0.78) 0%, rgba(4,3,2,0.95) 80%);
       animation: legalIn 0.16s ease-out; -webkit-tap-highlight-color: transparent; }
     .legal-box { width: min(96vw, 440px); max-height: 88vh; display: flex; flex-direction: column;
