@@ -16,6 +16,15 @@
 - [`app-ads.txt`](app-ads.txt) — `google.com, pub-1842356287298197, DIRECT, f08c47fec0942fa0`. AdMob 이 앱 스토어에 적힌 개발자 웹사이트에서 읽어 갑니다(배포되면 그대로 라이브).
 - 검사 — `tests/ads.test.js`(9항목). 전체 `node --test tests/*.test.js` **496 통과**.
 
+## 📱 상단 안전 여백 — 안드로이드 상태바 겹침 (2026-12-03)
+
+안드로이드 앱은 상태바를 화면 위에 겹쳐 그리는데(translucent) WebView 의 `env(safe-area-inset-top)` 은 **0** 이라, 최상단 헤더(`오돌군` / 날짜 / 현령)가 통신사·시계·배터리와 겹쳤습니다.
+
+- `css/style.css` — `--safe-top: max(env(safe-area-inset-top, 0px), var(--app-safe-top, 0px))` 하나로 모았습니다. 상단 여백을 쓰는 곳(`.hud` · `.topbar` · `.title-wrap` · `.bt-top` · 시트 열린 토스트 · 약관 창)이 이 값을 씁니다.
+- `index.html`(head 인라인) — 앱 다리 `window.__SAMGUK_NATIVE__` 의 `platform === 'android'` 일 때만 `--app-safe-top` 을 채웁니다. 앱이 `insets.top`(겹치는 상태바 높이)을 주면 그 값, 없으면(구글 플레이 1.0.0 앱) **32px**.
+- iOS 앱·휴대폰 브라우저는 조건에 걸리지 않아 `env()` 값 그대로 — 화면이 달라지지 않습니다.
+- 검사 — `tests/safe-area.test.js`(6항목). 다음 안드로이드 빌드부터는 앱이 실제 상태바 높이를 넘깁니다(`../samguk-app/App.js`).
+
 ## 무엇을 할 수 있나
 
 | 항목 | 내용 |
