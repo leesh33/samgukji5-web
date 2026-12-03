@@ -277,7 +277,7 @@ test('어드민 화면: 필수 요소·스타일·noindex·외부 차트 없음'
   }
   assert.match(ADMIN_HTML, /noindex/);
   assert.ok(ADMIN_HTML.includes('css/style.css') && ADMIN_HTML.includes('css/admin.css'));
-  assert.ok(ADMIN_HTML.includes('GmarketSans-Medium.woff2'));
+  assert.ok(ADMIN_HTML.includes('Paperlogy-4Regular.woff2'), '게임과 같은 Paperlogy 웹폰트를 미리 받는다');
   assert.ok(ADMIN_HTML.includes('js/admin.js'));
   assert.ok(ADMIN_HTML.includes('href="index.html"'), '게임으로 돌아가는 길');
   assert.ok(!/chart\.js|echarts|victory/i.test(ADMIN_JS + ADMIN_HTML), '외부 차트 라이브러리 없음');

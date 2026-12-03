@@ -279,7 +279,7 @@ python3 tests/verify_arm_affinity.py http://127.0.0.1:4173/index.html local  # �
 python3 tests/verify_move_talk.py http://127.0.0.1:4173/index.html local  # 도시간 장수 이동·장수 대화·한자 0자 검증
 python3 tests/verify_save_v5_live.py https://dotsamguk.vercel.app      # 옛 v5 저장 이어하기 호환 검증
 python3 tests/verify_strategy.py https://dotsamguk.vercel.app live    # 외교·계략·관직 승급·달의 소식·원군 라이브 검증
-python3 tests/verify_font.py http://127.0.0.1:4173/index.html local   # Gmarket Sans self-host 적용·공백 대체·넘침/잘림 0 검증
+python3 tests/verify_paperlogy.py http://127.0.0.1:4173/index.html local   # Paperlogy self-host 적용·공백 대체·폰트 404 0·넘침/잘림 0 검증
 python3 tests/verify_rtk5.py http://127.0.0.1:4173/index.html local  # 쌀 교역·특수·보물·참모·담당·정보 일람·전투 계략·v8 저장 호환 검증
 python3 tests/verify_minimal_tournament.py http://127.0.0.1:4173/index.html local  # 미니멀 지도·장수 상세·등용 버튼·5월/10월 대회 라이브 검증
 python3 tests/verify_actionfx_hd2d.py http://127.0.0.1:4173/index.html local  # HD-2D 연출 12종(배경 12장·16:9·2초 자동 종료)·약관 모달 라이브 검증

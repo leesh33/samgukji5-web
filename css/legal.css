@@ -6,6 +6,28 @@
   --gold-hi: #ffe3ae;
   --wood: #171009;
 }
+/* Paperlogy 프리텐드 — 게임과 같은 글꼴(self-host · CSS/style.css 와 같은 파일) */
+@font-face {
+  font-family: 'Paperlogy';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/Paperlogy-4Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Paperlogy';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/Paperlogy-6SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Paperlogy';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/Paperlogy-7Bold.woff2') format('woff2');
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
@@ -14,7 +36,7 @@ body {
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(70, 46, 22, 0.55) 0%, rgba(12, 8, 5, 0) 60%),
     linear-gradient(180deg, #1b130c 0%, #120c07 100%);
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-family: 'Paperlogy', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   -webkit-text-size-adjust: 100%;
   line-height: 1.75;
 }

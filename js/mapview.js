@@ -515,7 +515,7 @@ export function createMapView(canvas, { onSelectCity, onTapEmpty } = {}) {
 
     for (const it of items.slice().sort((a, b) => b.pri - a.pri)) {
       const isSel = selected === it.c.id;
-      c.font = `${isSel ? 700 : 600} ${fs}px "Gmarket Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
+      c.font = `${isSel ? 700 : 600} ${fs}px "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
       const label = it.c.ko;
       const tw = Math.round(c.measureText(label).width) + 10;
       const th = Math.round(fs + 4);
@@ -619,7 +619,7 @@ export function createMapView(canvas, { onSelectCity, onTapEmpty } = {}) {
       const cy = list.reduce((n, city) => n + city.y, 0) / list.length;
       const p = toScreen(cx, cy);
       const fs = Math.max(9, Math.min(13, 8 + cam.zoom * 4));
-      c.font = `600 ${fs}px "Gmarket Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
+      c.font = `600 ${fs}px "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
       c.fillStyle = 'rgba(88,70,46,0.14)';
       c.fillText(region, p.x, p.y);
     }

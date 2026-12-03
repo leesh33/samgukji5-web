@@ -2308,7 +2308,7 @@ function sidePalette(side) {
 }
 
 function pixelText(ctx, text, x, y, size, fill, align = 'center') {
-  ctx.font = `600 ${size}px "Gmarket Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
+  ctx.font = `600 ${size}px "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
   ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(6, 5, 3, 0.9)';
   ctx.strokeText(text, x, y);
@@ -2438,7 +2438,7 @@ function drawAttackHint(ctx, t, tile) {
   const dmgText = p.ranged
     ? `사격 ~${fmt(Math.round(p.damage * 0.85))}–${fmt(Math.round(p.damage * 1.15))} · 반격 없음`
     : `피해 ~${fmt(Math.round(p.damage * 0.85))}–${fmt(Math.round(p.damage * 1.15))}${p.counter ? ` · 반격 ~${fmt(p.counter)}` : ''}`;
-  ctx.font = `600 7px "Gmarket Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
+  ctx.font = `600 7px "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif`;
   const gap = 3;
   let rowW = 0;
   for (const s of segs) { s.w = Math.ceil(ctx.measureText(s.text).width) + (s.badge ? 6 : 0); rowW += s.w + gap; }
@@ -4927,7 +4927,7 @@ export function boot() {
   setTimeout(drawTitleArt, 100);
   setTimeout(() => { if (!$('#scr-title').classList.contains('hidden')) drawTitleArt(); }, 500);
 
-  // Gmarket Sans 는 self-host 라도 첫 페인트 전에 도착하지 않을 수 있다.
+  // Paperlogy 는 self-host 라도 첫 페인트 전에 도착하지 않을 수 있다.
   // 캔버스 글자가 대체 폰트로 굳지 않도록, 폰트가 준비되면 한 번 더 그린다.
   if (document.fonts) {
     const refreshFonts = () => {
@@ -4935,8 +4935,8 @@ export function boot() {
       if (!$('#scr-title').classList.contains('hidden')) drawTitleArt();
     };
     Promise.all([
-      document.fonts.load('500 16px "Gmarket Sans"'),
-      document.fonts.load('700 16px "Gmarket Sans"'),
+      document.fonts.load('500 16px "Paperlogy"'),
+      document.fonts.load('700 16px "Paperlogy"'),
     ]).then(refreshFonts).catch(() => {});
     if (document.fonts.ready) document.fonts.ready.then(refreshFonts).catch(() => {});
   }
