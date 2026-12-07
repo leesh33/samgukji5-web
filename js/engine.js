@@ -1534,6 +1534,21 @@ export function adjacentEnemies(state, cityId) {
     return !isPacified(state, own, o);
   });
 }
+/*
+ * 출진할 수 있는 국경 성 — 내 성 중 **적 성과 맞닿은 성**만 모은다.
+ *
+ * 219년 조조처럼 영토가 넓은 시나리오에서는 허창·평원·북평 같은 내륙 성이 많아
+ * 고른 성에서만 '적 성 없음'으로 출진이 막히면 고장처럼 보인다. 그래서 성 하나의
+ * 판정(adjacentEnemies)은 그대로 두고, **이 세력이 어느 성에서 출진할 수 있는지**를
+ * 함께 돌려주어 내륙 성에서도 국경 성으로 안내할 수 있게 한다.
+ *
+ * @returns {Array<{cityId:string, enemies:string[]}>} 지도 순서(북→남)대로
+ */
+export function marchFronts(state, factionId = state.playerId) {
+  return factionCities(state, factionId)
+    .map((c) => ({ cityId: c.id, enemies: adjacentEnemies(state, c.id) }))
+    .filter((f) => f.enemies.length > 0);
+}
 /* 외교와 상관없이 이웃한 다른 세력의 성 (외교·계략 화면에서 쓴다) */
 export function neighborFoes(state, cityId) {
   const own = ownerOf(state, cityId);

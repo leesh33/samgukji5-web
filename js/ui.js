@@ -1011,8 +1011,13 @@ function cmdSubHTML(group, ctx) {
   return group.subs.map(([k, ko, hint]) => {
     const city = `data-city="${ctx.cityId}"`;
     if (k === 'march') {
-      return ctx.enemies.length
-        ? `<button class="btn march" role="menuitem" data-act="march" ${city}>${ko}<small>${ctx.enemies.length}곳</small></button>`
+      if (ctx.enemies.length) {
+        return `<button class="btn march" role="menuitem" data-act="march" ${city}>${ko}<small>${ctx.enemies.length}곳</small></button>`;
+      }
+      // 내륙 성 — 출진 자체를 막지 않고, 적과 맞닿은 국경 성으로 안내한다.
+      //   (219년 조조처럼 허창·평원·북평이 모두 내륙이면 '적 성 없음'만 보여 출진이 고장 난 것처럼 읽혔다)
+      return ctx.fronts && ctx.fronts.length
+        ? `<button class="btn march" role="menuitem" data-act="march-fronts" ${city}>${ko}<small>국경 ${ctx.fronts.length}곳</small></button>`
         : `<button class="btn" role="menuitem" disabled>${ko}<small>적 성 없음</small></button>`;
     }
     if (k === 'advisor') {
@@ -1140,6 +1145,7 @@ function renderCityPanel(dir = 0) {
     const plotReady = plotFoes.length > 0 && E.generalsInCity(game, selectedCity).some((g) => !g.acted) && game.actionPoints >= 1;
     const plotSub = !plotFoes.length ? '적 성 없음' : (game.actionPoints >= 1 ? '행동력 1' : '행동력 부족');
     const enemies = E.adjacentEnemies(game, selectedCity);
+    const fronts = E.marchFronts(game);
     // 1차 메뉴: 내정 · 인사 · 군사 · 외교 · 계략 (외교·계략은 세부 명령 없이 바로 실행)
     const tabs = CITY_CMD_GROUPS.map((g) => {
       const on = cityCmdGroup === g.id;
@@ -1149,7 +1155,7 @@ function renderCityPanel(dir = 0) {
     const diploTab = `<button class="btn diplo" data-act="diplomacy" data-city="${selectedCity}">외교<small>${diploSub}</small></button>`;
     const specialTab = `<button class="btn special" data-act="special-menu" data-city="${selectedCity}">특수<small>순찰·연회</small></button>`;
     cmdHTML = `<div class="cp-cmds">${tabs}${diploTab}<button class="btn ${plotReady ? 'plot' : ''}" data-act="cmd" data-cmd="plot" data-city="${selectedCity}" ${plotReady ? '' : 'disabled'}>계략<small>${plotSub}</small></button>${specialTab}</div>`;
-    cmdCtx = { cityId: selectedCity, moveReady, moveSub, talkSub, partners, talkLeft, enemies, focusCount: E.focusSearchCandidates(game, selectedCity).length, learnCount: E.cityLearnableFormations(game, selectedCity).length, assigned: E.armyBreakdown(game, selectedCity).assigned };
+    cmdCtx = { cityId: selectedCity, moveReady, moveSub, talkSub, partners, talkLeft, enemies, fronts, focusCount: E.focusSearchCandidates(game, selectedCity).length, learnCount: E.cityLearnableFormations(game, selectedCity).length, assigned: E.armyBreakdown(game, selectedCity).assigned };
   } else {
     cmdCtx = null;
     const pacified = !!c.owner && E.isPacified(game, game.playerId, c.owner);
@@ -1916,9 +1922,36 @@ function doChangeArm(gid, arm) {
 }
 
 /* ---------- 출진 ---------- */
+/*
+ * 내륙 성에서 출진을 눌렀을 때 — 적과 맞닿은 국경 성을 골라 준다.
+ *
+ * 219년 조조 시나리오는 26성 중 19성이 내륙이라, 허창·평원·북평에서 출진을 누르면
+ * '적 성 없음' 비활성 버튼만 보였다. 성 하나의 인접 판정은 맞는 값이므로 그대로 두고,
+ * 대신 **이 세력이 출진할 수 있는 국경 성**을 보여 주어 막다른 길을 없앤다.
+ */
+function openMarchFrontsSheet(cityId) {
+  const fronts = E.marchFronts(game);
+  if (!fronts.length) { toast('아직 맞닿은 적 성이 없습니다.'); sfx.fail(); return; }
+  const here = CITY_BY_ID[cityId] ? CITY_BY_ID[cityId].ko : '';
+  openSheet('출진 — 국경 성', `
+    <p class="note">${here ? `<b>${here}</b>은(는) 적 성과 맞닿아 있지 않습니다. ` : ''}아래 국경 성에서 출진할 수 있습니다. 병력은 그 성의 주둔병에서 나섭니다.</p>
+    <div class="front-list">${fronts.map((f) => `
+      <button class="front-row" data-act="march-from" data-city="${f.cityId}">
+        <div class="front-main">
+          <div class="front-name">${CITY_BY_ID[f.cityId].ko}<small>병력 ${fmt(game.cities[f.cityId].troops)}</small></div>
+          <div class="front-foes">${f.enemies.map((e) => CITY_BY_ID[e].ko + ' · ' + fname(game.cities[e].owner)).join(' / ')}</div>
+        </div>
+        <div class="front-go">출진</div>
+      </button>`).join('')}</div>`);
+}
+
 function openMarchSheet(cityId, targetId = null) {
   const enemies = E.adjacentEnemies(game, cityId);
-  if (!enemies.length) { toast('인접한 적 성이 없습니다.'); sfx.fail(); return; }
+  if (!enemies.length) {
+    // 내륙 성 — 국경 성이 있으면 그 목록으로, 정말 없으면 안내만
+    if (E.marchFronts(game).length) { openMarchFrontsSheet(cityId); return; }
+    toast('인접한 적 성이 없습니다.'); sfx.fail(); return;
+  }
   const c = game.cities[cityId];
   const gens = E.generalsInCity(game, cityId);
   // 편성이 큰 장수부터 기본으로 세운다 — 나누어 맡긴 병력이 그대로 나서게
@@ -2783,18 +2816,26 @@ function finishBattle() {
     : `아군 손실 ${fmt(res.defLoss)} · 적 손실 ${fmt(res.atkLoss)}`;
   if (win) sfx.win(); else sfx.lose();
 
+  // 명성 변화 — 퇴각·패배는 병력 손실 0이어도 명성이 깎인다. 결과 화면에 함께 보여 준다.
+  const fameBefore = game.factions[game.playerId] ? Number(game.factions[game.playerId].fame) || 0 : 0;
   // 엔진 반영 (포로는 여기서 붙잡혀 처분 대기 상태가 된다)
   const applied = E.applyBattleResult(game, res);
+  const fameAfter = game.factions[game.playerId] ? Number(game.factions[game.playerId].fame) || 0 : fameBefore;
+  const fameDelta = Math.round(fameAfter - fameBefore);
+  const fameLine = fameDelta
+    ? `<span style="color:${fameDelta > 0 ? '#c0d8a8' : '#e08a7a'}"> · 명성 ${Math.round(fameBefore)} → ${Math.round(fameAfter)} (${fameDelta > 0 ? '+' : ''}${fameDelta})</span>`
+    : '';
   if (win && iAmAttacker) captureReviewPending = true;   // 성을 함락했다 — 앱 평점을 청할 순간
   const prisoners = (applied.prisoners || []).map((p) => gd(p.gid).ko).join(', ');
   autoSave();
 
+  // 제목(승전·패전)과 같은 뜻의 '승리·패배'를 또 크게 쓰면 두 줄이 겹쳐 읽힌다.
+  //   → 제목은 승전·패전, 본문 큰 줄은 **전투 결과 자체**(함락/공략 실패)만 남긴다.
   openSheet(win ? '승전' : '패전', `
     <div style="text-align:center;padding:8px 0 4px">
-      <div style="font-size:30px;letter-spacing:4px;color:${win ? '#f5d97a' : '#e08a7a'}">${win ? '승리' : '패배'}</div>
-      <p style="margin:8px 0;color:#cbbf9d">${battle.over === 'atk' ? CITY_BY_ID[battle.toCityId].ko + ' 함락' : CITY_BY_ID[battle.toCityId].ko + ' 공략 실패'}</p>
+      <div style="font-size:24px;letter-spacing:1px;color:${win ? '#f5d97a' : '#e08a7a'}">${battle.over === 'atk' ? CITY_BY_ID[battle.toCityId].ko + ' 함락' : CITY_BY_ID[battle.toCityId].ko + ' 공략 실패'}</div>
     </div>
-    <p class="note">${summary} · ${res.rounds}라운드${prisoners ? '<br>사로잡은 장수: <b style="color:#f5d97a">' + prisoners + '</b> — 처분을 기다립니다' : ''}</p>
+    <p class="note">${summary}${fameLine} · ${res.rounds}라운드${prisoners ? '<br>사로잡은 장수: <b style="color:#f5d97a">' + prisoners + '</b> — 처분을 기다립니다' : ''}</p>
     ${win && res.winner === 'attacker' ? `<p class="note">${E.withJosa(CITY_BY_ID[battle.toCityId].ko, '이')} 우리 것이 되었습니다.</p>` : ''}
     ${win && applied.merit ? `<p class="note" style="color:#c0d8a8">승전 공적 — 나선 장수들이 합쳐 <b>+${fmt(applied.merit)}</b>을 쌓았습니다. 인사 → 품관 임명에서 확인하세요.</p>` : ''}
     <button class="btn big" data-act="bt-close" style="margin-top:12px">${prisoners ? '포로 처분으로 ▶' : '계속'}</button>
@@ -3983,7 +4024,7 @@ function finishLegionBattle(res) {
   const title = ctx.kind === 'invasion' ? (win ? '습격을 막아냈다' : '습격을 받았다') : (win ? '원정 승전' : '원정 패전');
   openSheet(title, `
     <div style="text-align:center;padding:6px 0 2px">
-      <div style="font-size:28px;letter-spacing:4px;color:${win ? '#f5d97a' : '#e08a7a'}">${win ? '승리' : '패배'}</div>
+      <div style="font-size:22px;letter-spacing:1px;color:${win ? '#f5d97a' : '#e08a7a'}">${ctx.kind === 'invasion' ? (win ? '습격 방어 성공' : '습격 피해') : (win ? '원정 성공' : '원정 실패')}</div>
       <p style="margin:6px 0;color:#cbbf9d">${ctx.kind === 'invasion' ? '유저 군단 습격' : '원정 도전장'} · ${esc(ctx.foe.nickname)} 님의 군단</p>
     </div>
     <p class="note">${summary} · ${res.rounds}라운드</p>
@@ -4689,6 +4730,7 @@ function onClick(e) {
     case 'tr-gold+': case 'tr-gold-': case 'tr-food+': case 'tr-food-': case 'tr-troop+': case 'tr-troop-': adjustTransport(act); break;
     case 'do-transport': doTransport(el.dataset.officer); break;
     case 'march': pendingSetup = null; cityCmdGroup = null; syncCmdPopover(); openMarchSheet(el.dataset.city); break;
+    case 'march-fronts': cityCmdGroup = null; syncCmdPopover(); openMarchFrontsSheet(el.dataset.city); break;
     /* 부대 편성 */
     case 'army-reorg': cityCmdGroup = null; syncCmdPopover(); openArmySheet(el.dataset.city); break;
     case 'reorg-arm': doChangeArm(el.dataset.gid, el.dataset.arm); break;

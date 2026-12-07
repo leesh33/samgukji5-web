@@ -1558,3 +1558,18 @@ body.sheet-open .toast {
 .lg-invasion .lg-meta { color: #d8a08a; }
 .lg-invasion .lg-gen { color: #e8c0ae; border-color: #6b3524; }
 .lg-result-line { color: #d8c79c; }
+
+/* 출진 — 국경 성 안내 (내륙 성에서 출진을 눌렀을 때) */
+.front-list { display: flex; flex-direction: column; gap: 6px; }
+.front-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  padding: 9px 10px; border-radius: 3px;
+  background: linear-gradient(180deg, #271e14, #191209); border: 1px solid #3d2c1c;
+  box-shadow: var(--bevel-sm);
+}
+.front-row:active { background: linear-gradient(180deg, #37291b, #221810); }
+.front-main { flex: 1; min-width: 0; }
+.front-name { font-size: 13px; color: #f2e4c6; }
+.front-name small { color: #8f7d63; font-size: 9.5px; margin-left: 6px; }
+.front-foes { font-size: 9.5px; color: #a2917a; margin-top: 3px; }
+.front-go { font-size: 10px; color: var(--gold); border: 1px solid #5c4227; border-radius: 2px; padding: 5px 8px; letter-spacing: 0.5px; }
