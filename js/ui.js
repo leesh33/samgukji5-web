@@ -1175,7 +1175,7 @@ function renderCityPanel(dir = 0) {
     if (c.owner) {
       cmdHTML = src.length
         ? `<button class="btn march" data-act="attack-enemy" data-city="${selectedCity}">공격</button>`
-        : `<button class="btn" disabled>${pacified ? (E.isAllied(game, game.playerId, c.owner) ? '동맹 중' : '정전 중') : '공격 불가'}</button>`;
+        : `<button class="btn" disabled>${pacified ? (E.isAllied(game, game.playerId, c.owner) ? '동맹 중' : E.isCoalitionTogether(game, game.playerId, c.owner) ? '연합 중' : '정전 중') : '공격 불가'}</button>`;
       cmdHTML += plotSrc.length && !pacified
         ? `<button class="btn plot" data-act="plot-city" data-city="${selectedCity}">계략</button>`
         : `<button class="btn" disabled>계략 불가</button>`;

@@ -2657,7 +2657,7 @@ export function plotCheck(state, fromCityId, toCityId, kind, gid) {
   if (!from || from.owner !== me) return { ok: false, why: '아군 성이 아닙니다.' };
   if (!to || !to.owner || to.owner === me) return { ok: false, why: '적 성이 아닙니다.' };
   if (!isAdjacent(fromCityId, toCityId)) return { ok: false, why: '인접한 성에만 계략을 쓸 수 있습니다.' };
-  if (isPacified(state, me, to.owner)) return { ok: false, why: '동맹·정전 중인 세력에는 계략을 쓸 수 없습니다.' };
+  if (isPacified(state, me, to.owner)) return { ok: false, why: '동맹·연합·정전 중인 세력에는 계략을 쓸 수 없습니다.' };
   const g = state.generals[gid];
   if (!g || g.city !== fromCityId || g.faction !== me || g.captive || g.dead) return { ok: false, why: '이 성에 있는 아군 장수가 아닙니다.' };
   if (g.acted) return { ok: false, why: '이번 달에 이미 움직였습니다.' };
@@ -3206,7 +3206,7 @@ export function befriendCheck(state, gid) {
   const owner = state.cities[g.city].owner;
   if (owner !== state.playerId) {
     if (!adjacentFriends(state, g.city).length) return { ok: false, why: '그 장수의 성과 인접한 아군 성이 있어야 만날 수 있습니다.' };
-    if (owner && isPacified(state, state.playerId, owner)) return { ok: false, why: '동맹·정전 중인 세력의 장수와는 친교를 맺지 않습니다.' };
+    if (owner && isPacified(state, state.playerId, owner)) return { ok: false, why: '동맹·연합·정전 중인 세력의 장수와는 친교를 맺지 않습니다.' };
   }
   if (state.actionPoints < BEFRIEND.ap) return { ok: false, why: '행동력이 부족합니다.' };
   if (factionGold(state, state.playerId) < BEFRIEND.gold) return { ok: false, why: `금이 부족합니다(${BEFRIEND.gold} 필요).` };
