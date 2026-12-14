@@ -234,7 +234,7 @@ export const SPECIALTIES = {
   sp_cheolbyeok: { id: 'sp_cheolbyeok', ko: '철벽', role: 'combat', icon: '🛡', desc: '받는 피해 -6%, 성 안에서는 -10%. 반격으로 받는 피해도 줄어든다.' },
   sp_ilgito: { id: 'sp_ilgito', ko: '일기토', role: 'combat', icon: '⚔', desc: '일기토에서 체력 +12, 주는 피해 +12%.' },
   sp_mussang: { id: 'sp_mussang', ko: '무쌍', role: 'combat', icon: '💥', desc: '둘 이상에게 둘러싸이면 공격 +8%, 반격으로 받는 피해 -12%.' },
-  sp_gungsin: { id: 'sp_gungsin', ko: '궁신', role: 'combat', icon: '🏹', desc: '궁병이 두 칸 밖에서 쏘면 피해 +12% — 반격을 받지 않는다.' },
+  sp_gungsin: { id: 'sp_gungsin', ko: '궁신', role: 'combat', icon: '🏹', desc: '궁병이 두 칸 밖에서 쏠 때 피해 +12%.' },
   sp_sujeon: { id: 'sp_sujeon', ko: '수전', role: 'combat', icon: '🌊', desc: '물 위에서 치면 피해 +8%, 물 위에서 맞으면 받는 피해 -6%.' },
   sp_sokjeon: { id: 'sp_sokjeon', ko: '속전', role: 'combat', icon: '🌪', desc: '아직 이번 차례에 움직이지 않은 적을 치면 피해 +4% — 선수를 친다.' },
   sp_yongmaeng: { id: 'sp_yongmaeng', ko: '용맹', role: 'combat', icon: '💪', desc: '병력이 절반 이하로 줄어도 공격 +8% — 끝까지 물러서지 않는다.' },
