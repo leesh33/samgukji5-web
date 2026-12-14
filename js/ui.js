@@ -14,6 +14,7 @@ import * as SamgukAds from './ads.js';
 import * as Legion from './legion.js';
 import * as LGC from './legion-core.js';
 import * as Brief from './briefing.js';
+import * as Codex from './codex.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -618,6 +619,7 @@ function startCustomGame() {
   }
   game = E.createGame(d.scenarioId, custom.faction.id, 1 + (Date.now() % 99991), { custom });
   currentScenario = SCENARIOS.find((s) => s.id === d.scenarioId);
+  Codex.noteRun({ scenarioId: d.scenarioId, factionId: custom.faction.id, year: game.year, month: game.month });
   sfx.ok();
   afterGameInit();
   toast(`${custom.faction.name} 세력이 ${CITY_BY_ID[cityId].ko}에서 불기를 올렸습니다!`, 2600);
@@ -625,6 +627,14 @@ function startCustomGame() {
 
 function onCustomInput(e) {
   const t = e.target;
+  /* 열전 도감 검색 — 목록만 다시 그려 입력칸의 초점을 잃지 않는다 */
+  if (t && t.dataset && t.dataset.act === 'cx-search') {
+    codexFilter.q = String(t.value || '').slice(0, 12);
+    codexFilter.limit = CODEX_PAGE;
+    const list = $('#cx-list');
+    if (list) list.innerHTML = codexListHTML();
+    return;
+  }
   // 영웅전 — 군단 이름은 화면을 다시 그리지 않고 그대로 받아 둔다
   if (t && t.id === 'lg-nick') {
     if (legionDraft) legionDraft.nickname = String(t.value || '').slice(0, 12);
@@ -656,6 +666,7 @@ function onCustomInput(e) {
 /* ---------- 게임 시작 ---------- */
 function startGame(scenarioId, factionId) {
   game = E.createGame(scenarioId, factionId, 1 + (Date.now() % 99991));
+  Codex.noteRun({ scenarioId, factionId, year: game.year, month: game.month });
   afterGameInit();
 }
 
@@ -856,6 +867,8 @@ function renderGame() {
     mapView.setSelected(selectedCity);
   }
   if (game.gameOver) setTimeout(showEnding, 350);
+  // 새 달·등용·보물 획득·세이브 불러오기 — 화면을 그릴 때마다 열전 도감을 맞춘다(바뀐 게 없으면 쓰지 않는다)
+  Codex.harvest(game, { year: game.year, month: game.month });
   queueGameNotice();
 }
 
@@ -2483,6 +2496,8 @@ function beginBattle(setup, playerSide) {
   show('scr-battle');
   setTimeout(resizeBattleCanvas, 20);
   battleSel = firstReadyUnit();   // 진입하자마자 내 첫 부대를 집어 준다 — 명령 버튼이 왜 잠겼는지 헤매지 않게
+  // 전장에 맞선 적 장수는 도감에 '전투에서 조우'로 남긴다
+  Codex.meetMany(battle.units.filter((u) => u.side !== battle.playerSide).map((u) => u.gid), 'battle', codexStamp());
   renderBattle();
   sfx.battle();
   bgm.play('battle');
@@ -3465,6 +3480,8 @@ function finishBattle() {
     : '';
   if (win && iAmAttacker) captureReviewPending = true;   // 성을 함락했다 — 앱 평점을 청할 순간
   const prisoners = (applied.prisoners || []).map((p) => gd(p.gid).ko).join(', ');
+  // 잡힌 포로도 도감에 남긴다
+  Codex.meetMany((applied.prisoners || []).map((p) => p.gid), 'prisoner', codexStamp());
   autoSave();
 
   // 제목(승전·패전)과 같은 뜻의 '승리·패배'를 또 크게 쓰면 두 줄이 겹쳐 읽힌다.
@@ -3618,6 +3635,7 @@ function openDuel(target, mineArg = null, opts = {}) {
     d: createDuel(gA, gB, Math.floor(Math.random() * 99999), { a: '아군', b: '적군' }),
     mine, target, provoked: !!opts.provoked,
   };
+  Codex.meetMany([mine.gid, target.gid], 'duel', codexStamp());
   $('#duel').classList.remove('hidden');
   sfx.duel();
   renderDuel();
@@ -4513,7 +4531,12 @@ function renderInfoSheet() {
       <span>${L.registered ? `${esc(L.registered.nickname)} · 전적 ${LGC.recordLabel(L.records.wins, L.records.losses)} · 원정 도전장` : '내 군단을 등록하고 다른 군주와 겨룬다'}</span>
       ${L.pendingInvasion ? '<i class="lg-entry-alert">국경에 적이 있습니다</i>' : ''}
     </button>`;
-  openSheet('정보', legionBox + head + tabHTML + infoTabHTML());
+  const cx = Codex.stats();
+  const codexBox = `<button class="lg-entry cx-entry" data-act="codex">
+      <b>📖 열전 도감</b>
+      <span>장수 ${cx.generals.got}/${cx.generals.total} (${cx.generals.pct}%) · 보물 ${cx.treasures.got}/${cx.treasures.total} (${cx.treasures.pct}%)</span>
+    </button>`;
+  openSheet('정보', legionBox + codexBox + head + tabHTML + infoTabHTML());
 }
 
 /* 📊 어드민 링크 — 관리자 계정으로 로그인했을 때만 ☰ 군의 메뉴 맨 아래에 작게 보인다.
@@ -4566,7 +4589,7 @@ function infoTabHTML() {
         </div>
       </button>`;
     }).join('');
-    return `${scope}${count}${rows || '<p class="note">장수가 없습니다.</p>'}<p class="note">장수를 누르면 상세(능력치·보유 보물 전부)를 봅니다. 보물을 지닌 장수는 능력치가 보정된 값으로 보입니다. 여러 개를 지녔으면 첫 보물 이름 뒤에 +n으로 표시합니다.${all.length > 60 ? ' (상위 60명만)' : ''}</p>`;
+    return `${scope}${count}${rows || '<p class="note">장수가 없습니다.</p>'}<button class="pick-chip cx-link" data-act="codex" data-tab="generals">📖 열전 도감 — 만난 장수 모아 보기</button><p class="note">장수를 누르면 상세(능력치·보유 보물 전부)를 봅니다. 보물을 지닌 장수는 능력치가 보정된 값으로 보입니다. 여러 개를 지녔으면 첫 보물 이름 뒤에 +n으로 표시합니다.${all.length > 60 ? ' (상위 60명만)' : ''}</p>`;
   }
   if (infoTab === 'history') {
     const rowsAll = E.historyRecords(game);
@@ -4592,7 +4615,7 @@ function infoTabHTML() {
         <div class="ts-main"><div class="ts-name">${t.ko} <em>${t.kind}</em></div><div class="ts-bonus">${t.bonusText}</div></div>
         <div class="ts-side">${t.holder ? (t.holderMine ? `<span class="ts-holder mine">${t.holderName}</span>` : `<span class="ts-holder">${t.holderFaction && t.holderFaction !== t.holderName ? t.holderFaction + ' ' : ''}${t.holderName}</span>`) : '<span class="ts-holder lost">행방 모름</span>'}</div>
       </div>`).join('');
-    return `<p class="note">보물 ${E.infoTreasures(game).filter((t) => t.owned).length}종을 손에 넣었습니다. 수여와 회수는 <b>특수 › 보물</b>에서 합니다.</p>${rows}`;
+    return `<p class="note">보물 ${E.infoTreasures(game).filter((t) => t.owned).length}종을 손에 넣었습니다. 수여와 회수는 <b>특수 › 보물</b>에서 합니다.</p>${rows}<button class="pick-chip cx-link" data-act="codex" data-tab="treasures">📖 열전 도감 — 손에 넣은 보물 모아 보기</button>`;
   }
   const rows = E.infoFactions(game).map((f, i) => `
     <div class="info-row fac ${f.mine ? 'mine' : ''}">
@@ -4601,6 +4624,144 @@ function infoTabHTML() {
       <span class="ir-nums">성 <b>${f.cities}</b> · 병 ${fmt(f.troops)} · 금 ${fmt(f.gold)} · 량 ${fmt(f.food)} · 명성 ${f.fame}</span>
     </div>`).join('');
   return `<p class="note">전력(성·병력) 순입니다. 우리와의 관계는 동맹 · 정전 · 우호 · 중립 · 적대입니다.</p>${rows}`;
+}
+
+/* ---------- 열전 도감 (회차를 넘어 남는 수집 기록) ----------
+ * 세이브와 별개인 메타 도감(js/codex.js · localStorage samguk5.codex).
+ * 장수는 아군으로 등용·전투 조우·일기토·포로로, 보물은 한 번이라도 손에 넣으면 해금된다.
+ * 390px 폭에서 한 줄에 세 장 — 미수집은 흐린 실루엣과 '???' 로 이름을 가린다. */
+const CODEX_PAGE = 48;
+let codexTab = 'generals';
+const codexFilter = { fac: 'all', arms: 'all', got: 'all', tgot: 'all', q: '', limit: CODEX_PAGE };
+
+function codexStamp() { return { year: game ? game.year : 0, month: game ? game.month : 0 }; }
+
+function openCodexSheet(tab = null) {
+  if (tab === 'generals' || tab === 'treasures') codexTab = tab;
+  codexFilter.limit = CODEX_PAGE;
+  if (game) Codex.harvest(game, codexStamp());
+  renderCodexSheet();
+  sfx.click();
+}
+
+function renderCodexSheet(keepScroll = false) {
+  const body = $('#sheet-body');
+  const top = keepScroll && body ? body.scrollTop : 0;
+  openSheet('열전 도감', codexBodyHTML());
+  const b = $('#sheet-body');
+  if (b) b.scrollTop = top;
+}
+
+function codexBodyHTML() {
+  const st = Codex.stats();
+  const chip = (act, key, val, ko, on, n) => `<button class="pick-chip ${on ? 'on' : ''}" data-act="${act}" data-${key}="${val}">${ko}${n != null ? ` <b>${n}</b>` : ''}</button>`;
+  const head = `<div class="cx-sum">
+      <div class="cx-sum-cell"><span>장수</span><b>${st.generals.got}</b><span>/ ${st.generals.total} · ${st.generals.pct}%</span></div>
+      <div class="cx-sum-cell"><span>보물</span><b>${st.treasures.got}</b><span>/ ${st.treasures.total} · ${st.treasures.pct}%</span></div>
+    </div>
+    <div class="cx-bar" role="img" aria-label="장수 수집률 ${st.generals.pct}%"><i style="width:${Math.max(2, st.generals.pct)}%"></i></div>
+    <div class="cx-tabs">
+      <button class="pick-chip ${codexTab === 'generals' ? 'on' : ''}" data-act="codex-tab" data-tab="generals">장수 열전</button>
+      <button class="pick-chip ${codexTab === 'treasures' ? 'on' : ''}" data-act="codex-tab" data-tab="treasures">보물 도감</button>
+    </div>`;
+  return head + (codexTab === 'treasures' ? codexTreasureHTML() : codexGeneralHTML(chip));
+}
+
+function codexGeneralHTML(chip) {
+  const counts = Codex.standingCounts(game);
+  const arms = Codex.armsCounts(game, { fac: codexFilter.fac, got: codexFilter.got, q: codexFilter.q });
+  const facRow = [['all', '전체'], ['mine', '아군'], ['enemy', '적군'], ['free', '재야'], ['unseen', '미등장']]
+    .map(([v, ko]) => chip('codex-fac', 'fac', v, ko, codexFilter.fac === v, counts[v] != null ? counts[v] : 0)).join('');
+  const armsRow = [['all', '전체'], ['보병', '보병'], ['기병', '기병'], ['궁병', '궁병'], ['수군', '수군']]
+    .map(([v, ko]) => chip('codex-arms', 'arms', v, ko, codexFilter.arms === v, arms[v] != null ? arms[v] : 0)).join('');
+  const gotRow = [['all', '전체'], ['yes', '수집'], ['no', '미수집']]
+    .map(([v, ko]) => chip('codex-got', 'got', v, ko, codexFilter.got === v)).join('');
+  const filters = `<div class="cx-filters">
+      <div class="cx-frow"><span>세력</span>${facRow}</div>
+      <div class="cx-frow"><span>병과</span>${armsRow}</div>
+      <div class="cx-frow"><span>수집</span>${gotRow}</div>
+      <input class="cx-search" id="cx-search" data-act="cx-search" type="search" value="${esc(codexFilter.q)}" placeholder="장수 이름 검색" aria-label="장수 이름 검색" autocomplete="off" />
+    </div>`;
+  return filters + `<div id="cx-list">${codexListHTML()}</div>`;
+}
+
+function codexListHTML() {
+  const rows = Codex.generalRows(game, codexFilter);
+  const shown = rows.slice(0, codexFilter.limit);
+  const count = `<p class="note cx-count" id="cx-count">${rows.length}명 중 ${shown.length}명 표시 — 수집 ${rows.filter((r) => r.got).length}명</p>`;
+  const cards = shown.map((r) => {
+    const fac = Codex.historyFactionOf(r.gid);
+    const color = r.got ? ((fac && fac.color) || '#8a7a5a') : '#3a3428';
+    return `<button class="cx-card ${r.got ? 'got' : 'locked'}" data-act="codex-gen" data-gid="${r.gid}" aria-label="${r.got ? r.ko : '미수집 장수'}">
+      <img src="${portraitURL(r.gid, gd(r.gid), 52, color)}" alt="" />
+      <b>${r.got ? r.ko : '???'}</b>
+      <span>${r.got ? `${r.arms} · ${r.mark}` : '아직 만나지 못함'}</span>
+    </button>`;
+  }).join('');
+  const more = rows.length > shown.length
+    ? `<button class="btn big ghost cx-more" data-act="codex-more">더 보기 · ${rows.length - shown.length}명 남음</button>` : '';
+  return count + (cards ? `<div class="cx-grid">${cards}</div>` : '<p class="note">조건에 맞는 장수가 없습니다.</p>') + more;
+}
+
+function codexTreasureHTML() {
+  const st = Codex.stats();
+  const show = (v) => `<button class="pick-chip ${codexFilter.tgot === v ? 'on' : ''}" data-act="codex-tgot" data-tgot="${v}">${v === 'all' ? '전체' : v === 'yes' ? '수집' : '미수집'}</button>`;
+  const rows = Codex.treasureRows({ got: codexFilter.tgot || 'all' });
+  const cards = rows.map((t) => `<button class="cx-card treasure ${t.got ? 'got' : 'locked'}" data-act="codex-treasure" data-tid="${t.tid}" aria-label="${t.got ? t.ko : '미수집 보물'}">
+      <i class="cx-kind">${t.mark}</i>
+      <b>${t.got ? t.ko : '???'}</b>
+      <span>${t.got ? t.kind : '아직 손에 넣지 못함'}</span>
+    </button>`).join('');
+  return `<p class="note">한 번이라도 손에 넣은 보물이 기록됩니다 — 보물 ${st.treasures.got} / ${st.treasures.total}종.</p>
+    <div class="cx-frow cx-frow-only"><span>수집</span>${show('all')}${show('yes')}${show('no')}</div>
+    <div class="cx-grid treasure">${cards}</div>
+    <p class="note">${Codex.TREASURE_SOURCES} — 이렇게 얻습니다.</p>`;
+}
+
+function openCodexGeneral(gid) {
+  const r = Codex.generalRow(game, gid);
+  if (!r || !r.got) return;
+  const g = gd(gid);
+  const fac = Codex.historyFactionOf(gid);
+  const bio = Codex.bioOf(gid);
+  const stats = Codex.statLine(gid).map((s) => `<div class="cx-stat">
+      <span>${s.ko}</span><b>${s.val}</b>
+      <div class="gs-bar"><i style="width:${Math.max(4, Math.min(100, s.val))}%"></i></div>
+    </div>`).join('');
+  openSheet(`${r.ko} — 열전`, `
+    <div class="cx-detail">
+      <img class="cx-face" src="${portraitURL(gid, g, 96, (fac && fac.color) || '#8a7a5a')}" alt="${r.ko}" />
+      <div class="cx-id">
+        <div class="cx-name">${r.ko}</div>
+        <div class="cx-sub"><b>${fac ? fac.name + '군' : '재야'}</b> · ${r.arms} · 지금 ${r.standingKo}</div>
+        <div class="cx-badges">${specChipsHTML(g)}</div>
+      </div>
+    </div>
+    <div class="cx-stats">${stats}</div>
+    <p class="cx-bio">${esc(bio)}</p>
+    <div class="cx-meta"><span>만난 기록</span><b>${r.at ? `${r.at} · ` : ''}${r.howKo}</b></div>
+    <div class="cx-specs">${specialtiesOf(g).map((id) => `<div class="cx-spec"><b>${SPECIALTIES[id].icon} ${SPECIALTIES[id].ko}</b><span>${SPECIALTIES[id].desc}</span></div>`).join('')}</div>
+    <button class="btn big ghost" data-act="codex-back" style="margin-top:10px">목록으로</button>
+  `);
+  if (r.how === 'ally') Codex.meet(gid, 'ally', codexStamp());
+}
+
+function openCodexTreasure(tid) {
+  const t = Codex.treasureRows({ got: 'all' }).find((x) => x.tid === tid);
+  if (!t || !t.got) return;
+  openSheet(`${t.ko} — 보물 열전`, `
+    <div class="cx-detail">
+      <i class="cx-face cx-face-treasure">${t.mark}</i>
+      <div class="cx-id">
+        <div class="cx-name">${t.ko}</div>
+        <div class="cx-sub"><b>${t.kind}</b> · ${t.bonusText}</div>
+      </div>
+    </div>
+    <p class="cx-bio">${esc(t.desc)}</p>
+    <div class="cx-meta"><span>손에 넣은 기록</span><b>${t.at ? `${t.at} · ` : ''}${t.howKo}</b></div>
+    <p class="note">${Codex.TREASURE_SOURCES} — 이렇게 얻습니다. 수여와 회수는 특수 › 보물에서 합니다.</p>
+    <button class="btn big ghost" data-act="codex-back" style="margin-top:10px">목록으로</button>
+  `);
 }
 
 /* ---------- 영웅전 (비동기 유저 군단 · 원정 도전장 · 습격) ---------- */
@@ -5315,6 +5476,7 @@ function openMenu() {  openSheet('군의', `
     ${game && game.pendingTournament ? '<button class="btn big ghost" data-act="open-tournament" style="margin-bottom:8px">이달의 대회</button>' : ''}
     <button class="btn big ghost" data-act="open-rank" style="margin-bottom:8px">세력 순위</button>
     <button class="btn big ghost" data-act="history-record" style="margin-bottom:8px">연의 기록</button>
+    <button class="btn big ghost" data-act="codex" style="margin-bottom:8px">📖 열전 도감</button>
     <button class="btn big ghost" data-act="open-help" style="margin-bottom:8px">게임 방법</button>
     <button class="btn big ghost" data-act="sound" style="margin-bottom:8px">소리 설정</button>
     <div class="menu-legal">
@@ -5469,7 +5631,8 @@ function openHelp() {
     <b style="color:#e6d9b3">25. 부대 편성</b> — 군사 → 부대 편성에서 성 총병력을 장수마다 나누어 맡기고(예: 하후돈 3,000 · 조인 2,000 · 나머지 예비병), 병종을 보병·기병·궁병으로 바꿉니다(금 100, 행동력 0). 병종은 서로 물고 물립니다 — <b>기병 &gt; 궁병 &gt; 보병 &gt; 기병</b>(수군은 중립). 상성에서 이기면 피해 +20%, 지면 -15%이며, 기병은 기동 +1, 궁병은 사거리 2(원거리 사격은 반격 없음), 보병은 받는 피해 -15%, 수군은 물길에서 공격·방어 +15%입니다. 균등 편성·상한 채우기·모두 해제로 한 번에 나누고, 저장한 편성 그대로 출진합니다. 성에 남긴 병력은 예비병이 되어 다음 출진·수비에 쓰입니다.<br>
     <b style="color:#e6d9b3">26. 역사 연의</b> — 삼고초려·관도 대치·적벽의 화공·연환계·장판파·천자 봉영·손책의 강동 평정·황건의 잔당·형주 쟁탈·출사표처럼 큰 줄기의 일이 연도와 세력에 맞춰 새 달에 찾아옵니다. 선택에 따라 장수가 합류하고 충성·친밀·명성·금·식량·병력·외교가 실제로 달라집니다. 연의는 한 회차에 한 번뿐이며, 겪은 이야기는 정보 → 연의 기록에 남습니다.<br>
     <b style="color:#e6d9b3">27. 군사 브리핑</b> — 새 달이 밝으면 참모가 위험과 기회를 두세 줄로 짚어 줍니다(☰ 군의 → 군사 브리핑에서 다시 열기). 군량·치안·국경 위험, 재야 명장·충성·수비 허술한 적 성을 짚고, 줄마다 붙은 버튼을 한 번 누르면 그 자리에서 징병·훈련·등용·포상·치안·교역·탐색이 실행됩니다. 참모가 없거나 행동력·금이 모자라면 왜 안 되는지 그 줄에 적힙니다.<br>
-    <b style="color:#e6d9b3">28. 자동 내정</b> — ☰ 군의 → 자동 내정에서 세력 전체 또는 성마다 방침(균형·금·식량·치안·징병)을 정해 둘 수 있습니다. 턴이 바뀔 때(또는 '지금 자동 내정 실행') 남은 행동력 안에서 성마다 한 가지씩 알아서 개발하고, 어느 성에서 무엇이 올랐는지 요약해 보여 줍니다. 성의 금 300·식량 500은 비상금으로 남겨 둡니다. 담당(내정 위임)은 행동력 없이 조금씩 올리는 것이라 함께 켜 두어도 됩니다.
+    <b style="color:#e6d9b3">28. 자동 내정</b> — ☰ 군의 → 자동 내정에서 세력 전체 또는 성마다 방침(균형·금·식량·치안·징병)을 정해 둘 수 있습니다. 턴이 바뀔 때(또는 '지금 자동 내정 실행') 남은 행동력 안에서 성마다 한 가지씩 알아서 개발하고, 어느 성에서 무엇이 올랐는지 요약해 보여 줍니다. 성의 금 300·식량 500은 비상금으로 남겨 둡니다. 담당(내정 위임)은 행동력 없이 조금씩 올리는 것이라 함께 켜 두어도 됩니다.<br>
+    <b style="color:#e6d9b3">29. 열전 도감</b> — ☰ 군의 → 열전 도감(또는 정보 → 열전 도감)에서 지금까지 만난 장수와 손에 넣은 보물을 모아 봅니다. 장수는 아군으로 등용했거나 전투·일기토에서 맞붙어 보면 열리고, 보물은 한 번이라도 손에 넣으면 기록됩니다. 미수집 장수는 이름을 가린 실루엣으로 남고, 세력·병과·수집 여부로 걸러 보거나 이름으로 찾을 수 있습니다. 이 기록은 새 게임을 시작해도 이 기기에 그대로 남습니다.
     </p>`);
 }
 
@@ -5673,6 +5836,17 @@ function onClick(e) {
     case 'info': openInfoSheet(); break;
     case 'info-tab': infoTab = el.dataset.tab; renderInfoSheet(); sfx.click(); break;
     case 'info-scope': infoScope = el.dataset.scope; renderInfoSheet(); sfx.click(); break;
+    /* 열전 도감 — 회차를 넘어 남는 수집 기록 */
+    case 'codex': cityCmdGroup = null; syncCmdPopover(); openCodexSheet(el.dataset.tab || null); break;
+    case 'codex-tab': codexTab = el.dataset.tab === 'treasures' ? 'treasures' : 'generals'; codexFilter.limit = CODEX_PAGE; renderCodexSheet(true); sfx.click(); break;
+    case 'codex-fac': codexFilter.fac = el.dataset.fac; codexFilter.limit = CODEX_PAGE; renderCodexSheet(true); sfx.click(); break;
+    case 'codex-arms': codexFilter.arms = el.dataset.arms; codexFilter.limit = CODEX_PAGE; renderCodexSheet(true); sfx.click(); break;
+    case 'codex-got': codexFilter.got = el.dataset.got; codexFilter.limit = CODEX_PAGE; renderCodexSheet(true); sfx.click(); break;
+    case 'codex-tgot': codexFilter.tgot = el.dataset.tgot; renderCodexSheet(true); sfx.click(); break;
+    case 'codex-more': codexFilter.limit += CODEX_PAGE; renderCodexSheet(true); sfx.click(); break;
+    case 'codex-gen': openCodexGeneral(el.dataset.gid); break;
+    case 'codex-treasure': openCodexTreasure(el.dataset.tid); break;
+    case 'codex-back': renderCodexSheet(); sfx.click(); break;
     /* 영웅전 — 비동기 유저 군단 */
     case 'legion': cityCmdGroup = null; syncCmdPopover(); openLegionSheet('mine'); break;
     case 'legion-view': legionView = el.dataset.view || 'mine'; renderLegionSheet(); sfx.click(); if (legionView === 'expedition') loadLegionList(); break;

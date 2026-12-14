@@ -132,6 +132,8 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
     revivals: [],
     // 9: 보물 · 참모 · 도시 위임 · 쌀 시세
     treasures: { where: {}, owned: [] },
+    // 얻은 보물의 발자취 — 열전 도감이 '어떻게 손에 넣었는지'를 읽는다(지워지지 않는 append-only)
+    treasureLog: [],
     advisorId: null,
     delegation: {},
     delegationLog: [],
@@ -1412,7 +1414,8 @@ export function lostTreasures(state) {
   const t = ensureTreasures(state);
   return TREASURES.filter((tr) => !t.where[tr.id]);
 }
-/* 보물을 얻는다 — 이미 우리 것이면 그대로 둔다. 어디에 있는지는 where 로 관리 */
+/* 보물을 얻는다 — 이미 우리 것이면 그대로 둔다. 어디에 있는지는 where 로 관리
+   opts.how = 얻은 길(탐색·순찰·상점·전리품·연의·대회·영웅전·포로) — 열전 도감이 함께 남긴다 */
 export function gainTreasure(state, tid, opts = {}) {
   const tr = TREASURE_BY_ID[tid];
   if (!tr) return { ok: false, msg: '없는 보물입니다.' };
@@ -1420,6 +1423,8 @@ export function gainTreasure(state, tid, opts = {}) {
   const from = t.where[tid] || null;
   t.where[tid] = opts.holder || null;
   if (!t.owned.includes(tid)) t.owned.push(tid);
+  state.treasureLog = Array.isArray(state.treasureLog) ? state.treasureLog : [];
+  state.treasureLog.push({ id: tid, how: String(opts.how || '전리품'), year: state.year, month: state.month });
   state.stats.treasureFound = (state.stats.treasureFound || 0) + 1;
   if (from && opts.holder && from !== opts.holder) {
     const prev = state.generals[from];
@@ -1428,13 +1433,13 @@ export function gainTreasure(state, tid, opts = {}) {
   return { ok: true, treasure: tr, holder: t.where[tid] || null };
 }
 /* 탐색·순찰에서 행방을 찾는다 — 아직 임자 없는 보물 중 하나 */
-export function findTreasure(state, cityId, chance = 0.18, rng = null) {
+export function findTreasure(state, cityId, chance = 0.18, rng = null, how = '탐색') {
   const r = rng || rngOf(state);
   const lost = lostTreasures(state);
   if (!lost.length) return null;
   if (r() >= chance) return null;
   const tr = lost[Math.floor(r() * lost.length)];
-  const res = gainTreasure(state, tr.id, { holder: null });
+  const res = gainTreasure(state, tr.id, { holder: null, how });
   return res.ok ? { ...res, cityId } : null;
 }
 /* 보유 보물을 아군 장수에게 수여(장착) — 종류별로 1개씩 지닐 수 있고,
@@ -1484,7 +1489,7 @@ export function takeTreasuresOf(state, gid, reason = '') {
   if (!held.length) return null;
   const got = [];
   for (const tr of held) {
-    const res = gainTreasure(state, tr.id, { holder: null });
+    const res = gainTreasure(state, tr.id, { holder: null, how: '전리품' });
     if (res.ok) got.push(res);
   }
   if (!got.length) return null;
@@ -1825,7 +1830,7 @@ export function runSpecial(state, kind, cityId) {
     c.def = clamp(c.def + 1, 20, 99);
     bumpFame(state, me, 2);
     let msg = `${cityName(cityId)}을 순찰해 치안 +${up}, 명성 +2를 얻었습니다. (치안 ${c.order})`;
-    const tr = findTreasure(state, cityId, 0.14, rngOf(state));
+    const tr = findTreasure(state, cityId, 0.14, rngOf(state), '순찰');
     if (tr) { out.found = tr.treasure; msg += ` 그리고 ${withJosa(tr.treasure.ko, '을')} 찾았습니다!`; }
     else if (rng() < 0.16) {
       const free = Object.values(state.generals).find((g) => !g.faction && !g.dead && !g.captive && g.city && g.city !== cityId && hasAppeared(state, g.id));
@@ -3778,7 +3783,7 @@ export function resolveEvent(state, choiceId = null) {
         msg = `금이 모자라 ${withJosa(tr.ko, '을')} 사지 못했습니다. (금 ${fmtOr(price)} 필요)`;
       } else {
         spendFactionGold(state, fid, price);
-        gainTreasure(state, tr.id, { holder: null });
+        gainTreasure(state, tr.id, { holder: null, how: '상점' });
         msg = `보물 상인에게 금 ${fmtOr(price)}을 주고 ${withJosa(tr.ko, '을')} 얻었습니다. (${treasureBonusText(tr)}) — 특수 › 보물에서 장수에게 수여하세요.`;
       }
     } else {
@@ -4053,7 +4058,7 @@ export function applyHistoryFx(state, fx = {}, def = null) {
   }
   if (fx.treasure && TREASURE_BY_ID[fx.treasure]) {
     const tr = TREASURE_BY_ID[fx.treasure];
-    const got = gainTreasure(state, tr.id, { holder: null });
+    const got = gainTreasure(state, tr.id, { holder: null, how: '연의' });
     if (got.ok) {
       parts.push(`${tr.ko} 획득`);
       out.treasure = { id: tr.id, ko: tr.ko };
@@ -4550,7 +4555,7 @@ export function runCommand(state, type, opts) {
     }
     case 'search': {
       const spy = hasSp(t, 'sp_cheokbo');
-      const tr = findTreasure(state, c.id, spy ? 0.18 : 0.12, rng);
+      const tr = findTreasure(state, c.id, spy ? 0.18 : 0.12, rng, '탐색');
       const r = rng();
       if (tr) {
         msg = `${t.ko}의 탐색으로 ${withJosa(tr.treasure.ko, '을')} 찾았습니다! (${treasureBonusText(tr.treasure)}) — 특수에서 수여할 수 있습니다.`;
@@ -5229,7 +5234,7 @@ export function resolveTournamentReward(state, choice, opts = {}) {
     const prize = prizes.find((p) => p.id === opts.treasureId) || prizes[0];
     if (!prize) return { ok: false, msg: '하사할 보물이 없습니다.' };
     if (prize.from === 'prize') {
-      const res = gainTreasure(state, prize.id, { holder: champ.id });
+      const res = gainTreasure(state, prize.id, { holder: champ.id, how: '대회' });
       if (!res.ok) return { ok: false, msg: res.msg };
     } else {
       const res = awardTreasure(state, prize.id, champ.id);
@@ -5612,7 +5617,7 @@ export function recruitPrisoner(state, gid, rng = Math.random) {
   const aff = bumpAffinity(state, gid, 12);
   state.stats.recruited++;
   // 그가 지닌 보물은 종류를 가리지 않고 모두 그대로 따라온다
-  for (const tr of held) gainTreasure(state, tr.id, { holder: gid });
+  for (const tr of held) gainTreasure(state, tr.id, { holder: gid, how: '포로' });
   dropPrisoner(state, gid);
   // 적 군주를 불러들였다면 그 세력에는 차기 군주가 필요하다
   if (rec.faction) ensureLord(state, rec.faction);
@@ -5696,7 +5701,7 @@ export function checkFactionDeath(state, fid, victorFid = null) {
     for (const g of Object.values(state.generals)) {
       if (g.dead || g.faction !== fid) continue;
       for (const tr of treasuresOf(state, g.id)) {
-        gainTreasure(state, tr.id, { holder: null });
+        gainTreasure(state, tr.id, { holder: null, how: '전리품' });
         took.push(tr.ko);
       }
     }
@@ -6099,7 +6104,7 @@ export function legionTreasureFind(state, chance = 0.18, rng = Math.random) {
   if (!pool.length) return null;
   if ((typeof rng === 'function' ? rng() : 1) >= chance) return null;
   const tr = pool[Math.floor(rng() * pool.length)];
-  const res = gainTreasure(state, tr.id, { holder: null });
+  const res = gainTreasure(state, tr.id, { holder: null, how: '영웅전' });
   if (!res.ok) return null;
   log(state, `유저 군단과의 싸움에서 ${withJosa(tr.ko, '을')} 거두었습니다 — 특수 › 보물에서 장수에게 수여하세요.`);
   return res.treasure || tr;
@@ -6247,6 +6252,8 @@ export function deserialize(json) {
   ensureDiplomacy(s);
   ensureAffinity(s);
   ensureTreasures(s);
+  // 보물을 얻은 발자취(열전 도감) — 옛 저장에는 없는 칸이라 열 때 빈 배열로 채운다
+  s.treasureLog = Array.isArray(s.treasureLog) ? s.treasureLog.filter((e) => e && TREASURE_BY_ID[e.id]) : [];
   ensureDelegation(s);
   ensureAutoDev(s);
   ensureFormationLearning(s);

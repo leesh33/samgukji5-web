@@ -262,7 +262,7 @@ test('☰ 군의 메뉴: 관리자일 때만 맨 아래 📊 어드민 링크', 
   assert.match(UI, /href="admin\.html"/);
   const menu = UI.slice(UI.indexOf('function openMenu()'), UI.indexOf('function openLoad()'));
   assert.match(menu, /data-act="to-title">타이틀로<\/button>\s*\$\{adminLinkHTML\(\)\}/, '☰ 군의 맨 아래');
-  assert.match(UI, /openSheet\('정보', legionBox \+ head \+ tabHTML \+ infoTabHTML\(\)\)/, '정보 패널에는 두지 않는다');
+  assert.match(UI, /openSheet\('정보', legionBox \+ codexBox \+ head \+ tabHTML \+ infoTabHTML\(\)\)/, '정보 패널에는 두지 않는다');
   assert.ok(!/infoTabHTML\(\) \+ adminLinkHTML\(\)/.test(UI), '정보 패널 맨 아래 링크는 걷어냈다');
 });
 
