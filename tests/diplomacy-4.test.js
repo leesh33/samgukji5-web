@@ -306,6 +306,7 @@ test('사신 대사는 조건 미달 이유를 납득되게 전한다', () => {
 test('저장 호환: 연합 칸이 없는 옛 저장도 열리고, 연합은 저장·복원된다', () => {
   const s = newGame(11);
   const raw = JSON.parse(E.serialize(s));
+  raw.version = 13;                 // 연합 이전 저장
   delete raw.diplomacy.coalition;
   const back = E.deserialize(JSON.stringify(raw));
   assert.ok(back.diplomacy.coalition && typeof back.diplomacy.coalition === 'object');
