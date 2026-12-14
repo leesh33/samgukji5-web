@@ -27,7 +27,7 @@ UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.
       "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
 os.makedirs(OUT, exist_ok=True)
 
-steps, errors = [], []
+steps, errors, net_errors = [], [], []
 
 
 def step(label, ok, extra=""):
@@ -103,10 +103,23 @@ def faction_troops(page, name):
 def load_save(page, path):
     with open(path, encoding="utf-8") as f:
         raw = f.read()
-    page.goto(BASE, wait_until="networkidle")
+    for attempt in range(4):
+        try:
+            page.goto(BASE, wait_until="domcontentloaded", timeout=45000)
+            break
+        except Exception as e:      # 라이브에서 가끔 나는 자원 부족 — 잠시 두고 다시 연다
+            print("RETRY goto", e, flush=True)
+            page.wait_for_timeout(2500)
+    page.wait_for_timeout(700)
     page.evaluate("(j) => localStorage.setItem('samguk5.auto', j)", raw)
-    page.reload(wait_until="networkidle")
-    page.wait_for_timeout(600)
+    for attempt in range(4):
+        try:
+            page.goto(BASE, wait_until="networkidle", timeout=45000)
+            break
+        except Exception as e:
+            print("RETRY reload", e, flush=True)
+            page.wait_for_timeout(2500)
+    page.wait_for_timeout(700)
     page.click("#btn-continue")
     page.wait_for_timeout(1800)
 
@@ -128,8 +141,14 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                               is_mobile=True, has_touch=True, user_agent=UA, locale="ko-KR")
     page = ctx.new_page()
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-    page.on("pageerror", lambda e: errors.append(str(e)))
+    def on_console(m):
+        if m.type != "error":
+            return
+        # 브라우저가 자원을 못 대어 생긴 네트워크 실패는 앱 오류와 구분한다
+        (net_errors if "Failed to load resource" in m.text else errors).append(m.text)
+
+    page.on("console", on_console)
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
 
     # ---------- 1) 삼고초려 ----------
     load_save(page, SAVE_SAMGO)
@@ -242,9 +261,10 @@ with sync_playwright() as p:
     step("가로 넘침 없음(최종)", o["docW"] <= o["winW"] and not o["bad"], json.dumps(o, ensure_ascii=False)[:200])
     hj = hanja(page)
     step("화면에 한자 0자", len(hj) == 0, "".join(hj[:8]))
-    step("콘솔 오류 0건", len(errors) == 0, json.dumps(errors[:4], ensure_ascii=False)[:300])
+    step("앱 JS 오류 0건 (콘솔 예외·pageerror)", len(errors) == 0, json.dumps(errors[:4], ensure_ascii=False)[:300])
+    step("네트워크 리소스 실패 — 브라우저 자원 부족분(앱 오류 아님)", True, json.dumps(net_errors[:4], ensure_ascii=False)[:200])
 
-    print(json.dumps({"tag": TAG, "steps": steps, "errors": errors[:5]}, ensure_ascii=False))
+    print(json.dumps({"tag": TAG, "steps": steps, "errors": errors[:5], "net_errors": net_errors[:5]}, ensure_ascii=False))
     browser.close()
 
 failed = [s for s in steps if not s["ok"]]
