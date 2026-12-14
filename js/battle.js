@@ -1351,6 +1351,264 @@ export function resolveBattleEvent(b, ev, choiceId, rng = Math.random) {
   return { ok: true, id: ev.id, choice: opt.id, lines, success };
 }
 
+/* ---------- 전투 배속 (1배속 · 2배속) ----------
+ * 2배속이면 적 부대 행동 간격·애니메이션·토스트/대기 타이머가 절반으로 줄어 전투 템포가 빨라진다.
+ * 설정은 localStorage 에 남겨 다음 전투에도 그대로 쓴다. */
+export const BATTLE_SPEED_KEY = 'samguk_battle_speed';
+export const BATTLE_SPEED_OPTIONS = [1, 2];
+export const BATTLE_SPEED_KO = { 1: '1배속', 2: '2배속' };
+
+export function normalizeSpeed(v) {
+  return Number(v) === 2 ? 2 : 1;
+}
+
+function readStore(store, key) {
+  try { return store ? store.getItem(key) : null; } catch (e) { return null; }
+}
+
+function writeStore(store, key, value) {
+  // 사생활 보호 모드처럼 저장이 막힌 브라우저에서도 전투는 그대로 돌아가야 한다
+  try { if (store) store.setItem(key, value); } catch (e) { /* 저장만 건너뛴다 */ }
+}
+
+export function loadBattleSpeed(store) {
+  return normalizeSpeed(readStore(store, BATTLE_SPEED_KEY));
+}
+
+export function saveBattleSpeed(store, value) {
+  const speed = normalizeSpeed(value);
+  writeStore(store, BATTLE_SPEED_KEY, String(speed));
+  return speed;
+}
+
+/* 배속이 걸린 시간 — 2배속이면 절반, 1배속이면 그대로 */
+export function scaledMs(ms, speed) {
+  const n = Math.max(0, Number(ms) || 0);
+  return normalizeSpeed(speed) === 2 ? Math.round(n / 2) : Math.round(n);
+}
+
+/* ---------- 위임 지휘 (아군 부대 자동 지휘) ----------
+ * 내 차례에 아군 부대가 고른 성향대로 스스로 움직인다. 위임을 끄면 곧바로 직접 지휘로 돌아온다.
+ *  · 맹공 — 가까운 적에게 곧장 달려가 먼저 친다
+ *  · 수비 — 성벽·숲·고지 엄폐를 사수하고 사거리에 든 적만 받아친다
+ *  · 계략 — 화계·혼란·수계·낙석을 먼저 쓰고 힘싸움은 그다음 */
+export const DELEGATE_KEY = 'samguk_battle_delegate';
+export const DELEGATE_DEFAULT = 'charge';
+export const DELEGATE_TRAITS = {
+  charge: {
+    id: 'charge', ko: '맹공', icon: '⚔️', short: '돌격·선제 공격 우선',
+    desc: '가까운 적에게 곧장 달려가 사거리에 든 적을 먼저 친다. 엄폐보다 속도를 택한다.',
+  },
+  guard: {
+    id: 'guard', ko: '수비', icon: '🛡️', short: '진형·엄폐 사수 우선',
+    desc: '성벽·숲·고지에 몸을 붙이고 사거리에 든 적만 받아친다. 사기가 낮은 아군은 고무한다.',
+  },
+  scheme: {
+    id: 'scheme', ko: '계략', icon: '🔥', short: '화계·혼란·특기 우선',
+    desc: '지력이 받쳐 주면 화계·혼란·수계·낙석을 먼저 쓴다. 계략이 닿지 않을 때만 힘으로 민다.',
+  },
+};
+export const DELEGATE_TRAIT_IDS = ['charge', 'guard', 'scheme'];
+export const DELEGATE_HOLD_GUARD = 1.1;      // 이만큼 엄폐되는 칸이면 수비 성향은 자리를 지킨다
+
+export function normalizeTrait(id) {
+  return DELEGATE_TRAITS[id] ? id : DELEGATE_DEFAULT;
+}
+
+export const traitOf = (id) => DELEGATE_TRAITS[normalizeTrait(id)];
+
+export function loadDelegate(store) {
+  let parsed = null;
+  try { parsed = JSON.parse(readStore(store, DELEGATE_KEY) || '{}'); } catch (e) { parsed = null; }
+  const o = parsed && typeof parsed === 'object' ? parsed : {};
+  return { on: !!o.on, trait: normalizeTrait(o.trait) };
+}
+
+export function saveDelegate(store, on, trait) {
+  const value = { on: !!on, trait: normalizeTrait(trait) };
+  writeStore(store, DELEGATE_KEY, JSON.stringify(value));
+  return value;
+}
+
+/* 한 칸의 엄폐 가치 — 성벽 1.5 · 산 1.3 · 숲 1.15 · 평지 1.0 · 도로 0.95 */
+export function tileGuard(b, x, y) {
+  const t = tileAt(b, x, y);
+  return t && TERRAIN[t.t] ? TERRAIN[t.t].def : 1;
+}
+
+/* 한 번 칠 때의 값 — 측면·배후·진형 상성·병종 상성과 적의 약함 */
+function hitValue(b, u, t) {
+  const e = attackEdge(u, t);
+  const a = armEdge(b, u, t);
+  return e.mult * a.mult * a.guard * (9000 / Math.max(600, t.troops));
+}
+
+/* 성향과 상관없이 쓸 수 있는 공통 동작 — 사거리에 든 적을 친다 */
+function strikeBest(b, u, rng) {
+  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk');
+  const inRange = foes.filter((f) => canAttack(b, u, f));
+  if (!inRange.length) return null;
+  inRange.sort((a, c) => hitValue(b, u, c) - hitValue(b, u, a));
+  const t = inRange[0];
+  const r = attack(b, u, t, Math.floor(rng() * 99999));
+  if (!r.ok) return null;
+  return { ok: true, action: 'attack', targetId: t.id, damage: r.damage };
+}
+
+/* 맹공 — 사거리에 든 적을 먼저 치고, 아니면 적에게 가장 가까운 칸으로 붙는다 */
+function delegateCharge(b, u, rng) {
+  const first = strikeBest(b, u, rng);
+  if (first) return first;
+  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk');
+  const reach = reachable(b, u);
+  let best = null, bestScore = -Infinity;
+  for (const k of reach.keys()) {
+    const x = k % b.w, y = Math.floor(k / b.w);
+    const d = Math.min(...foes.map((f) => Math.abs(f.x - x) + Math.abs(f.y - y)));
+    const score = -d * 10 + tileGuard(b, x, y) * 2;
+    if (score > bestScore) { bestScore = score; best = { x, y }; }
+  }
+  if (best) {
+    const m = moveUnit(b, u, best.x, best.y);
+    if (m.ok) {
+      // 붙자마자 사거리에 들면 곧바로 친다
+      const again = strikeBest(b, u, rng);
+      if (again) return { ...again, moved: true };
+      endUnit(u);
+      return { ok: true, action: 'move', to: best };
+    }
+  }
+  endUnit(u);
+  return { ok: true, action: 'wait' };
+}
+
+/* 수비 — 엄폐를 사수하고, 사기가 낮은 아군은 고무한다 */
+function delegateGuard(b, u, rng) {
+  const g = unitSpec(u);
+  const allies = unitsOf(b, u.side).filter((a) => a.alive && a !== u && a.morale < 55);
+  if (allies.length && (g.int || 0) >= 60 && rng() < 0.6) {
+    allies.sort((a, c) => a.morale - c.morale);
+    const t = allies[0];
+    const r = tactic(b, u, t, 'rally', Math.floor(rng() * 99999));
+    if (r.ok && r.success) return { ok: true, action: 'tactic', tactic: 'rally', targetId: t.id };
+  }
+  const first = strikeBest(b, u, rng);
+  if (first) return first;
+  if (tileGuard(b, u.x, u.y) >= DELEGATE_HOLD_GUARD) {
+    endUnit(u);
+    return { ok: true, action: 'hold', at: { x: u.x, y: u.y } };
+  }
+  // 지금 칸이 평지 — 더 단단한 엄폐 칸으로 옮겨 앉는다
+  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk');
+  const reach = reachable(b, u);
+  let best = null, bestScore = -Infinity;
+  for (const k of reach.keys()) {
+    const x = k % b.w, y = Math.floor(k / b.w);
+    const guard = tileGuard(b, x, y);
+    if (guard <= tileGuard(b, u.x, u.y)) continue;
+    const d = Math.min(...foes.map((f) => Math.abs(f.x - x) + Math.abs(f.y - y)));
+    const score = guard * 10 - d;
+    if (score > bestScore) { bestScore = score; best = { x, y }; }
+  }
+  if (best) {
+    const m = moveUnit(b, u, best.x, best.y);
+    if (m.ok) { endUnit(u); return { ok: true, action: 'move', to: best }; }
+  }
+  endUnit(u);
+  return { ok: true, action: 'hold', at: { x: u.x, y: u.y } };
+}
+
+/* 계략 성향이 고르는 계략 — 숲의 적에는 화계, 큰 부대에는 혼란, 물·산이 닿으면 수계·낙석 */
+const SCHEME_TACTICS = ['fire', 'confuse', 'flood', 'rock'];
+
+export function schemePick(b, u, rng = Math.random) {
+  const g = unitSpec(u);
+  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk').filter((f) => dist(u, f) <= TACTIC_RANGE);
+  if (!foes.length) return null;
+  let best = null, bestScore = 0;
+  for (const f of foes) {
+    const tile = tileAt(b, f.x, f.y);
+    for (const kind of SCHEME_TACTICS) {
+      const rate = effectiveTacticRate(b, u, kind);
+      if (rate < 0.3) continue;
+      if (TACTIC_TERRAIN[kind] && !terrainOpenFor(b, f, kind)) continue;
+      let score = rate;
+      if (kind === 'fire' && tile && tile.t === 'forest') score += 0.5;
+      if (kind === 'confuse') score += 0.2 + (f.troops > u.troops ? 0.15 : 0);
+      if (kind === 'flood' || kind === 'rock') score += 0.35;
+      if ((g.int || 0) < 65) score -= 0.25;
+      if (score > bestScore) { bestScore = score; best = { kind, target: f }; }
+    }
+  }
+  if (!best) return null;
+  if (rng() >= 0.85) return null;   // 가끔은 힘싸움으로 — 계략 일변도가 되지 않게
+  return best;
+}
+
+function delegateScheme(b, u, rng) {
+  const pick = schemePick(b, u, rng);
+  if (pick) {
+    const r = tactic(b, u, pick.target, pick.kind, Math.floor(rng() * 99999));
+    if (r.ok) {
+      return {
+        ok: true, action: 'tactic', tactic: pick.kind, targetId: pick.target.id,
+        success: !!r.success, lines: r.lines || [],
+      };
+    }
+  }
+  return delegateCharge(b, u, rng);
+}
+
+/* 부대 하나를 성향대로 움직인다 — UI 는 한 부대씩 불러 애니메이션을 보여 준다 */
+export function delegateAct(b, u, traitId = DELEGATE_DEFAULT, rng = Math.random) {
+  if (!b || !u || !u.alive || u.acted) return { ok: false, action: 'none' };
+  if (!unitsOf(b, u.side === 'atk' ? 'def' : 'atk').length) return { ok: false, action: 'none' };
+  const trait = normalizeTrait(traitId);
+  if (trait === 'guard') return delegateGuard(b, u, rng);
+  if (trait === 'scheme') return delegateScheme(b, u, rng);
+  return delegateCharge(b, u, rng);
+}
+
+/* 내 차례의 남은 부대를 한꺼번에 위임으로 돌린다 */
+export function runDelegatedPhase(b, traitId = DELEGATE_DEFAULT, seed = 1) {
+  if (!b || b.over || !b.playerSide) return [];
+  const rng = mulberry32((Number(seed) || 1) + b.round * 977);
+  const out = [];
+  for (const u of unitsOf(b, b.playerSide)) {
+    if (b.over) break;
+    if (!u.alive || u.acted) continue;
+    out.push(delegateAct(b, u, traitId, rng));
+  }
+  checkEnd(b);
+  return out;
+}
+
+/* ⏩ 자동 결판 — 남은 전투를 위임 성향으로 끝까지 돌리고 결과로 넘어간다 */
+export function autoFinish(b, traitId = DELEGATE_DEFAULT, seed = 1) {
+  if (!b) return null;
+  if (b.over) return battleResult(b);
+  const rng = mulberry32((Number(seed) || 1) + 7919);
+  b.log.push(`[위임 결판] ${traitOf(traitId).icon} ${traitOf(traitId).ko} 성향으로 남은 전투를 끝까지 돌립니다.`);
+  let guard = 0;
+  while (!b.over && guard++ < 80) {
+    const side = b.phase;
+    const mine = !!b.playerSide && side === b.playerSide;
+    for (const u of unitsOf(b, side)) {
+      if (b.over) break;
+      if (!u.alive || u.acted) continue;
+      if (mine) delegateAct(b, u, traitId, rng);
+      else aiUnitAct(b, u, rng);
+    }
+    checkEnd(b);
+    if (b.over) break;
+    nextPhase(b);
+  }
+  if (!b.over) b.over = b.playerSide === 'atk' ? 'def' : 'atk';
+  b.autoFinished = true;
+  b.log.push('[위임 결판] 전투가 끝났습니다.');
+  return battleResult(b);
+}
+
 export function battleResult(b) {
   const atkAlive = unitsOf(b, 'atk');
   const defAlive = unitsOf(b, 'def');

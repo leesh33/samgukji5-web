@@ -47,6 +47,15 @@ let endTurnConfirmT = null;
 let battleGuideOpen = false;     // 전장 진형 상성표는 기본으로 접어 둔다
 let currentScenario = null;
 let battleSeedCounter = 1;
+/* 전투 템포·위임 지휘 — 배속과 성향은 localStorage 에 남겨 다음 전투에도 이어진다 */
+let battleSpeed = 1;
+let delegateOn = false;
+let delegateTrait = 'charge';
+let delegateRun = 0;             // 위임 실행 세대 — 중지·재시작 때 예약된 걸음을 무효로 만든다
+
+const battleStore = () => { try { return window.localStorage; } catch (e) { return null; } };
+/* 배속이 걸린 시간 — 2배속이면 대기·애니메이션·토스트가 절반 */
+const btMs = (ms) => B.scaledMs(ms, battleSpeed);
 
 /* ---------- 화면 ---------- */
 function show(id) {
@@ -2154,12 +2163,17 @@ function beginBattle(setup, playerSide) {
   lastBattleResult = null;
   retreatConfirm = false;
   clearTimeout(retreatConfirmT);
+  // 새 전투는 직접 지휘로 시작한다 — 지난 전투에서 켜 둔 위임이 말없이 이어지지 않게(성향은 기억한다)
+  delegateOn = false;
+  delegateRun++;
+  B.saveDelegate(battleStore(), delegateOn, delegateTrait);
   show('scr-battle');
   setTimeout(resizeBattleCanvas, 20);
   battleSel = firstReadyUnit();   // 진입하자마자 내 첫 부대를 집어 준다 — 명령 버튼이 왜 잠겼는지 헤매지 않게
   renderBattle();
   sfx.battle();
   if (battle.phase !== battle.playerSide) enemyPhase();
+  else maybeDelegatedTurn();
 }
 
 /* 전장 바닥 톤 — 따뜻한 흙바닥 · 돌 · 물빛 */
@@ -2705,11 +2719,34 @@ function firstReadyUnit() {
   return battle.units.find((u) => u.alive && u.side === battle.playerSide && !u.acted) || null;
 }
 
+/* ---------- 전술 바 — 배속 · 위임 성향 · 자동 결판 ---------- */
+function battleTacticsHTML() {
+  if (!battle) return '';
+  const traits = B.DELEGATE_TRAIT_IDS.map((id) => {
+    const t = B.DELEGATE_TRAITS[id];
+    return `<button class="bt-trait${delegateTrait === id ? ' on' : ''}" data-act="bt-trait" data-trait="${id}"
+      title="${t.desc}" aria-pressed="${delegateTrait === id}">${t.icon} ${t.ko}</button>`;
+  }).join('');
+  const speed = B.BATTLE_SPEED_OPTIONS.map((v) => `<button class="bt-sp${battleSpeed === v ? ' on' : ''}" data-act="bt-speed" data-speed="${v}"
+      aria-pressed="${battleSpeed === v}">${v}×</button>`).join('');
+  return `<div class="bt-tac-row">
+      <div class="bt-sp-group" role="group" aria-label="전투 배속">${speed}</div>
+      <button class="bt-dg${delegateOn ? ' on' : ''}" data-act="bt-delegate" aria-pressed="${delegateOn}"
+        title="아군 부대를 성향대로 자동 지휘">${delegateOn ? '위임 중' : '위임'}</button>
+      <button class="bt-auto" data-act="bt-auto" ${battle.over ? 'disabled' : ''}>⏩ 자동 결판</button>
+    </div>
+    <div class="bt-tac-row traits${delegateOn ? '' : ' off'}">
+      ${traits}
+      <small>${B.traitOf(delegateTrait).short}</small>
+    </div>`;
+}
+
 /* 명령 버튼이 잠겨 있을 때 이유를 한 줄로 — 선택 안내가 없으면 기능이 없는 줄 안다 */
 function battleHintHTML() {
   if (!battle || battle.over) return '';
   const my = battle.playerSide;
-  if (battleBusy) return '<div class="bt-hint">적 부대가 움직이는 중입니다…</div>';
+  if (battleBusy) return `<div class="bt-hint">${delegateOn ? '위임 중 — 아군 부대가 성향대로 움직입니다…' : '적 부대가 움직이는 중입니다…'}</div>`;
+  if (delegateOn) return `<div class="bt-hint"><b>${B.traitOf(delegateTrait).icon} ${B.traitOf(delegateTrait).ko}</b> 위임 중 — 내 차례에 아군이 성향대로 움직입니다. <b>위임</b>을 다시 누르면 직접 지휘로 돌아옵니다.</div>`;
   if (battle.phase !== my) return '<div class="bt-hint">적의 차례입니다 — <b>진행 ▶</b>을 누르면 적이 움직입니다.</div>';
   if (!battleSel) return '<div class="bt-hint">부대를 눌러 고르세요 — 고른 부대만 <b>이동·공격·계략</b>을 쓸 수 있습니다.</div>';
   if (battleSel.acted) return `<div class="bt-hint"><b>${battleSel.name}</b> 부대는 행동을 마쳤습니다. 다른 부대를 고르세요.</div>`;
@@ -2741,6 +2778,8 @@ function renderBattle() {
   const info = battleSel ? unitInfoHTML(battleSel) : '';
   $('#bt-info').innerHTML = ter + info;
   $('#bt-legend').innerHTML = battleLegendHTML();
+  const tacEl = $('#bt-tactics');
+  if (tacEl) tacEl.innerHTML = battleTacticsHTML();
   $('#bt-guide').innerHTML = battleGuideHTML();
   $('#bt-guide').classList.toggle('collapsed', !battleGuideOpen);
 
@@ -2803,7 +2842,7 @@ function battleTap(clientX, clientY) {
       if (r.ok) {
         sfx.hit(); battleMode = null;
         // 고유 특기가 발동했으면 전장 로그 위에 한 줄로 띄운다
-        if (r.skillTags && r.skillTags.length) toast(r.skillTags.join(' '), 1600);
+        if (r.skillTags && r.skillTags.length) toast(r.skillTags.join(' '), btMs(1600));
       }
       renderBattle();
       checkBattleOver();
@@ -2819,7 +2858,7 @@ function battleTap(clientX, clientY) {
         sfx.tactic(); battleMode = null;
         const line = r.lines && r.lines[0] ? r.lines[0] : '계략';
         const m = r.success ? line.match(/\[특기 발동![^\]]*\]/) : null;
-        toast(m ? m[0] : line, m ? 1700 : 1500);
+        toast(m ? m[0] : line, btMs(m ? 1700 : 1500));
       }
     }
     renderBattle();
@@ -2841,7 +2880,7 @@ function battleTap(clientX, clientY) {
 
 function checkBattleOver() {
   if (!battle) return;
-  if (B.checkEnd(battle)) setTimeout(finishBattle, 600);
+  if (B.checkEnd(battle)) setTimeout(finishBattle, btMs(600));
 }
 
 function enemyPhase() {
@@ -2872,11 +2911,12 @@ function runEnemySteps() {
       B.nextPhase(battle);
       renderBattle();
       if (battle.over) { finishBattle(); return; }
-      if (battle.phase !== battle.playerSide) { setTimeout(enemyPhase, 300); return; }
+      if (battle.phase !== battle.playerSide) { setTimeout(enemyPhase, btMs(300)); return; }
       battleBusy = false;
       battleSel = firstReadyUnit();
       renderBattle();
       maybeBattleEvent();   // 새 라운드가 열렸다 — 돌발 이벤트를 굴린다
+      maybeDelegatedTurn(); // 위임 중이면 내 차례를 성향대로 이어 간다
       return;
     }
     const u = units[i++];
@@ -2885,9 +2925,9 @@ function runEnemySteps() {
       sfx.hit();
       renderBattle();
     }
-    setTimeout(step, 170);
+    setTimeout(step, btMs(170));
   };
-  setTimeout(step, 200);
+  setTimeout(step, btMs(200));
 }
 
 function allOut() {
@@ -2911,9 +2951,128 @@ function allOut() {
       sfx.hit();
       renderBattle();
     }
-    setTimeout(step, 190);
+    setTimeout(step, btMs(190));
   };
-  setTimeout(step, 150);
+  setTimeout(step, btMs(150));
+}
+
+/* ---------- 위임 지휘 실행 ----------
+ * 내 차례가 열렸고 위임이 켜져 있으면 아군 부대를 한 부대씩 성향대로 움직인다.
+ * 도중에 위임을 끄면 지금 부대에서 멈추고 직접 지휘로 돌아온다. */
+function maybeDelegatedTurn() {
+  if (!battle || battle.over || battleBusy || !delegateOn) return;
+  if (battle.phase !== battle.playerSide) return;
+  if (pendingBattleEvent || pendingProvoke || !$('#sheet').classList.contains('hidden')) return;
+  const next = B.unitsOf(battle, battle.playerSide).find((u) => u.alive && !u.acted);
+  if (!next) return;
+  runDelegatedSteps();
+}
+
+function runDelegatedSteps() {
+  if (!battle || battle.over) return;
+  const run = ++delegateRun;   // 새 실행이 시작되면 걸려 있던 걸음은 무효
+  battleBusy = true;
+  battleSel = null; battleMode = null;
+  renderBattle();
+  const step = () => {
+    if (!battle || run !== delegateRun) return;
+    if (battle.over) { finishBattle(); return; }
+    if (!delegateOn) {   // 도중에 위임을 껐다 — 직접 지휘로
+      battleBusy = false;
+      battleSel = firstReadyUnit();
+      renderBattle();
+      return;
+    }
+    if (pendingBattleEvent || pendingProvoke) {   // 변수 선택을 기다리는 중이면 잠시 멈춰 둔다
+      battleBusy = false;
+      battleSel = firstReadyUnit();
+      renderBattle();
+      return;
+    }
+    const next = B.unitsOf(battle, battle.playerSide).find((u) => u.alive && !u.acted);
+    if (!next) {
+      battleBusy = false;
+      playerNext();
+      return;
+    }
+    const r = B.delegateAct(battle, next, delegateTrait, () => Math.random());
+    battleSel = next;
+    if (r && r.action === 'tactic') sfx.tactic();
+    else if (r && r.action === 'attack') sfx.hit();
+    else sfx.march();
+    renderBattle();
+    checkBattleOver();
+    if (battle && battle.over) return;
+    setTimeout(step, btMs(260));
+  };
+  setTimeout(step, btMs(180));
+}
+
+/* 위임 끄기 — 걸려 있던 다음 걸음을 멈추고 바로 직접 지휘로 */
+function stopDelegation() {
+  delegateRun++;   // 예약된 걸음을 무효로
+  delegateOn = false;
+  B.saveDelegate(battleStore(), delegateOn, delegateTrait);
+  if (!battle || battle.over) { renderBattle(); return; }
+  battleBusy = false;
+  battleMode = null;
+  battleSel = firstReadyUnit();
+  battle.log.push('[위임 해제] 다시 직접 지휘로 돌아옵니다.');
+  renderBattle();
+}
+
+/* 내 차례가 아니어도 걸린 위임을 바로 켜 둔다 */
+function toggleDelegation() {
+  if (delegateOn) return stopDelegation();
+  delegateOn = true;
+  B.saveDelegate(battleStore(), delegateOn, delegateTrait);
+  sfx.select();
+  if (battle && !battle.over) {
+    const t = B.traitOf(delegateTrait);
+    battle.log.push(`[위임 지휘] ${t.icon} ${t.ko} 성향으로 아군 부대를 맡깁니다.`);
+  }
+  renderBattle();
+  maybeDelegatedTurn();
+}
+
+function setDelegateTrait(id) {
+  delegateTrait = B.normalizeTrait(id);
+  B.saveDelegate(battleStore(), delegateOn, delegateTrait);
+  sfx.click();
+  renderBattle();
+}
+
+function setBattleSpeed(v) {
+  battleSpeed = B.saveBattleSpeed(battleStore(), v);
+  sfx.click();
+  renderBattle();
+}
+
+/* ---------- ⏩ 자동 결판 ---------- */
+function openAutoFinishSheet() {
+  if (!battle || battle.over) return;   // 적이 움직이는 중이어도 바로 결판할 수 있다
+  const t = B.traitOf(delegateTrait);
+  const traitLabel = delegateOn ? `${t.icon} ${t.ko}` : `${t.icon} ${t.ko} (지금 성향)`;
+  openSheet('자동 결판', `
+    <p class="note">남은 전장을 <b style="color:#ffe3b4">${traitLabel}</b> 위임으로 끝까지 돌리고 바로 결과로 넘어갑니다.</p>
+    <p class="note">전투 중 돌발 변수·일기토 도전은 건너뜁니다. 병력 손실과 승패는 그대로 반영됩니다.</p>
+    <button class="btn big" data-act="bt-auto-go" style="margin-top:10px">결판한다</button>
+    <button class="btn big ghost" data-act="sheet-close" style="margin-top:8px">취소</button>
+  `);
+}
+
+function doAutoFinish() {
+  if (!battle) { closeSheet(); return; }
+  closeSheet();
+  if (battle.over) { finishBattle(); return; }
+  battleBusy = true;
+  battleSel = null; battleMode = null;
+  pendingBattleEvent = null;
+  pendingProvoke = null;
+  B.autoFinish(battle, delegateTrait, Math.floor(Math.random() * 99999));
+  sfx.turn();
+  renderBattle();
+  finishBattle();
 }
 
 function playerNext() {
@@ -3258,7 +3417,7 @@ function declineProvoke() {
   if (!battle || !ev) return;
   const r = B.declineDuelProvoke(battle, ev);
   sfx.fail();
-  toast(r.lines[0] || '일기토를 거절했습니다.', 2400);
+  toast(r.lines[0] || '일기토를 거절했습니다.', btMs(2400));
   renderBattle();
   checkBattleOver();
   if (!battle.over && battle.phase !== battle.playerSide) runEnemySteps();
@@ -3290,9 +3449,10 @@ function doBattleEvent(choiceId) {
   const r = B.resolveBattleEvent(battle, ev, choiceId, () => Math.random());
   if (!r.ok) { renderBattle(); return; }
   if (r.success === false) sfx.fail(); else sfx.ok();
-  toast(r.lines[0] || ev.title, 2400);
+  toast(r.lines[0] || ev.title, btMs(2400));
   renderBattle();
   checkBattleOver();
+  maybeDelegatedTurn();
 }
 
 /* ---------- 턴 종료 ---------- */
@@ -4121,6 +4281,10 @@ function beginLegionBattle(setup, playerSide) {
   lastBattleResult = null;
   retreatConfirm = false;
   clearTimeout(retreatConfirmT);
+  // 새 전투는 직접 지휘로 시작한다 — 지난 전투에서 켜 둔 위임이 말없이 이어지지 않게(성향은 기억한다)
+  delegateOn = false;
+  delegateRun++;
+  B.saveDelegate(battleStore(), delegateOn, delegateTrait);
   show('scr-battle');
   setTimeout(resizeBattleCanvas, 20);
   battleSel = firstReadyUnit();
@@ -4962,6 +5126,7 @@ function onClick(e) {
       }
       // 미적 둔 습격 안내가 있으면 전투·시트를 닫은 김에 띄운다(습격 창을 스스로 닫았을 때는 띄우지 않는다)
       if (closedTitle !== '국경에 적이 나타났습니다') setTimeout(showPendingInvasion, 400);
+      maybeDelegatedTurn();   // 시트를 닫았으면 위임 지휘를 이어 간다
       break;
     case 'diplo-open': {
       const fid = el.dataset.fid;
@@ -5038,7 +5203,12 @@ function onClick(e) {
     case 'provoke-accept': acceptProvoke(); break;
     case 'provoke-decline': declineProvoke(); break;
     case 'battle-event-go': doBattleEvent(el.dataset.id); break;
-    case 'bt-wait': if (battleSel) { B.endUnit(battleSel); battleMode = null; renderBattle(); } break;
+    case 'bt-wait': if (battleSel) { B.endUnit(battleSel); battleMode = null; renderBattle(); maybeDelegatedTurn(); } break;
+    case 'bt-speed': setBattleSpeed(Number(el.dataset.speed)); break;
+    case 'bt-delegate': toggleDelegation(); break;
+    case 'bt-trait': setDelegateTrait(el.dataset.trait); break;
+    case 'bt-auto': openAutoFinishSheet(); break;
+    case 'bt-auto-go': doAutoFinish(); break;
     case 'bt-guide-toggle': battleGuideOpen = !battleGuideOpen; sfx.click(); renderBattle(); break;
     case 'bt-weather': openWeatherSheet(); break;
     case 'bt-ter-close': battleTileSel = null; sfx.click(); renderBattle(); break;
@@ -5086,6 +5256,11 @@ function doTransport(officerId) {
 /* ---------- 부트 ---------- */
 export function boot() {
   $$('[data-act="mute"]').forEach((b) => { b.textContent = sfx.isMuted() ? '✕' : '♪'; });
+  // 전투 배속·위임 성향은 지난번 설정을 그대로 이어 받는다
+  battleSpeed = B.loadBattleSpeed(battleStore());
+  const savedDelegate = B.loadDelegate(battleStore());
+  delegateOn = savedDelegate.on;
+  delegateTrait = savedDelegate.trait;
   document.addEventListener('click', onClick);
   document.addEventListener('pointerdown', onDocPointerDown, true);
   document.addEventListener('input', onCustomInput);
