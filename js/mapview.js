@@ -413,6 +413,8 @@ export function createMapView(canvas, { onSelectCity, onTapEmpty } = {}) {
       const color = ownerId ? ((fac && fac.color) || FACTION_COLORS[ownerId] || '#8a8474') : '#8d7a5c';
       items.push({
         c: city, p, isOwn, owner: ownerId, color, size,
+        isCap: !!(fac && fac.capital === city.id),
+        camp: !!(state && state.wandering && state.wandering.at === city.id),
         r: nodeRadius(sc * (CITY_NODE_SCALE[size] || 1) * (selected === city.id ? 1.08 : 1), size),
         pri: (selected === city.id ? 4 : 0) + (isOwn ? 2 : 0) + size * 0.6 + (city.major ? 0.4 : 0),
       });
@@ -481,6 +483,73 @@ export function createMapView(canvas, { onSelectCity, onTapEmpty } = {}) {
         c.stroke();
       }
       it.iconR = r;
+
+      // 수도(본거지) — 내 수도는 금빛 테와 왕관, 다른 세력의 수도는 작은 금빛 마름모로 표시한다
+      if (it.isCap) {
+        c.save();
+        if (it.isOwn) {
+          c.strokeStyle = 'rgba(255,214,140,0.92)';
+          c.lineWidth = 1.3;
+          c.beginPath();
+          c.arc(p.x, p.y, r + 2.8, 0, Math.PI * 2);
+          c.stroke();
+          const cy = p.y - r - 9;
+          c.fillStyle = '#ffd79a';
+          c.strokeStyle = 'rgba(40,26,12,0.75)';
+          c.lineWidth = 0.9;
+          c.beginPath();
+          c.moveTo(p.x - 5, cy + 2.4);
+          c.lineTo(p.x - 3.8, cy - 2.8);
+          c.lineTo(p.x - 1.4, cy + 0.4);
+          c.lineTo(p.x, cy - 3.8);
+          c.lineTo(p.x + 1.4, cy + 0.4);
+          c.lineTo(p.x + 3.8, cy - 2.8);
+          c.lineTo(p.x + 5, cy + 2.4);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        } else {
+          // 다른 세력의 본거지 — 노드 위 작은 금빛 마름모
+          const dy = p.y - r - 6.2;
+          c.fillStyle = 'rgba(255,214,140,0.9)';
+          c.strokeStyle = 'rgba(50,32,14,0.65)';
+          c.lineWidth = 0.8;
+          c.beginPath();
+          c.moveTo(p.x, dy - 3);
+          c.lineTo(p.x + 2.6, dy);
+          c.lineTo(p.x, dy + 3);
+          c.lineTo(p.x - 2.6, dy);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // 방랑군이 머무는 곳 — 점선 링과 천막 표식
+      if (it.camp) {
+        c.save();
+        const pulse = 0.5 + 0.5 * Math.sin(t / 360);
+        c.setLineDash([3.4, 3]);
+        c.strokeStyle = `rgba(255,196,120,${0.65 + 0.3 * pulse})`;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(p.x, p.y, r + 5.5 + pulse * 1.6, 0, Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+        const ty = p.y - r - 11;
+        c.fillStyle = '#ffca7e';
+        c.strokeStyle = 'rgba(40,26,12,0.8)';
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.moveTo(p.x, ty - 4);
+        c.lineTo(p.x + 5, ty + 3);
+        c.lineTo(p.x - 5, ty + 3);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
     }
     return items;
   }

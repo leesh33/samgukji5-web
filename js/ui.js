@@ -815,6 +815,11 @@ function renderGame() {
   if (!game.gameOver) E.checkVictory(game);
   const f = game.factions[game.playerId];
   const sum = E.factionSummary(game, game.playerId);
+  // 방랑군 — 성이 없으니 상단 자원 바에는 방랑군이 지닌 병력·금·식량을 보여 준다
+  const wanderNow = E.wanderingOf(game);
+  if (wanderNow) { sum.gold = wanderNow.gold; sum.food = wanderNow.food; sum.troops = wanderNow.troops; }
+  const resTitle = $('.resbar-title');
+  if (resTitle) resTitle.textContent = wanderNow ? '방랑군' : '세력';
   const lord = gd(f.lord);
   $('#hud-crest').textContent = f.mark || f.name[0];
   $('#hud-crest').style.background = '#161b21';
@@ -835,6 +840,7 @@ function renderGame() {
   $('#res-fame').textContent = Math.round(f.fame);
   $('#res-ap').textContent = `${game.actionPoints}/${game.maxActionPoints}`;
   fitResValues();
+  renderCapitalHud();
   // 남은 행동력을 버리고 턴을 넘기려는 순간에는 한 번 더 물어본다
   if (endTurnConfirm && game.actionPoints !== endTurnConfirmAp) cancelEndTurnConfirm();
   $('#turn-hint').textContent = endTurnConfirm ? '정말 끝낼까요?' : `행동력 ${game.actionPoints}/${game.maxActionPoints}`;
@@ -843,6 +849,7 @@ function renderGame() {
 
   refreshAdSupply();
   renderCityPanel();
+  renderWanderBar();
   if (mapView) {
     mapView.setState(game);
     mapView.setSelected(selectedCity);
@@ -858,6 +865,8 @@ function queueGameNotice() {
   clearTimeout(queueGameNotice._t);
   queueGameNotice._t = setTimeout(() => {
     if (!game || !$('#sheet').classList.contains('hidden')) return;
+    // 마지막 성을 잃었으면 방랑군 재기/은퇴를 묻는다 — 게임 오버로 바로 끝내지 않는다
+    if (game.pendingWander && !game.pendingWander.shown) { game.pendingWander.shown = true; openWanderChoice(); return; }
     if ((game.lastPromotions || []).some((p) => p.factionId === game.playerId)) { openPromotionSheet(); return; }
     if (game.pendingTournament && !game.pendingTournament.shown) { game.pendingTournament.shown = true; openTournamentSheet(); return; }
     if (game.pendingEvent && !game.pendingEvent.shown) { game.pendingEvent.shown = true; openEventSheet(); }
@@ -1126,6 +1135,8 @@ function balanceTag(n) {
 }
 function renderCityPanel(dir = 0) {
   const panel = $('#citypanel');
+  // 방랑군일 때는 성 패널 대신 방랑군 패널이 붙는다
+  if (E.wanderingOf(game)) { panel.classList.add('hidden'); cmdCtx = null; syncCmdPopover(); return; }
   if (!selectedCity) { panel.classList.add('hidden'); cmdCtx = null; syncCmdPopover(); return; }
   const c = game.cities[selectedCity];
   const base = CITY_BY_ID[selectedCity];
@@ -1201,8 +1212,7 @@ function renderCityPanel(dir = 0) {
     }
   }
   const showNav = own.length > 1 || (own.length === 1 && ownIdx === -1);
-  const navHTML = showNav
-    ? `<div class="cs-nav" role="group" aria-label="내 성 이동">
+  const navHTML = showNav    ? `<div class="cs-nav" role="group" aria-label="내 성 이동">
         <button class="cs-navbtn" data-act="city-prev" aria-label="이전 내 성">‹</button>
         <span class="cs-navidx">${ownIdx >= 0 ? `${ownIdx + 1}/${own.length}` : `내 성 ${own.length}`}</span>
         <button class="cs-navbtn" data-act="city-next" aria-label="다음 내 성">›</button>
@@ -1223,6 +1233,10 @@ function renderCityPanel(dir = 0) {
   const store = E.cityStoreCap(game, selectedCity);
   const remain = mine ? E.citySizeUpRemain(game, selectedCity) : null;
   const capText = `농업·상업·수리 ${cap} · 치안 ${orderCap}`;
+  const capFid = E.capitalFactionOf(game, selectedCity);
+  const capBadgeHTML = capFid ? `<span class="cs-cap-badge" title="${fname(capFid)}군의 수도(본거지)">수도</span>` : '';
+  const myCapital = E.capitalIdOf(game, game.playerId);
+  const capRowHTML = (mine && (selectedCity === myCapital || own.length >= 2)) ? capitalRowHTML(selectedCity) : '';
   const sizeTip = !mine
     ? `규모 ${sizeKo}인 성`
     : (size >= 3 ? `규모 특대형 — 가장 큰 성입니다 (${capText})`
@@ -1237,7 +1251,7 @@ function renderCityPanel(dir = 0) {
   panel.innerHTML = `
     <div class="cs-head">
       <div class="cs-row">
-        <div class="cs-id"><span class="region-tag">${base.region}</span><b class="cs-name">${base.ko}</b><span class="cs-size s${size}" title="${sizeTip}">${sizeKo}</span></div>
+        <div class="cs-id"><span class="region-tag">${base.region}</span><b class="cs-name">${base.ko}</b><span class="cs-size s${size}" title="${sizeTip}">${sizeKo}</span>${capBadgeHTML}</div>
         <span class="cs-owner" style="color:${colorOf(c.owner)}">${ownerName}</span>
         <div class="cs-right">
           ${navHTML}
@@ -1246,7 +1260,7 @@ function renderCityPanel(dir = 0) {
       </div>
       <div class="cs-brief">
         <div class="cs-brief-main">
-          <span>병 <b>${fmt(c.troops)}</b><em class="cs-cap">/${fmt(troopCap)}</em></span><span>금 <b>${fmt(c.gold)}</b></span><span>량 <b>${fmt(c.food)}</b></span><span>방 <b>${c.def}</b></span>
+          <span>병 <b>${fmt(c.troops)}</b><em class="cs-cap">/${fmt(troopCap)}</em></span><span>금 <b>${fmt(c.gold)}</b></span><span>량 <b>${fmt(c.food)}</b></span><span>방 <b>${E.cityDefOf(game, selectedCity)}</b></span>
         </div>
       </div>
     </div>
@@ -1264,6 +1278,7 @@ function renderCityPanel(dir = 0) {
       </div>
       ${gens.length ? `<div class="cp-gens">${genHTML}</div>` : '<div class="cp-gens"><span class="none">주둔 장수 없음</span></div>'}
       ${delegHTML}
+      ${capRowHTML}
       ${scoutHTML}
       <div class="cp-cmds-wrap">${cmdHTML}</div>
     </div>
@@ -1277,6 +1292,299 @@ function renderCityPanel(dir = 0) {
     panel.classList.add(dir > 0 ? 'swipe-next' : 'swipe-prev');
   }
   if (mapView) requestAnimationFrame(() => mapView.resize());
+}
+
+/* ---------- 수도 (본거지) ---------- */
+/* 상단 바의 수도 칩 — 수도가 바뀌면 즉시 새 이름으로 갱신된다 */
+function renderCapitalHud() {
+  const el = $('#hud-capital');
+  if (!el) return;
+  const cap = game ? E.capitalInfo(game) : null;
+  if (!cap) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  el.textContent = `수도 ${cap.ko}`;
+  el.title = `수도 ${cap.ko} — 성 방어 ${cap.def}(수도 +${E.CAPITAL.defBonus}) · 치안 ${cap.order} · 훈련 ${cap.train}`;
+}
+
+/* 성 시트의 수도 줄 — 수도 표시와 천도 버튼 */
+function capitalRowHTML(cityId) {
+  const mineCap = E.capitalIdOf(game, game.playerId);
+  const cs = E.factionCities(game, game.playerId).length;
+  const cost = E.CAPITAL.move;
+  const isCap = mineCap === cityId;
+  if (isCap) {
+    return `<div class="cp-cap"><span class="cs-cap-badge">수도</span>우리 본거지 — 방어 <b>${E.cityDefOf(game, cityId)}</b> · 달마다 치안 +${E.CAPITAL.orderGain} · 훈련 +${E.CAPITAL.trainGain}${cs >= 2 ? `<button class="btn" data-act="capital-open" data-city="${cityId}">수도 천도</button>` : ''}</div>`;
+  }
+  return `<div class="cp-cap">수도를 이 성으로 옮길 수 있습니다 — 금 <b>${fmt(cost.gold)}</b> · 식량 <b>${fmt(cost.food)}</b> · 행동력 ${cost.ap}<button class="btn" data-act="capital-open" data-city="${cityId}">수도 천도</button></div>`;
+}
+
+function capitalRowOf(cityId) {
+  const cost = E.CAPITAL.move;
+  const myCapital = E.capitalIdOf(game, game.playerId);
+  const chk = E.capitalMoveCheck(game, cityId);
+  const isCap = myCapital === cityId;
+  const canGo = chk.ok;
+  return `<div class="wr-row">
+    <div class="wr-main">
+      <div class="wr-name">${CITY_BY_ID[cityId].ko}${isCap ? '<span class="wr-tag">수도</span>' : ''}${canGo ? '<span class="wr-tag empty">옮길 수 있음</span>' : ''}</div>
+      <div class="wr-meta">방어 <b>${E.cityDefOf(game, cityId)}</b> · 치안 <b>${game.cities[cityId].order}</b> · 훈련 <b>${Math.round(game.cities[cityId].train)}</b> · 병력 <b>${fmt(game.cities[cityId].troops)}</b></div>
+      ${isCap ? '<div class="wr-meta">지금 우리 수도입니다</div>' : canGo ? `<div class="wr-meta">이 성으로 옮기면 치안 +${cost.newOrder} · 훈련 +${cost.newTrain} · 방어 +${E.CAPITAL.defBonus}</div>` : `<div class="wr-meta">${chk.why}</div>`}
+    </div>
+    <div class="wr-go"><button class="btn small" data-act="capital-do" data-city="${cityId}" ${canGo ? '' : 'disabled'}>${isCap ? '수도' : '천도'}</button></div>
+  </div>`;
+}
+
+function openCapitalSheet(preferCityId = null) {
+  const cap = E.capitalInfo(game);
+  const cities = E.factionCities(game, game.playerId).map((c) => c.id);
+  const cost = E.CAPITAL.move;
+  const order = preferCityId && cities.includes(preferCityId)
+    ? [preferCityId, ...cities.filter((c) => c !== preferCityId)]
+    : cities;
+  const logs = (game.capitalLog || []).slice(-3).reverse();
+  const info = cap
+    ? `<p class="note">지금 수도 <b style="color:#ffd79a">${cap.ko}</b> — 성 방어 <b>${cap.def}</b>(수도 +${E.CAPITAL.defBonus}) · 치안 ${cap.order} · 훈련 ${cap.train}. 수도는 달마다 치안 +${E.CAPITAL.orderGain} · 훈련 +${E.CAPITAL.trainGain} 을 받습니다.</p>`
+    : '<p class="note">아직 수도가 없습니다.</p>';
+  const history = logs.length
+    ? `<p class="note">지난 천도 — ${logs.map((l) => `${l.year}.${String(l.month).padStart(2, '0')} ${l.fromKo || '처음'} → ${l.toKo}`).join(' · ')}</p>`
+    : '';
+  openSheet('수도 천도', `${info}
+    <p class="note">성을 2곳 이상 지니면 본거지를 옮길 수 있습니다. 비용은 금 <b>${fmt(cost.gold)}</b> · 식량 <b>${fmt(cost.food)}</b> · 행동력 <b>${cost.ap}</b> — 옮긴 뒤 옛 수도는 치안 -${cost.oldOrder}, 새 수도는 치안 +${cost.newOrder} · 훈련 +${cost.newTrain} 이 되고 연대기(군보)에 남습니다.</p>
+    ${order.map(capitalRowOf).join('')}
+    ${history}`);
+}
+
+function doCapitalMove(cityId) {
+  const res = E.moveCapital(game, cityId);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2600); return; }
+  sfx.ok();
+  closeSheet();
+  toast(res.msg, 3200);
+  renderGame();
+  autoSave();
+}
+
+/* ---------- 방랑군 ---------- */
+let wanderFocusAt = null;
+
+function renderWanderBar() {
+  const bar = $('#wanderbar');
+  if (!bar) return;
+  const w = E.wanderingOf(game);
+  if (!w || (game && game.gameOver)) { bar.classList.add('hidden'); wanderFocusAt = null; return; }
+  bar.classList.remove('hidden');
+  selectedCity = null;
+  const at = E.campCityOf(game);
+  const power = E.wanderPower(game);
+  const targets = E.wanderTargets(game);
+  const empties = targets.filter((t) => t.empty);
+  const best = targets.slice().sort((a, b) => b.odds - a.odds)[0];
+  const gens = E.factionGenerals(game, game.playerId);
+  const shelter = w.shelter && game.factions[w.shelter.fid] ? `${game.factions[w.shelter.fid].name}군 비호 ${Math.max(0, w.shelter.until - game.turn)}개월` : '';
+  bar.innerHTML = `
+    <div class="wb-row">
+      <span class="wb-mark">🏕️</span>
+      <b class="wb-name">방랑군</b>
+      <span class="wb-sub">${at ? CITY_BY_ID[at.id].ko : ''} 근처 · 떠돈 지 ${w.months}달 · 장수 ${gens.length}명${shelter ? ` · ${shelter}` : ''}</span>
+      <span class="wb-nums"><span>병 <b>${fmt(w.troops)}</b></span><span>금 <b>${fmt(w.gold)}</b></span><span>량 <b>${fmt(w.food)}</b></span></span>
+    </div>
+    <div class="wb-cmds">
+      <button class="btn" data-act="wander-move-open">이동<small>이웃 지역으로</small></button>
+      <button class="btn" data-act="wander-recruit">의병 모으기<small>${w.recruitedTurn === game.turn ? '이번 달 완료' : '병력·자금 보충'}</small></button>
+      <button class="btn" data-act="wander-attack-open">거병·습격<small>${empties.length ? `빈 성 ${empties.length}곳` : best ? `최고 ${Math.round(best.odds * 100)}%` : '이웃 없음'}</small></button>
+      <button class="btn" data-act="wander-shelter-open">의탁<small>이웃 세력</small></button>
+    </div>
+    <div class="wb-note">행동력 <b>${game.actionPoints}/${game.maxActionPoints}</b> · 방랑군 전투력 <b>${fmt(power ? power.power : 0)}</b> — 빈 성에 거병하거나 성을 함락하면 정식 세력으로 돌아섭니다 <button class="mini-btn" data-act="wander-retire-open" style="width:auto;height:20px;padding:0 6px;font-size:9px;color:#e7b7ad;border-color:#6b3a34">은퇴</button></div>`;
+  if (wanderFocusAt !== w.at && mapView && at) { wanderFocusAt = w.at; mapView.focusCity(w.at); }
+}
+
+function openWanderMoveSheet() {
+  const w = E.wanderingOf(game);
+  if (!w) return;
+  const rows = E.neighbors(w.at).map((cid) => {
+    const c = game.cities[cid];
+    const owner = c.owner;
+    const gens = E.generalsInCity(game, cid).length;
+    const empty = gens === 0;
+    const here = cid === w.at;
+    return `<div class="wr-row">
+      <div class="wr-main">
+        <div class="wr-name">${CITY_BY_ID[cid].ko}<span class="wr-tag">${owner ? fname(owner) : '재야'}</span>${empty ? '<span class="wr-tag empty">빈 성</span>' : ''}</div>
+        <div class="wr-meta">병력 <b>${fmt(c.troops)}</b> · 방어 <b>${E.cityDefOf(game, cid)}</b> · 장수 <b>${gens}</b>명</div>
+      </div>
+      <div class="wr-go"><button class="btn small" data-act="wander-move" data-city="${cid}" ${here ? 'disabled' : ''}>${here ? '머무는 곳' : '이동'}</button></div>
+    </div>`;
+  }).join('');
+  openSheet('방랑군 이동', `<p class="note">이웃한 지역으로 머문 곳을 옮깁니다(행동력 ${E.WANDER.move.ap}). 옮긴 곳에서 빈 성 거병·습격·의탁을 할 수 있습니다.</p>${rows}`);
+}
+
+function doWanderMove(cityId) {
+  const res = E.wanderMove(game, cityId);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2400); return; }
+  sfx.ok();
+  closeSheet();
+  toast(res.msg, 2200);
+  renderGame();
+  autoSave();
+}
+
+function doWanderRecruit() {
+  const res = E.wanderRecruit(game);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2400); return; }
+  sfx.ok();
+  toast(res.msg, 2800);
+  renderGame();
+  autoSave();
+}
+
+function openWanderAttackSheet() {
+  const w = E.wanderingOf(game);
+  if (!w) return;
+  const rows = E.wanderTargets(game).map((t) => {
+    const bannerOk = E.wanderBannerCheck(game, t.cityId);
+    const raidOk = E.wanderRaidCheck(game, t.cityId);
+    const canBanner = t.empty && bannerOk.ok;
+    const tip = t.empty && !bannerOk.ok ? bannerOk.why : '';
+    const chance = Math.round(t.odds * 100);
+    return `<div class="wr-row">
+      <div class="wr-main">
+        <div class="wr-name">${t.ko}<span class="wr-tag">${t.ownerName}</span>${t.empty ? '<span class="wr-tag empty">빈 성</span>' : ''}${t.capital ? '<span class="wr-tag">수도</span>' : ''}</div>
+        <div class="wr-meta">병력 <b>${fmt(t.troops)}</b> · 방어 <b>${t.def}</b> · 수비 장수 <b>${t.generals}</b>명 · 승산 <b>${chance}%</b></div>
+        ${tip ? `<div class="wr-meta">${tip}</div>` : ''}
+      </div>
+      <div class="wr-go">${t.empty
+        ? `<button class="btn small" data-act="wander-banner" data-city="${t.cityId}" ${canBanner ? '' : 'disabled'}>거병</button>`
+        : `<button class="btn small" data-act="wander-raid" data-city="${t.cityId}" ${raidOk.ok ? '' : 'disabled'}>습격</button>`}</div>
+    </div>`;
+  }).join('');
+  openSheet('거병 · 습격', `<p class="note">수비 장수가 없는 <b>빈 성</b>에는 거병해 들어갈 수 있고(병력 ${fmt(E.WANDER.banner.minTroops)} 이상), 다른 성은 습격으로 빼앗습니다. 성을 차지하면 그곳이 새 수도가 되어 정식 세력으로 돌아섭니다.</p>${rows || '<p class="note">이웃에 갈 곳이 없습니다.</p>'}`);
+}
+
+function wanderResultSheet(title, html) {
+  openSheet(title, html);
+  renderGame();
+  autoSave();
+}
+
+/* 방랑군에서 돌아와 성을 얻었으면 — 그 성을 펼쳐 보여 준다 */
+function selectNewCapital(cityId) {
+  selectedCity = cityId;
+  cityPanelOpen = true;
+  cityCmdGroup = null;
+  wanderFocusAt = null;
+  if (mapView) { mapView.setSelected(cityId); mapView.focusCity(cityId); }
+}
+
+function doWanderBanner(cityId) {
+  const res = E.wanderBanner(game, cityId);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2600); return; }
+  sfx.win();
+  selectNewCapital(cityId);
+  wanderResultSheet('방랑군 재기', `
+    <div style="text-align:center;padding:10px 0 2px">
+      <div style="font-size:23px;letter-spacing:1px;color:#f5d97a">${CITY_BY_ID[cityId].ko}에 깃발을 세우다</div>
+    </div>
+    <p class="note">수비 장수가 없던 빈 성에 들어가 거병했습니다${res.loss ? ` (병력 ${fmt(res.loss)}명 손실)` : ''}. 이 성을 새 수도로 정하고 함께한 장수들이 들어앉았습니다.</p>
+    <p class="note">이제 다시 성을 다스리는 세력입니다 — 내정을 닦고 이웃을 살피며 잃은 땅을 되찾으세요.</p>
+    <button class="btn big" data-act="sheet-close" style="margin-top:10px">계속</button>`);
+}
+
+function doWanderRaid(cityId) {
+  const res = E.wanderRaid(game, cityId);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2600); return; }
+  if (res.win) {
+    sfx.win();
+    selectNewCapital(cityId);
+    wanderResultSheet('방랑군 재기', `
+      <div style="text-align:center;padding:10px 0 2px">
+        <div style="font-size:23px;letter-spacing:1px;color:#f5d97a">${CITY_BY_ID[cityId].ko} 함락</div>
+      </div>
+      <p class="note">방랑군이 ${E.withJosa(CITY_BY_ID[cityId].ko, '을')} 빼앗았습니다. 새 수도로 정하고 정식 세력으로 돌아왔습니다. (승산 ${res.chance ? Math.round(res.chance * 100) : 0}% · 병력 ${fmt(res.loss || 0)}명 손실)</p>
+      <button class="btn big" data-act="sheet-close" style="margin-top:10px">계속</button>`);
+    return;
+  }
+  sfx.lose();
+  wanderResultSheet('습격 실패', `
+    <p class="note">${CITY_BY_ID[cityId].ko} 습격이 실패했습니다. 병력 ${fmt(res.loss || 0)}명을 잃었습니다${res.troops != null ? ` — 남은 방랑군 병력 <b>${fmt(res.troops)}</b>명` : ''}.</p>
+    ${game.gameOver ? '<p class="note">병력이 다해 방랑군이 흩어졌습니다.</p>' : '<p class="note">의병을 다시 모아 승산을 높인 뒤 거듭 도전하세요.</p>'}
+    <button class="btn big" data-act="sheet-close" style="margin-top:10px">계속</button>`);
+}
+
+function openWanderShelterSheet() {
+  const w = E.wanderingOf(game);
+  if (!w) return;
+  const rows = E.wanderShelterTargets(game).map((t) => `<div class="wr-row">
+    <div class="wr-main">
+      <div class="wr-name">${t.name}군<span class="wr-tag">${t.cityKo} 이웃</span>${t.ok ? '<span class="wr-tag empty">받아 줄 만함</span>' : ''}</div>
+      <div class="wr-meta">우호도 <b>${t.rel}</b> (${E.WANDER.shelter.minRel} 이상 필요) · 병력 +${fmt(E.WANDER.shelter.troops)} · 금 +${fmt(E.WANDER.shelter.gold)} · 식량 +${fmt(E.WANDER.shelter.food)} · ${E.WANDER.shelter.months}개월 비호</div>
+    </div>
+    <div class="wr-go"><button class="btn small" data-act="wander-shelter" data-fid="${t.fid}" ${t.ok ? '' : 'disabled'}>의탁</button></div>
+  </div>`).join('');
+  openSheet('다른 세력 의탁', `<p class="note">이웃 세력에 몸을 의탁해 병력·자금을 받고 ${E.WANDER.shelter.months}개월 비호를 얻습니다(행동력 ${E.WANDER.shelter.ap}). 우호도가 ${E.WANDER.shelter.minRel} 이상이어야 받아 줍니다.</p>${rows || '<p class="note">이웃에 의탁할 세력이 없습니다.</p>'}`);
+}
+
+function doWanderShelter(fid) {
+  const res = E.wanderShelter(game, fid);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2600); return; }
+  sfx.ok();
+  closeSheet();
+  toast(res.msg, 3000);
+  renderGame();
+  autoSave();
+}
+
+function openWanderRetireSheet() {
+  const w = E.wanderingOf(game);
+  if (!w) return;
+  openSheet('방랑군 은퇴', `<p class="note">방랑군을 접고 이 판을 끝냅니다. 지금까지의 기록은 연대기에 남지만, 더는 재기할 수 없습니다.</p>
+    <p class="note">떠돈 지 ${w.months}달 · 병력 <b>${fmt(w.troops)}</b> · 금 <b>${fmt(w.gold)}</b> · 식량 <b>${fmt(w.food)}</b></p>
+    <button class="btn big" data-act="wander-retire" style="margin-top:8px">은퇴하고 끝내기</button>
+    <button class="btn big ghost" data-act="sheet-close" style="margin-top:6px">계속 떠돈다</button>`);
+}
+
+function doWanderRetire() {
+  E.declineWander(game);
+  closeSheet();
+  sfx.lose();
+  renderGame();
+  autoSave();
+  setTimeout(showEnding, 300);
+}
+
+/* 마지막 성을 잃었을 때 — 재기 / 은퇴를 고른다 */
+function openWanderChoice(fp) {
+  const p = fp || game.pendingWander;
+  if (!p) return;
+  openSheet('마지막 성을 잃었습니다', `
+    <div style="text-align:center;padding:8px 0 2px">
+      <div style="font-size:22px;letter-spacing:1px;color:#e8a97a">${p.cityKo ? `${p.cityKo} 함락` : '세력 멸망'}</div>
+    </div>
+    <p class="note">${fname(game.playerId)}군이 마지막 성을 잃었습니다. 그래도 끝은 아닙니다 — 남은 장수 <b>${p.generals}</b>명과 병력 <b>${fmt(p.troops)}</b>명, 금 <b>${fmt(p.gold)}</b> · 식량 <b>${fmt(p.food)}</b>을 이끌고 <b style="color:#ffd79a">방랑군</b>으로 재기할 수 있습니다.</p>
+    <p class="note">방랑군은 성 없이 ${p.atKo} 근처를 떠돌며 의병을 모으고, 수비 장수가 없는 빈 성에 거병하거나 이웃 성을 습격해 함락하면 정식 세력으로 돌아옵니다(새 수도 확정).</p>
+    <button class="btn big" data-act="wander-revive" style="margin-top:8px">방랑군으로 재기</button>
+    <button class="btn big ghost" data-act="wander-decline" style="margin-top:6px">은퇴하고 게임을 끝낸다</button>`);
+}
+
+function doWanderRevive() {
+  const res = E.startWandering(game);
+  closeSheet();
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2400); renderGame(); return; }
+  sfx.ok();
+  wanderFocusAt = null;
+  selectedCity = null;
+  toast(res.msg, 3400);
+  renderGame();
+  autoSave();
+}
+
+function doWanderDecline() {
+  const res = E.declineWander(game);
+  closeSheet();
+  sfx.lose();
+  toast(res.msg, 2600);
+  renderGame();
+  autoSave();
+  setTimeout(showEnding, 300);
 }
 
 /* ---------- 시트 ---------- */
@@ -4054,7 +4362,7 @@ function infoTabHTML() {
   if (infoTab === 'cities') {
     const rows = E.infoCities(game).map((c) => `
       <button class="info-row city" data-act="info-city" data-city="${c.cityId}">
-        <span class="ir-name">${c.ko}<em>${c.region}</em><i class="ir-size s${c.size}">${c.sizeKo}</i></span>
+        <span class="ir-name">${c.ko}<em>${c.region}</em><i class="ir-size s${c.size}">${c.sizeKo}</i>${c.capital ? '<i class="cs-cap-badge">수도</i>' : ''}</span>
         <span class="ir-deleg ${c.delegation !== 'none' ? 'on' : ''}">${c.delegationKo}</span>
         <span class="ir-na">농업 ${c.agri}/${c.cap} · 상업 ${c.comm}/${c.cap} · 치안 ${c.order}/${c.orderCap ?? 100} · 수리 ${c.water}/${c.cap}</span>
         <span class="ir-nb">병 ${fmt(c.troops)} · 장수 ${c.generals}명 · 금 ${fmt(c.gold)} · 량 ${fmt(c.food)}</span>
@@ -5009,12 +5317,28 @@ function onClick(e) {
       if (el.dataset.region === '__mine') {
         const mine = E.factionCities(game, game.playerId);
         if (mine.length) { cityPanelOpen = true; selectedCity = mine[0].id; mapView.focusCity(selectedCity); mapView.setSelected(selectedCity); renderCityPanel(); }
+        else if (E.wanderingOf(game)) { mapView.focusCity(E.wanderingOf(game).at); toast('방랑군이 머무는 곳으로 지도를 옮겼습니다.'); }
       } else {
         mapView.focusRegion(el.dataset.region);
       }
       break;
     }
     case 'region-menu': sfx.click(); openRegionMenu(); break;
+    case 'capital-info': sfx.click(); openCapitalSheet(selectedCity); break;
+    case 'capital-open': sfx.click(); openCapitalSheet(el.dataset.city || selectedCity); break;
+    case 'capital-do': doCapitalMove(el.dataset.city); break;
+    case 'wander-move-open': sfx.click(); openWanderMoveSheet(); break;
+    case 'wander-move': doWanderMove(el.dataset.city); break;
+    case 'wander-recruit': doWanderRecruit(); break;
+    case 'wander-attack-open': sfx.click(); openWanderAttackSheet(); break;
+    case 'wander-banner': doWanderBanner(el.dataset.city); break;
+    case 'wander-raid': doWanderRaid(el.dataset.city); break;
+    case 'wander-shelter-open': sfx.click(); openWanderShelterSheet(); break;
+    case 'wander-shelter': doWanderShelter(el.dataset.fid); break;
+    case 'wander-retire-open': sfx.click(); openWanderRetireSheet(); break;
+    case 'wander-retire': doWanderRetire(); break;
+    case 'wander-revive': doWanderRevive(); break;
+    case 'wander-decline': doWanderDecline(); break;
     case 'ad-supply': sfx.click(); openAdSupply(); break;
     case 'ad-supply-go': watchAdSupply(); break;
     case 'diplomacy': openDiplomacy(); break;

@@ -125,6 +125,11 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
     lastTournament: null,
     lastPromotions: [],
     gameOver: null,
+    // 방랑군 — 마지막 성을 잎은 세력이 재기하는 중이면 state.wandering 이 채워진다
+    wandering: null,
+    pendingWander: null,
+    capitalLog: [],
+    revivals: [],
     // 9: 보물 · 참모 · 도시 위임 · 쌀 시세
     treasures: { where: {}, owned: [] },
     advisorId: null,
@@ -190,6 +195,7 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
       alive: true,
       isPlayer: f.id === factionId,
       gold: 0,
+      capital: f.cities[0] || null,   // 본거지 — 군주가 처음 앉는 성
       custom: !!f.custom,
     };
     for (const cid of f.cities) {
@@ -480,6 +486,592 @@ export function factionCities(state, fid) {
 }
 export function neighbors(cityId) { return CITY_BY_ID[cityId].roads; }
 export function isAdjacent(a, b) { return CITY_BY_ID[a].roads.includes(b); }
+
+/* ---------- 수도 (본거지) ----------
+ * 세력마다 성 하나를 수도로 삼는다. 수도는 성 방어 +6, 달마다 치안 +2 · 훈련 +1 을 받는다.
+ * 성이 2곳 이상이면 금·식량·행동력을 내고 다른 성으로 옮길 수 있고(수도 천도),
+ * 수도를 잃으면 남은 성 중 하나가 저절로 새 수도가 된다.
+ * 저장 양식은 그대로다 — faction.capital 이 없는 옛 저장은 열 때 채운다. */
+export const CAPITAL = {
+  defBonus: 6,          // 수도의 성 방어 보너스(성벽·관청이 모인 본거지)
+  orderGain: 2,         // 달마다 치안
+  trainGain: 1,         // 달마다 훈련(사기)
+  move: { gold: 500, food: 800, ap: 1, oldOrder: 6, newOrder: 10, newTrain: 3 },
+};
+
+/* 수도를 정할 때 — 군주가 있는 성 → 병력이 많은 성 → 먼저 잡히는 성 */
+function pickCapitalId(state, fid) {
+  const cs = factionCities(state, fid);
+  if (!cs.length) return null;
+  const f = state.factions[fid];
+  const lordG = f && f.lord ? state.generals[f.lord] : null;
+  if (lordG && lordG.city && cs.some((c) => c.id === lordG.city)) return lordG.city;
+  return cs.slice().sort((a, b) => (Math.round(b.troops) || 0) - (Math.round(a.troops) || 0))[0].id;
+}
+
+/* 이 세력의 수도 성 — 수도가 없거나 남의 성이 되었으면 null */
+export function capitalOf(state, fid = state.playerId) {
+  const f = state && state.factions ? state.factions[fid] : null;
+  if (!f || !f.capital) return null;
+  const c = state.cities[f.capital];
+  return c && c.owner === fid ? c : null;
+}
+export function capitalIdOf(state, fid = state.playerId) {
+  const c = capitalOf(state, fid);
+  return c ? c.id : null;
+}
+/* 이 성이 어느 세력의 수도인가 */
+export function capitalFactionOf(state, cityId) {
+  if (!state || !state.factions || !cityId) return null;
+  for (const [fid, f] of Object.entries(state.factions)) {
+    if (f && f.alive && f.capital === cityId) return fid;
+  }
+  return null;
+}
+export function isCapital(state, cityId) { return !!capitalFactionOf(state, cityId); }
+
+/* 성 방어 수치 — 수도는 +6 (전투·공성 예상·화면이 모두 이 값을 쓴다) */
+export function cityDefOf(state, cityId) {
+  const c = state && state.cities ? state.cities[cityId] : null;
+  if (!c) return 0;
+  return clamp(Math.round(Number(c.def) || 0) + (isCapital(state, cityId) ? CAPITAL.defBonus : 0), 20, 99);
+}
+
+/* 수도가 사라졌으면(함락·항복) 남은 성에서 새 수도를 정한다 */
+export function ensureCapital(state, fid, opts = {}) {
+  const f = state && state.factions ? state.factions[fid] : null;
+  if (!f) return null;
+  const cs = factionCities(state, fid);
+  if (!cs.length) { delete f.capital; return null; }
+  if (f.capital && cs.some((c) => c.id === f.capital)) return f.capital;
+  const prev = f.capital || null;
+  const next = pickCapitalId(state, fid);
+  f.capital = next;
+  if (prev && opts.log !== false && fid === state.playerId) {
+    log(state, `수도 ${withJosa(cityName(prev), '을')} 잃어 ${withJosa(cityName(next), '로')} 옮겼습니다.`);
+  }
+  return next;
+}
+export function ensureCapitals(state, opts = {}) {
+  for (const fid of Object.keys((state && state.factions) || {})) ensureCapital(state, fid, opts);
+}
+
+/* 수도 요약 — 화면(상단 바·성 시트)에 쓴다 */
+export function capitalInfo(state, fid = state.playerId) {
+  const c = capitalOf(state, fid);
+  if (!c) return null;
+  return {
+    cityId: c.id, ko: cityName(c.id), def: cityDefOf(state, c.id),
+    order: c.order, train: Math.round(c.train), troops: Math.round(c.troops),
+  };
+}
+
+/* 수도 천도 — 조건·비용 */
+export function capitalMoveCheck(state, cityId) {
+  const fid = state.playerId;
+  const f = state.factions[fid];
+  if (!f) return { ok: false, why: '세력이 없습니다.' };
+  const c = state.cities[cityId];
+  if (!c) return { ok: false, why: '그런 성이 없습니다.' };
+  if (c.owner !== fid) return { ok: false, why: '아군 성으로만 수도를 옮길 수 있습니다.' };
+  const cs = factionCities(state, fid);
+  if (cs.length < 2) return { ok: false, why: '성이 2곳 이상이어야 수도를 옮길 수 있습니다.' };
+  const cur = capitalOf(state, fid);
+  if (cur && cur.id === cityId) return { ok: false, why: `${cityName(cityId)}은(는) 이미 우리 수도입니다.` };
+  const cost = CAPITAL.move;
+  if (state.actionPoints < cost.ap) return { ok: false, why: `행동력이 부족합니다. (필요 ${cost.ap} · 남은 ${state.actionPoints})` };
+  const gold = factionGold(state, fid);
+  const food = factionFood(state, fid);
+  if (gold < cost.gold) return { ok: false, why: `금이 부족합니다. (필요 ${fmtOr(cost.gold)}금 · 지금 ${fmtOr(gold)}금)` };
+  if (food < cost.food) return { ok: false, why: `식량이 부족합니다. (필요 ${fmtOr(cost.food)} · 지금 ${fmtOr(food)})` };
+  return { ok: true, cost, from: cur ? cur.id : null, to: cityId };
+}
+
+/* 천도 실행 — 금·식량·행동력을 내고, 옛 수도는 치안이 흔들리고 새 수도는 치안·훈련이 오른다 */
+export function moveCapital(state, cityId) {
+  const chk = capitalMoveCheck(state, cityId);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const fid = state.playerId;
+  const cost = chk.cost;
+  spendFactionGold(state, fid, cost.gold);
+  spendFactionFood(state, fid, cost.food);
+  state.actionPoints -= cost.ap;
+  const oldCity = chk.from ? state.cities[chk.from] : null;
+  if (oldCity) oldCity.order = clamp(oldCity.order - cost.oldOrder, 10, ORDER_CAP);
+  const nc = state.cities[cityId];
+  nc.order = clamp(nc.order + cost.newOrder, 0, ORDER_CAP);
+  nc.train = clamp(Math.round(nc.train) + cost.newTrain, 0, 100);
+  state.factions[fid].capital = cityId;
+  state.capitalLog = Array.isArray(state.capitalLog) ? state.capitalLog : [];
+  state.capitalLog.push({
+    turn: state.turn, year: state.year, month: state.month,
+    from: chk.from, fromKo: chk.from ? cityName(chk.from) : '', to: cityId, toKo: cityName(cityId),
+    gold: cost.gold, food: cost.food,
+  });
+  if (state.capitalLog.length > 20) state.capitalLog.splice(0, state.capitalLog.length - 20);
+  const msg = chk.from
+    ? `수도를 ${cityName(chk.from)}에서 ${withJosa(cityName(cityId), '로')} 옮겼습니다. (금 ${fmtOr(cost.gold)} · 식량 ${fmtOr(cost.food)} · 행동력 ${cost.ap} · 새 수도 치안 +${cost.newOrder} · 훈련 +${cost.newTrain})`
+    : `수도를 ${withJosa(cityName(cityId), '로')} 정했습니다.`;
+  log(state, msg);
+  bumpRng(state, 2);
+  return { ok: true, msg, from: chk.from, to: cityId, cost, order: nc.order, train: nc.train };
+}
+
+/* 달마다 — 모든 세력의 수도가 치안 +2 · 훈련 +1 */
+export function applyCapitalMonthly(state) {
+  for (const fid of Object.keys((state && state.factions) || {})) {
+    const f = state.factions[fid];
+    if (!f || !f.alive) continue;
+    const c = capitalOf(state, fid);
+    if (!c) continue;
+    c.order = clamp(c.order + CAPITAL.orderGain, 0, ORDER_CAP);
+    c.train = clamp(Math.round(c.train) + CAPITAL.trainGain, 0, 100);
+  }
+}
+
+/* ---------- 방랑군 — 마지막 성을 잃은 세력의 재기 ----------
+ * 마지막 성이 함락되면 곱바로 끝내지 않고, 남은 장수·병력·자군을 이끌고 「방랑군」으로
+ * 재기할 기회를 준다(원하면 은퇴해 그 자리에서 끝낼 수도 있다).
+ * 방랑군은 성이 없이 이웃 지역을 떠돌며 의병을 모으고, 수비 장수가 없는 빈 성에
+ * 거병하거나 이웃 성을 습격해 함락하면 정식 세력으로 돌아온다(새 수도 확정).
+ * 저장 양식은 그대로 — state.wandering 이 없는 옛 저장은 빈 값으로 열린다. */
+export const WANDER = {
+  minTroops: 400,      // 이 아래로 떨어지면 방랑군이 흩어진다
+  maxMonths: 24,       // 오래 떠돌면 흩어진다
+  carry: { troopMin: 900, troopMax: 6000, goldMax: 1500, foodMax: 3000 },
+  recruit: { ap: 1, troops: [350, 900], gold: [60, 180], food: [200, 520] },
+  move: { ap: 1 },
+  banner: { ap: 1, minTroops: 800, lossRatio: 0.15 },
+  raid: { ap: 1, winLossRatio: 0.4, loseLossRatio: 0.45 },
+  shelter: { ap: 1, months: 6, troops: 700, gold: 400, food: 1200, minRel: 30, relGain: 10 },
+  upkeep: { troopsPerFood: 50 },
+};
+
+/* 지금 방랑군인가 — 플레이어가 성을 하나도 가지지 않았을 때만 */
+export function wanderingOf(state) {
+  const w = state && state.wandering;
+  if (!w || !state.playerId || w.fid !== state.playerId) return null;
+  if (factionCities(state, state.playerId).length) return null;
+  return w;
+}
+/* 옛 저장·다른 경로로 생긴 값 다듬기 */
+export function ensureWandering(s) {
+  if (!s) return null;
+  const w = s.wandering;
+  s.pendingWander = s.pendingWander && typeof s.pendingWander === 'object' && s.pendingWander.fid ? s.pendingWander : null;
+  if (!w || typeof w !== 'object' || !w.fid) { s.wandering = null; return null; }
+  if (!s.cities[w.at]) w.at = capitalIdFallback(s, w.fid);
+  w.troops = Math.max(0, Math.round(Number(w.troops) || 0));
+  w.gold = Math.max(0, Math.round(Number(w.gold) || 0));
+  w.food = Math.max(0, Math.round(Number(w.food) || 0));
+  w.months = Math.max(0, Math.round(Number(w.months) || 0));
+  w.recruitedTurn = Math.max(0, Math.round(Number(w.recruitedTurn) || 0));
+  w.shelter = w.shelter && w.shelter.fid ? { fid: String(w.shelter.fid), until: Math.round(Number(w.shelter.until) || 0) } : null;
+  w.returns = Math.max(0, Math.round(Number(w.returns) || 0));
+  return w;
+}
+function capitalIdFallback(state, fid) {
+  const cities = Object.keys(state.cities || {});
+  return cities.includes('luoyang') ? 'luoyang' : (cities[0] || null);
+}
+
+/* 방랑군 머문 곳 */
+export function campCityOf(state) {
+  const w = wanderingOf(state);
+  return w && state.cities[w.at] ? state.cities[w.at] : null;
+}
+
+/* 방랑군의 전투력 — 남은 장수 중 가장 센 통솔·무력과 병력으로 잡는다 */
+export function wanderPower(state) {
+  const w = wanderingOf(state);
+  if (!w) return null;
+  const gens = factionGenerals(state, state.playerId).map((g) => generalOf(state, g.id)).filter(Boolean);
+  const best = gens.reduce((m, t) => Math.max(m, ((t.lead || 0) + (t.war || 0)) / 2), 40);
+  const lord = lordOf(state, state.playerId);
+  const cha = lord ? lord.cha : 60;
+  const factor = 0.82 + best / 300 + cha / 1200;
+  return { troops: w.troops, generals: gens.length, best: Math.round(best), factor, power: Math.round(w.troops * factor) };
+}
+
+/* 마지막 성을 잃은 플레이어에게 재기/은퇴를 묻게 한다 — 곱바로 게임 오버로 끝내지 않는다 */
+export function offerWander(state, opts = {}) {
+  if (!state || state.gameOver) return null;
+  const fid = state.playerId;
+  if (factionCities(state, fid).length) return null;
+  if (state.wandering) return state.wandering;
+  if (state.pendingWander) {
+    // 이미 재기를 묻고 있으면 — 함락 현장에서 센 남은 병력·자군으로 채워 둔다
+    const p = state.pendingWander;
+    if (opts.cityId && state.cities[opts.cityId]) {
+      p.cityId = opts.cityId;
+      p.cityKo = cityName(opts.cityId);
+      p.at = opts.cityId;          // 잎은 성 근처에서 방랑군이 시작된다
+      p.atKo = cityName(p.at);
+    }
+    if (Number(opts.troops) > 0) p.troops = clamp(Math.round(Number(opts.troops)), WANDER.carry.troopMin, WANDER.carry.troopMax);
+    if (Number(opts.gold) > 0) p.gold = clamp(Math.round(Number(opts.gold)), 0, WANDER.carry.goldMax);
+    if (Number(opts.food) > 0) p.food = clamp(Math.round(Number(opts.food)), 0, WANDER.carry.foodMax);
+    return p;
+  }
+  const f = state.factions[fid];
+  const gens = factionGenerals(state, fid);
+  if (!f || !gens.length) {
+    // 이끌 장수가 없으면 재기할 수 없다 — 은퇴로 마무리한다
+    state.gameOver = { type: 'defeat', text: `${f ? f.name : ''} 세력이 멸망했습니다.` };
+    return null;
+  }
+  const lostId = opts.cityId && state.cities[opts.cityId] ? opts.cityId : null;
+  const lordG = f.lord && state.generals[f.lord] ? state.generals[f.lord] : null;
+  const at = lostId || (lordG && lordG.city && state.cities[lordG.city] ? lordG.city : capitalIdFallback(state, fid));
+  const troops = clamp(Math.round(Number(opts.troops) || 0) || Math.round(WANDER.carry.troopMin * 1.2), WANDER.carry.troopMin, WANDER.carry.troopMax);
+  const gold = clamp(Math.round(Number(opts.gold) || 0), 0, WANDER.carry.goldMax);
+  const food = clamp(Math.round(Number(opts.food) || 0), 0, WANDER.carry.foodMax);
+  state.pendingWander = {
+    fid, cityId: lostId, cityKo: lostId ? cityName(lostId) : '', at, atKo: cityName(at),
+    troops, gold, food, generals: gens.length, lordKo: lordG ? (generalOf(state, lordG.id) || {}).ko || '' : '',
+    turn: state.turn, year: state.year, month: state.month,
+  };
+  log(state, `${f.name}군이 마지막 성을 잃었습니다 — 방랑군으로 재기하거나 이대로 은퇴할 수 있습니다.`);
+  return state.pendingWander;
+}
+
+/* 은퇴 — 재기를 포기하고 그 자리에서 끝낸다(게임 오버) */
+export function declineWander(state) {
+  const fid = state.playerId;
+  const f = state.factions[fid];
+  state.pendingWander = null;
+  state.wandering = null;
+  if (f) f.alive = false;
+  const text = `${f ? f.name : ''} 세력이 방랑군으로 재기하지 않고 역사에서 사라졌습니다.`;
+  state.gameOver = { type: 'defeat', text };
+  log(state, text);
+  return { ok: true, msg: text };
+}
+
+/* 방랑군 시작 — 장수·남은 병력·자군을 이끌고 성을 버리고 떠난다 */
+export function startWandering(state, opts = {}) {
+  const p = state.pendingWander;
+  if (!p) return { ok: false, msg: '방랑군으로 재기할 상황이 아닙니다.' };
+  const fid = state.playerId;
+  const f = state.factions[fid];
+  if (!f) return { ok: false, msg: '세력이 없습니다.' };
+  const gens = factionGenerals(state, fid);
+  if (!gens.length) return { ok: false, msg: '이끌 장수가 없습니다.' };
+  const at = state.cities[p.at] ? p.at : capitalIdFallback(state, fid);
+  state.wandering = {
+    fid, at, troops: Math.round(p.troops), gold: Math.round(p.gold), food: Math.round(p.food),
+    months: 0, recruitedTurn: 0, shelter: null, returns: 0,
+    sinceTurn: state.turn, sinceYear: state.year, sinceMonth: state.month,
+  };
+  state.pendingWander = null;
+  f.alive = true;
+  delete f.capital;
+  f.fame = clamp(Math.round(f.fame) - 5, 0, 100); // 나라를 잃었다 — 명성도 조금 깎인다
+  for (const g of gens) {
+    g.city = null;
+    g.assignedTroops = 0;
+    g.acted = false;
+  }
+  state.pendingEvent = null;
+  state.pendingBattles = [];
+  state.pendingPrisoners = [];
+  const w = state.wandering;
+  const msg = `${f.name}군이 마지막 성을 잃고 방랑군이 되었습니다 — ${cityName(at)} 근처에서 다시 일어설 기회를 엿봅니다. (장수 ${gens.length}명 · 병력 ${w.troops.toLocaleString('ko-KR')})`;
+  log(state, msg);
+  state.maxActionPoints = calcActionPoints(state, fid);
+  state.actionPoints = state.maxActionPoints;
+  bumpRng(state, 2);
+  return { ok: true, msg, wandering: w };
+}
+
+/* 방랑군이 갈 수 있는 이웃 지역 — 빈 성(수비 장수 없음)·성을 지닌 세력·습격 승산 */
+export function wanderTargets(state) {
+  const w = wanderingOf(state);
+  if (!w) return [];
+  const me = wanderPower(state);
+  return neighbors(w.at).map((cid) => {
+    const c = state.cities[cid];
+    const owner = c.owner;
+    const gens = generalsInCity(state, cid).length;
+    const ownerName = owner && state.factions[owner] ? state.factions[owner].name : '재야';
+    const def = cityDefOf(state, cid);
+    const troops = Math.round(c.troops);
+    const odds = wanderRaidChance(state, cid);
+    return {
+      cityId: cid, ko: cityName(cid), owner, ownerName, troops, order: Math.round(c.order), def, generals: gens,
+      empty: gens === 0, odds, mine: owner === state.playerId, capital: isCapital(state, cid),
+      shelter: !!owner && owner !== state.playerId && !!state.factions[owner] && state.factions[owner].alive,
+      power: me ? me.power : 0,
+    };
+  }).sort((a, b) => (b.empty - a.empty) || (a.troops - b.troops));
+}
+
+/* 이동 — 이웃 지역으로 머문 곳을 옮긴다 */
+export function wanderMoveCheck(state, cityId) {
+  const w = wanderingOf(state);
+  if (!w) return { ok: false, why: '방랑군이 아닙니다.' };
+  if (!state.cities[cityId]) return { ok: false, why: '그런 성이 없습니다.' };
+  if (cityId === w.at) return { ok: false, why: '이미 그 곳에 머물고 있습니다.' };
+  if (!neighbors(w.at).includes(cityId)) return { ok: false, why: '이웃한 지역으로만 옮길 수 있습니다.' };
+  if (state.actionPoints < WANDER.move.ap) return { ok: false, why: '행동력이 부족합니다.' };
+  return { ok: true };
+}
+export function wanderMove(state, cityId) {
+  const chk = wanderMoveCheck(state, cityId);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const w = state.wandering;
+  const from = cityName(w.at);
+  w.at = cityId;
+  state.actionPoints -= WANDER.move.ap;
+  const msg = `방랑군이 ${from} 근처를 떠나 ${withJosa(cityName(cityId), '에')} 머물렀습니다.`;
+  log(state, msg);
+  bumpRng(state, 1);
+  return { ok: true, msg, from, to: cityName(cityId) };
+}
+
+/* 의병 모으기 — 달에 한 번, 병력·자금·군량을 보충한다 */
+export function wanderRecruitCheck(state) {
+  const w = wanderingOf(state);
+  if (!w) return { ok: false, why: '방랑군이 아닙니다.' };
+  if (state.actionPoints < WANDER.recruit.ap) return { ok: false, why: '행동력이 부족합니다.' };
+  if (w.recruitedTurn === state.turn) return { ok: false, why: '이번 달에는 이미 의병을 모았습니다.' };
+  return { ok: true };
+}
+export function wanderRecruit(state) {
+  const chk = wanderRecruitCheck(state);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const w = state.wandering;
+  const fid = state.playerId;
+  const f = state.factions[fid];
+  const lord = lordOf(state, fid);
+  const rng = rngOf(state);
+  const fameBonus = Math.round((f ? f.fame : 45) / 4);
+  const chaBonus = lord ? Math.round((lord.cha - 60) / 2) : 0;
+  const troops = clamp(randInt(rng, WANDER.recruit.troops[0], WANDER.recruit.troops[1]) + fameBonus + chaBonus, 150, 1800);
+  const gold = randInt(rng, WANDER.recruit.gold[0], WANDER.recruit.gold[1]);
+  const food = randInt(rng, WANDER.recruit.food[0], WANDER.recruit.food[1]);
+  w.troops += troops;
+  w.gold += gold;
+  w.food += food;
+  w.recruitedTurn = state.turn;
+  state.actionPoints -= WANDER.recruit.ap;
+  const msg = `의병 ${troops.toLocaleString('ko-KR')}명이 모였습니다. (금 +${gold} · 식량 +${food} · 방랑군 병력 ${w.troops.toLocaleString('ko-KR')})`;
+  log(state, msg);
+  bumpRng(state, 3);
+  return { ok: true, msg, troops, gold, food, total: w.troops };
+}
+
+/* 새 세력의 첫 성 — 수도를 확정하고 성에 장수를 들어앉힌다 */
+function reviveFactionAt(state, cityId, troops, howKo) {
+  const fid = state.playerId;
+  const f = state.factions[fid];
+  const c = state.cities[cityId];
+  const prevOwner = c.owner;
+  c.owner = fid;
+  c.troops = Math.max(300, Math.round(troops));
+  c.order = clamp(Math.round(c.order) - 10, 10, ORDER_CAP);
+  c.def = clamp(Math.round(c.def) - 4, 20, 99);
+  clampCityTroops(c);
+  f.alive = true;
+  f.capital = cityId;
+  f.fame = clamp(Math.round(f.fame) + 4, 0, 100);
+  const gens = factionGenerals(state, fid);
+  for (const g of gens) {
+    g.city = cityId;
+    g.acted = true;         // 이번 달에는 자리를 잡는다
+    g.assignedTroops = 0;
+  }
+  const w = state.wandering;
+  state.wandering = null;
+  state.pendingWander = null;
+  ensureLord(state, fid);
+  syncOffices(state);
+  state.maxActionPoints = calcActionPoints(state, fid);
+  state.actionPoints = state.maxActionPoints;
+  state.revivals = Array.isArray(state.revivals) ? state.revivals : [];
+  state.revivals.push({
+    turn: state.turn, year: state.year, month: state.month, cityId, cityKo: cityName(cityId),
+    how: howKo, months: w ? w.months : 0, troops: Math.round(c.troops),
+  });
+  if (state.revivals.length > 20) state.revivals.splice(0, state.revivals.length - 20);
+  const msg = `[방랑군 재기] ${withJosa(cityName(cityId), '에')} 깃발을 다시 세웠습니다! ${howKo} — 수도를 ${withJosa(cityName(cityId), '로')} 정하고 정식 세력으로 돌아왔습니다.`;
+  log(state, msg);
+  if (prevOwner && prevOwner !== fid) {
+    const pf = state.factions[prevOwner];
+    if (pf) log(state, `${pf.name}군이 ${withJosa(cityName(cityId), '을')} 잃었습니다.`);
+    checkFactionDeath(state, prevOwner, fid);
+  }
+  checkVictory(state);
+  bumpRng(state, 5);
+  return { ok: true, msg, cityId, troops: Math.round(c.troops) };
+}
+
+/* 빈 성 거병 — 수비 장수가 없는 성에 들어가 깃발을 꽂는다 */
+export function wanderBannerCheck(state, cityId) {
+  const w = wanderingOf(state);
+  if (!w) return { ok: false, why: '방랑군이 아닙니다.' };
+  if (!state.cities[cityId]) return { ok: false, why: '그런 성이 없습니다.' };
+  if (!neighbors(w.at).includes(cityId)) return { ok: false, why: '머문 곳과 이웃한 성에만 거병할 수 있습니다.' };
+  if (state.cities[cityId].owner === state.playerId) return { ok: false, why: '이미 우리 성입니다.' };
+  if (generalsInCity(state, cityId).length) return { ok: false, why: '수비 장수가 있는 성입니다 — 습격으로 빼앗아야 합니다.' };
+  if (state.actionPoints < WANDER.banner.ap) return { ok: false, why: '행동력이 부족합니다.' };
+  if (w.troops < WANDER.banner.minTroops) return { ok: false, why: `거병에는 병력 ${WANDER.banner.minTroops.toLocaleString('ko-KR')}명 이상이 필요합니다. (지금 ${w.troops.toLocaleString('ko-KR')}명)` };
+  const c = state.cities[cityId];
+  const need = Math.max(WANDER.banner.minTroops, Math.round(c.troops * 0.5));
+  if (w.troops < need) return { ok: false, why: `${cityName(cityId)}의 주둔병 ${c.troops.toLocaleString('ko-KR')}명을 누르려면 ${need.toLocaleString('ko-KR')}명은 있어야 합니다.` };
+  return { ok: true, need };
+}
+export function wanderBanner(state, cityId) {
+  const chk = wanderBannerCheck(state, cityId);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const w = state.wandering;
+  const c = state.cities[cityId];
+  const loss = Math.max(0, Math.round(Math.min(c.troops, w.troops) * WANDER.banner.lossRatio));
+  const remain = Math.max(300, w.troops - loss);
+  w.troops = Math.max(0, w.troops - loss);
+  state.actionPoints -= WANDER.banner.ap;
+  const res = reviveFactionAt(state, cityId, remain, `수비 장수가 없던 빈 성에 들어가 거병했습니다${loss ? ` (병력 ${loss.toLocaleString('ko-KR')}명 손실)` : ''}`);
+  return { ...res, loss };
+}
+
+/* 습격 — 이웃 성을 방랑군 병력으로 친다(전장 없이 승산으로 결론) */
+export function wanderRaidChance(state, cityId) {
+  const w = wanderingOf(state);
+  const c = state.cities[cityId];
+  if (!w || !c) return 0;
+  const me = wanderPower(state);
+  const gens = generalsInCity(state, cityId).slice(0, MAX_ARMY);
+  const best = gens.reduce((m, g) => {
+    const t = generalOf(state, g.id);
+    return t ? Math.max(m, ((t.lead || 0) + (t.war || 0)) / 2) : m;
+  }, 40);
+  const capSum = gens.reduce((s, g) => s + maxTroopsOf(state, g.id), 0);
+  const fielded = Math.min(c.troops, capSum || c.troops);
+  const defPower = fielded * (0.7 + c.train / 180) * (0.72 + best / 260) * wallDefMul(cityDefOf(state, cityId)) + 250;
+  const my = me ? me.power : 0;
+  return clamp(my / (my + Math.max(1, defPower)), 0.05, 0.95);
+}
+export function wanderRaidCheck(state, cityId) {
+  const w = wanderingOf(state);
+  if (!w) return { ok: false, why: '방랑군이 아닙니다.' };
+  if (!state.cities[cityId]) return { ok: false, why: '그런 성이 없습니다.' };
+  if (!neighbors(w.at).includes(cityId)) return { ok: false, why: '머문 곳과 이웃한 성만 습격할 수 있습니다.' };
+  if (state.cities[cityId].owner === state.playerId) return { ok: false, why: '이미 우리 성입니다.' };
+  if (state.actionPoints < WANDER.raid.ap) return { ok: false, why: '행동력이 부족합니다.' };
+  if (w.troops < WANDER.minTroops) return { ok: false, why: '병력이 너무 적습니다 — 의병을 더 모으세요.' };
+  return { ok: true, chance: wanderRaidChance(state, cityId) };
+}
+export function wanderRaid(state, cityId) {
+  const chk = wanderRaidCheck(state, cityId);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const w = state.wandering;
+  const c = state.cities[cityId];
+  state.actionPoints -= WANDER.raid.ap;
+  const chance = chk.chance;
+  const rng = rngOf(state);
+  const win = rng() < chance;
+  bumpRng(state, 4);
+  if (win) {
+    const remain = Math.max(300, Math.round(w.troops * (0.4 + 0.35 * chance)));
+    const loss = Math.max(0, w.troops - remain);
+    w.troops = 0;
+    const res = reviveFactionAt(state, cityId, remain, `${cityName(cityId)} 습격에 성공해 함락했습니다 (승산 ${Math.round(chance * 100)}% · 병력 ${loss.toLocaleString('ko-KR')}명 손실)`);
+    return { ...res, win: true, chance, loss };
+  }
+  const loss = Math.max(0, Math.round(w.troops * WANDER.raid.loseLossRatio));
+  w.troops = Math.max(0, w.troops - loss);
+  c.troops = Math.max(200, Math.round(c.troops) - Math.max(50, Math.round(loss * 0.3)));
+  c.order = clamp(Math.round(c.order) - 3, 10, ORDER_CAP);
+  let msg = `${cityName(cityId)} 습격이 실패했습니다. (승산 ${Math.round(chance * 100)}% · 병력 ${loss.toLocaleString('ko-KR')}명 손실) 방랑군 병력 ${w.troops.toLocaleString('ko-KR')}`;
+  log(state, msg);
+  if (w.troops < WANDER.minTroops) {
+    const end = endWanderingAsDefeat(state, '방랑군이 습격에서 무너져 흩어졌습니다.');
+    return { ...end, win: false, chance, loss };
+  }
+  return { ok: true, win: false, msg, chance, loss, troops: w.troops };
+}
+
+/* 다른 세력 의탁 — 이웃 세력에 몸을 의탁해 병력·자금을 받고 비호를 얻는다 */
+export function wanderShelterTargets(state) {
+  const w = wanderingOf(state);
+  if (!w) return [];
+  const seen = new Set();
+  const out = [];
+  for (const cid of neighbors(w.at)) {
+    const c = state.cities[cid];
+    const fid = c.owner;
+    if (!fid || fid === state.playerId || seen.has(fid)) continue;
+    const f = state.factions[fid];
+    if (!f || !f.alive) continue;
+    seen.add(fid);
+    out.push({ fid, name: f.name, color: f.color, cityId: cid, cityKo: cityName(cid), rel: relationOf(state, state.playerId, fid), ok: relationOf(state, state.playerId, fid) >= WANDER.shelter.minRel });
+  }
+  return out.sort((a, b) => (b.ok - a.ok) || (b.rel - a.rel));
+}
+export function wanderShelter(state, fid) {
+  const w = wanderingOf(state);
+  if (!w) return { ok: false, msg: '방랑군이 아닙니다.' };
+  const t = wanderShelterTargets(state).find((x) => x.fid === fid);
+  if (!t) return { ok: false, msg: '이웃에 그런 세력이 없습니다.' };
+  if (state.actionPoints < WANDER.shelter.ap) return { ok: false, msg: '행동력이 부족합니다.' };
+  if (!t.ok) return { ok: false, msg: `${t.name}군은 우호도가 낮아 받아 주지 않습니다(우호 ${t.rel} · ${WANDER.shelter.minRel} 이상 필요).` };
+  state.actionPoints -= WANDER.shelter.ap;
+  const rng = rngOf(state);
+  const troops = WANDER.shelter.troops + randInt(rng, 0, 200);
+  const gold = WANDER.shelter.gold + randInt(rng, 0, 150);
+  const food = WANDER.shelter.food + randInt(rng, 0, 400);
+  w.troops += troops;
+  w.gold += gold;
+  w.food += food;
+  w.shelter = { fid, until: state.turn + WANDER.shelter.months };
+  const d = ensureDiplomacy(state);
+  const k = pairKey(state.playerId, fid);
+  d.rel[k] = clamp((d.rel[k] || 40) + WANDER.shelter.relGain, 0, 100);
+  const msg = `${t.name}군이 방랑군을 받아 주었습니다 — 병력 +${troops.toLocaleString('ko-KR')} · 금 +${gold} · 식량 +${food} (${WANDER.shelter.months}개월 비호 · 우호 +${WANDER.shelter.relGain})`;
+  log(state, msg);
+  bumpRng(state, 2);
+  return { ok: true, msg, fid, troops, gold, food, months: WANDER.shelter.months, rel: d.rel[k] };
+}
+
+/* 방랑군이 흩어져 끝난다 — 게임 오버 */
+export function endWanderingAsDefeat(state, text) {
+  const f = state.factions[state.playerId];
+  state.wandering = null;
+  state.pendingWander = null;
+  if (f) f.alive = false;
+  const msg = text || '방랑군이 흩어져 다시 일어서지 못했습니다.';
+  state.gameOver = { type: 'defeat', text: msg };
+  log(state, msg);
+  return { ok: true, gameOver: true, msg };
+}
+
+/* 달이 바뀔 때 — 군량을 먹고, 오래 떠돌면 흩어진다 */
+export function advanceWandering(state) {
+  const w = wanderingOf(state);
+  if (!w) return null;
+  const fid = state.playerId;
+  if (!factionGenerals(state, fid).length) return endWanderingAsDefeat(state, '방랑군을 이끌 장수가 더 없습니다.');
+  w.months += 1;
+  const cost = Math.round(w.troops / WANDER.upkeep.troopsPerFood);
+  if (cost > 0) {
+    if (w.food >= cost) w.food -= cost;
+    else {
+      const short = cost - w.food;
+      w.food = 0;
+      const lost = Math.max(0, Math.round(short * 10));
+      w.troops = Math.max(0, w.troops - lost);
+      log(state, `방랑군의 군량이 떨어져 병사 ${lost.toLocaleString('ko-KR')}명이 흩어졌습니다. 의병을 모으고 의탁할 곳을 찾으세요.`);
+    }
+  }
+  if (w.shelter && !(w.shelter.until > state.turn)) {
+    const prev = state.factions[w.shelter.fid];
+    w.shelter = null;
+    log(state, `${prev ? prev.name : '이웃'}군의 비호가 끝났습니다 — 다시 스스로 일어서야 합니다.`);
+  }
+  if (w.troops < WANDER.minTroops) return endWanderingAsDefeat(state, '방랑군의 병력이 줄어 흩어졌습니다.');
+  if (w.months > WANDER.maxMonths) return endWanderingAsDefeat(state, '방랑군이 오래 떠돌다 흩어졌습니다.');
+  return null;
+}
 
 /* ---------- 성 규모 (소형 · 중형 · 대형 · 특대형) ---------- */
 /* 성의 농업·상업·수리가 규모 상한에, 치안이 100에 닿으면 다음 규모로 승격한다(수치는 유지, 상한만 확장) */
@@ -1375,11 +1967,12 @@ export function infoFactions(state) {
 }
 /* 아군 도시 — 내정 수치와 위임 상태를 한눈에 */
 export function infoCities(state) {
+  const capId = capitalIdOf(state, state.playerId);
   return factionCities(state, state.playerId).map((c) => ({
     cityId: c.id, ko: cityName(c.id), region: CITY_BY_ID[c.id].region,
     agri: c.agri, comm: c.comm, order: c.order, water: c.water,
     size: citySize(c.size).id, sizeKo: citySize(c.size).ko, cap: sizeCap(c.size), orderCap: ORDER_CAP,
-    troops: c.troops, train: c.train, def: c.def,
+    troops: c.troops, train: c.train, def: cityDefOf(state, c.id), capital: c.id === capId,
     gold: Math.round(c.gold), food: Math.round(c.food),
     generals: generalsInCity(state, c.id).length,
     delegation: delegationOf(state, c.id),
@@ -1433,7 +2026,7 @@ export function cityPower(state, cityId, defensive = true) {
   const gens = generalsInCity(state, cityId);
   const best = gens.reduce((m, g) => { const t = generalOf(state, g.id); return Math.max(m, (t.lead + t.war) / 2); }, 40);
   let p = c.troops * (0.7 + c.train / 180) * (0.72 + best / 260);
-  if (defensive) p *= 1 + c.def / 420 + c.order / 700;
+  if (defensive) p *= 1 + cityDefOf(state, cityId) / 420 + c.order / 700;
   return Math.round(p);
 }
 /* ---------- 출진 예상 ---------- */
@@ -1461,7 +2054,7 @@ export function siegeDefense(state, cityId) {
     return t ? Math.max(m, ((t.lead || 0) + (t.war || 0)) / 2) : m;
   }, 40);
   const fielded = Math.min(c.troops, capSum);
-  const factor = (0.7 + c.train / 180) * (0.72 + best / 260) * wallDefMul(c.def);
+  const factor = (0.7 + c.train / 180) * (0.72 + best / 260) * wallDefMul(cityDefOf(state, cityId));
   return { generals: gens.length, capSum, fielded: Math.round(fielded), best, factor, power: Math.round(fielded * factor) };
 }
 /* opts: { generals: [gid], troops, reinforce: [cityId] } — 고른 장수와 나설 병력·원군으로 잰다 */
@@ -4280,7 +4873,7 @@ export function battleSetup(state, fromCityId, toCityId, opts = {}) {
     defGenerals: defGens.map((g) => g.id),
     atkTroops: march ? march.troops : Math.min(wantAtk, atkCap),
     defTroops: Math.min(to.troops, defCap || to.troops),
-    defBonus: to.def,
+    defBonus: cityDefOf(state, toCityId),
     troopCaps,
     rankBonus,
     troopsByGeneral,
@@ -4704,13 +5297,16 @@ export function moveGeneralsOnCapture(state, cityId, defFid, atkFid, rng) {
   const lordId = defFid && state.factions[defFid] ? state.factions[defFid].lord : null;
   for (const g of defGens) {
     const r = rng();
+    const lastCity = !factionCities(state, defFid).length;
     // 군주는 흘어지지 않는다 — 남은 성으로 반드시 피신한다(군주가 재야가 되면 세력이 머리 없이 남는다)
-    if (r < 0.18 && atkFid !== state.playerId && g.id !== lordId) {
+    if (r < 0.18 && atkFid !== state.playerId && g.id !== lordId && !lastCity) {
       // AI가 포로를 거두지 않음 → 재야로
       g.faction = null; g.city = cityId; g.loyalty = 0;
     } else {
       const refuge = refugeCityFor(state, defFid, cityId, rng);
       if (refuge) g.city = refuge;
+      // 마지막 성을 잃은 플레이어 — 남은 장수는 방랑군과 함께 성 밖으로 나간다
+      else if (defFid === state.playerId) { g.city = null; g.assignedTroops = 0; }
       else { g.faction = null; g.city = cityId; g.loyalty = 0; }
     }
   }
@@ -4890,26 +5486,27 @@ export function checkFactionDeath(state, fid, victorFid = null) {
   if (!fid) return;
   const f = state.factions[fid];
   if (!f) return;
-  if (!factionCities(state, fid).length) {
-    f.alive = false;
-    log(state, `${f.name} 세력이 멸망했습니다.`);
-    // 마지막 성을 빼앗은 이가 플레이어면, 그 세력 장수들이 지닌 보물을 거둔다
-    if (victorFid && victorFid === state.playerId) {
-      const took = [];
-      for (const g of Object.values(state.generals)) {
-        if (g.dead || g.faction !== fid) continue;
-        for (const tr of treasuresOf(state, g.id)) {
-          gainTreasure(state, tr.id, { holder: null });
-          took.push(tr.ko);
-        }
+  if (factionCities(state, fid).length) return;
+  // 플레이어 — 마지막 성을 잃어도 방랑군으로 재기할 수 있다. 은퇴를 고를 때 끝난다
+  if (fid === state.playerId) {
+    if (!state.wandering && !state.pendingWander) offerWander(state);
+    return;
+  }
+  f.alive = false;
+  log(state, `${f.name} 세력이 멸망했습니다.`);
+  // 마지막 성을 빼앗은 이가 플레이어면, 그 세력 장수들이 지닌 보물을 거둔다
+  if (victorFid && victorFid === state.playerId) {
+    const took = [];
+    for (const g of Object.values(state.generals)) {
+      if (g.dead || g.faction !== fid) continue;
+      for (const tr of treasuresOf(state, g.id)) {
+        gainTreasure(state, tr.id, { holder: null });
+        took.push(tr.ko);
       }
-      if (took.length) log(state, `${f.name} 세력이 무너지며 ${took.join('·')}을(를) 거두었습니다.`);
     }
-    cleanDiplomacy(state);
+    if (took.length) log(state, `${f.name} 세력이 무너지며 ${took.join('·')}을(를) 거두었습니다.`);
   }
-  if (fid === state.playerId && !f.alive) {
-    state.gameOver = { type: 'defeat', text: `${f.name} 세력이 멸망했습니다.` };
-  }
+  cleanDiplomacy(state);
 }
 
 /* 새 해에 출사하는 재야 장수를 월간 소식에 한 줄로 울린다 — 이름난 장수만(능력치 총합 300 이상), 3명까지 */
@@ -5037,10 +5634,16 @@ export function endTurnPhase2(state) {
   state.maxActionPoints = calcActionPoints(state, state.playerId);
   state.actionPoints = state.maxActionPoints;
 
+  // 수도 — 달마다 치안 +2 · 훈련 +1
+  applyCapitalMonthly(state);
+  // 방랑군 — 군량을 먹고, 오래 떠돌면 흩어진다
+  if (state.wandering) advanceWandering(state);
+
   checkVictory(state);
-  if (!state.gameOver) maybeOpenTournament(state, rngOf(state));
-  if (!state.gameOver) rollHistoryEvent(state, rngOf(state));
-  if (!state.gameOver) rollMonthlyEvent(state, rngOf(state));
+  // 방랑군인 동안에는 성이 없으니 달의 소식·연의·대회를 열지 않는다
+  if (!state.gameOver && !state.wandering) maybeOpenTournament(state, rngOf(state));
+  if (!state.gameOver && !state.wandering) rollHistoryEvent(state, rngOf(state));
+  if (!state.gameOver && !state.wandering) rollMonthlyEvent(state, rngOf(state));
   // 달이 바뀌며 병력이 줄었으면(식량 부족·재해) 편성을 성 총병력에 맞춘다
   reconcileAllAssignments(state);
   bumpRng(state, 11);
@@ -5049,6 +5652,8 @@ export function endTurnPhase2(state) {
 
 export function checkVictory(state) {
   if (state.gameOver) return state.gameOver;
+  // 방랑군(또는 재기를 기다리는 중) — 아직 끝난 것이 아니다
+  if (state.wandering || state.pendingWander) return state.gameOver;
   const mine = factionCities(state, state.playerId).length;
   const total = Object.values(state.cities).filter((c) => c.owner).length;
   if (mine === 0) state.gameOver = { type: 'defeat', text: '세력이 멸망하고 천하는 다른 이의 것이 되었다.' };
@@ -5065,6 +5670,12 @@ export function applyBattleResult(state, result, rng = null) {
   const to = state.cities[result.toCityId];
   const atkFid = from.owner;
   const defFid = to.owner;
+  // 방랑군 재기 — 마지막 성을 잃는 순간의 병력·자군을 옮겨 줄 몫을 미리 적어 둔다
+  const defWasPlayer = defFid === state.playerId;
+  const defTroopsBefore = Math.round(to.troops);
+  const defGoldBefore = Math.round(to.gold);
+  const defFoodBefore = Math.round(to.food);
+  const playerCitiesBefore = factionCities(state, state.playerId).length;
   const playerSide = result.playerSide || null;
   const playerWon = !!playerSide && (
     (result.winner === 'attacker' && playerSide === 'atk') ||
@@ -5143,6 +5754,18 @@ export function applyBattleResult(state, result, rng = null) {
   reconcileAssignments(state, to.id);
   checkFactionDeath(state, defFid, victorFid);
   checkFactionDeath(state, atkFid, victorFid);
+  // 마지막 성을 잃은 플레이어에게 방랑군 재기를 권한다
+  if (defWasPlayer && result.winner === 'attacker' && playerCitiesBefore <= 1 && !factionCities(state, state.playerId).length) {
+    const w = offerWander(state, {
+      cityId: to.id,
+      troops: Math.round((result.defSurvivors != null ? result.defSurvivors : defTroopsBefore) * 0.35),
+      gold: Math.round(defGoldBefore * 0.3),
+      food: Math.round(defFoodBefore * 0.35),
+    });
+    if (w) out.pendingWander = w;
+  }
+  // 수도를 잃은 세력은 남은 성에서 새 수도를 정한다
+  ensureCapitals(state, { log: true });
   cleanDiplomacy(state);
   syncOffices(state);
   checkVictory(state);
@@ -5432,6 +6055,11 @@ export function deserialize(json) {
   ensureCitySize(s);
   ensureArmies(s);
   ensureLegion(s);
+  // 수도·방랑군 (옛 저장에는 없는 침) — 없으면 열 때 채운다
+  ensureCapitals(s, { log: false });
+  ensureWandering(s);
+  s.capitalLog = Array.isArray(s.capitalLog) ? s.capitalLog : [];
+  s.revivals = Array.isArray(s.revivals) ? s.revivals : [];
   s.delegationLog = Array.isArray(s.delegationLog) ? s.delegationLog : [];
   ricePriceOf(s);
   autoAdvisor(s);

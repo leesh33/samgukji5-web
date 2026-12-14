@@ -572,6 +572,75 @@ body.sheet-open .toast {
 .stat .stat-cap { font-style: normal; font-size: 8.5px; color: #7d6f57; font-variant-numeric: tabular-nums; margin-left: 1px; }
 .stat.stat-wide { grid-column: span 2; }
 .cs-brief .cs-cap { font-style: normal; color: #7d6f57; margin-left: 1px; }
+
+/* ---------- 수도 표시 · 천도 ---------- */
+.hud-cap {
+  display: inline-flex; align-items: center; max-width: 96px;
+  padding: 0 6px; height: 22px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 9.5px; letter-spacing: 0.4px; color: #f2dcae;
+  border: 1px solid #6b4d2a; border-radius: 3px;
+  background: linear-gradient(180deg, rgba(58, 42, 24, 0.92), rgba(30, 22, 13, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 226, 176, 0.16);
+}
+.hud-cap:active { border-color: var(--gold); color: var(--gold-hi); }
+.cs-cap-badge {
+  font-size: 9.5px; line-height: 1.35; padding: 1px 6px; border-radius: 2px; letter-spacing: 0.6px; white-space: nowrap;
+  color: #ffe6b8; border: 1px solid #b98a3f;
+  background: linear-gradient(180deg, rgba(120, 78, 28, 0.85), rgba(62, 40, 16, 0.9));
+  box-shadow: 0 0 8px rgba(255, 186, 96, 0.32), inset 0 0 6px rgba(255, 208, 130, 0.2);
+}
+.cp-cap {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 0 0 6px; padding: 5px 7px; border-radius: 3px;
+  font-size: 9.5px; color: #c2ad86; letter-spacing: 0.2px;
+  border: 1px solid #4a3722; background: linear-gradient(180deg, rgba(58, 42, 24, 0.55), rgba(26, 19, 12, 0.55));
+}
+.cp-cap b { color: #ffe0a8; font-weight: 600; }
+.cp-cap .btn { margin-left: auto; flex: 0 0 auto; min-height: 28px; padding: 0 10px; font-size: 10.5px; }
+
+/* ---------- 방랑군 (마지막 성을 잃었을 때) ---------- */
+.wanderbar {
+  position: relative; flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px;
+  background: var(--wood-grain), linear-gradient(180deg, #2b2118 0%, #1d150e 58%, #140f09 100%);
+  border-top: 1px solid rgba(240, 178, 90, 0.5);
+  box-shadow: 0 -1px 0 rgba(255, 214, 150, 0.14), 0 -12px 30px rgba(0, 0, 0, 0.55);
+  padding: 7px 10px calc(6px + env(safe-area-inset-bottom));
+  animation: panelUp 0.16s ease-out;
+}
+.wanderbar::before {
+  content: ''; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  background: linear-gradient(135deg, #ffe6b8, #b47c36);
+  box-shadow: 0 0 10px rgba(255, 190, 110, 0.6);
+}
+.wb-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.wb-mark { font-size: 13px; }
+.wb-name { font-family: var(--font-head); font-size: 15px; color: var(--gold-hi); letter-spacing: 1.4px; white-space: nowrap; }
+.wb-sub { font-size: 9.5px; color: #a2917a; letter-spacing: 0.2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wb-nums { margin-left: auto; display: flex; gap: 7px; font-size: 10px; color: #c9b68f; white-space: nowrap; flex: 0 0 auto; }
+.wb-nums b { color: #eddec0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wb-cmds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.wb-cmds .btn { min-height: 40px; padding: 3px 2px; font-size: 11px; line-height: 1.25; }
+.wb-cmds .btn small { display: block; font-size: 8.5px; color: #b6a184; letter-spacing: 0; }
+.wb-cmds .btn.retire { border-color: #6b3a34; color: #e7b7ad; }
+.wb-cmds .btn.retire small { color: #b98a80; }
+.wb-note { font-size: 9px; color: #8f7d63; letter-spacing: 0.2px; text-align: center; }
+.wb-note b { color: #d8c49b; }
+/* 방랑군 이동 · 습격 목록 */
+.wr-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 8px 9px; margin-bottom: 6px; border-radius: 3px;
+  border: 1px solid #4a3622; background: linear-gradient(180deg, #271e14, #171009);
+  box-shadow: var(--bevel-sm);
+}
+.wr-row:active { border-color: var(--gold); }
+.wr-main { min-width: 0; flex: 1 1 auto; }
+.wr-name { font-size: 12px; color: #f0e0bf; font-weight: 600; letter-spacing: 0.4px; }
+.wr-name .wr-tag { margin-left: 5px; font-size: 9px; font-weight: 500; padding: 1px 5px; border-radius: 2px; border: 1px solid #5c4227; color: #c2a878; }
+.wr-name .wr-tag.empty { color: #b6dd94; border-color: #4f6b3c; }
+.wr-meta { font-size: 9.5px; color: #a2917a; margin-top: 2px; }
+.wr-meta b { color: #e6d6b4; }
+.wr-go { flex: 0 0 auto; }
 .stat .stat-net { font-style: normal; font-size: 8px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; letter-spacing: 0; }
 .stat .stat-net.up { color: #9fd39f; }
 .stat .stat-net.down { color: #dda08e; }
@@ -1326,6 +1395,11 @@ body.sheet-open .toast {
   #scr-game .citypanel::before { display: none; }
   #scr-game .cs-body { display: block; max-height: none; }
   #scr-game .cs-toggle { display: none; }
+  #scr-game .wanderbar {
+    grid-column: 2; grid-row: 3 / 4; border-top: 0; padding: 10px 12px 12px;
+    border-left: 1px solid rgba(217, 160, 90, 0.4); align-self: start;
+  }
+  #scr-game .wanderbar::before { display: none; }
   #scr-game .cp-cmds { grid-template-columns: repeat(6, 1fr); }
   .cp-gens { flex-wrap: wrap; }
   .lord-grid { grid-template-columns: repeat(4, 1fr); }

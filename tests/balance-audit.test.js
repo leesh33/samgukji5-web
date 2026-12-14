@@ -362,6 +362,15 @@ test('시뮬레이션: 7개 시나리오 24개월 자동 진행에 수치·소�
         E.endTurnPhase2(s);
         if (s.pendingEvent) E.resolveEvent(s, s.pendingEvent.options[0].id);
         if (s.pendingTournament) E.resolveTournamentReward(s, 'praise');
+        // 마지막 성을 잃으면 방랑군으로 재기한다(플레이어 선택 경로를 그대로 밟아 본다)
+        if (s.pendingWander) E.startWandering(s);
+        if (s.wandering) {
+          E.wanderRecruit(s);
+          const targets = E.wanderTargets(s);
+          const empty = targets.find((t) => t.empty);
+          if (empty) E.wanderBanner(s, empty.cityId);
+          else if (targets.length) E.wanderMove(s, targets[0].cityId);
+        }
         for (const c of Object.values(s.cities)) {
           for (const k of ['agri', 'comm', 'water']) {
             if (c[k] < 0 || c[k] > sizeCap(c.size)) problems.push(`${sc.id} ${c.id}.${k}=${c[k]}`);
@@ -375,6 +384,8 @@ test('시뮬레이션: 7개 시나리오 24개월 자동 진행에 수치·소�
         }
         for (const g of Object.values(s.generals)) {
           if (!g.faction || g.dead || g.captive) continue;
+          // 방랑군의 장수는 성이 없이 함께 떠돌므로 '성에 갇힘' 검사에서 빠진다
+          if (s.wandering && g.faction === s.playerId) continue;
           if (!s.cities[g.city] || s.cities[g.city].owner !== g.faction) problems.push(`${sc.id} ${g.id} 갇힘 ${g.city}`);
         }
         for (const fac of Object.values(s.factions)) {
