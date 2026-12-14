@@ -153,7 +153,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
 
     # 3) 성향 선택 — 위임을 켜기 전에 고른다(켤 때 그 성향으로 맡긴다)
-    for name in ["수비", "계략"]:
+    for name in ["맹공", "수비", "계략"]:
         page.click(f'[data-act="bt-trait"]:has-text("{name}")')
         page.wait_for_timeout(300)
         on = page.locator(".bt-trait.on").inner_text() if page.locator(".bt-trait.on").count() else ""
