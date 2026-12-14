@@ -3568,6 +3568,7 @@ export function battleSetup(state, fromCityId, toCityId, opts = {}) {
     rankBonus,
     troopsByGeneral,
     march,
+    month: state.month,        // 전장 기상(계절) — 달에 따라 날씨 확률이 다르다
     reinforcements: plan,
   };
 }

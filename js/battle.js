@@ -96,13 +96,170 @@ export const BW = 11;
 export const BH = 8;
 
 export const TERRAIN = {
-  plain: { ko: '평지', cost: 1, def: 1.0, color: '#3a4a33' },
-  road: { ko: '도로', cost: 1, def: 0.95, color: '#5a4a33' },
-  forest: { ko: '숲', cost: 2, def: 1.15, color: '#25401f' },
-  hill: { ko: '산', cost: 3, def: 1.3, color: '#4a4030' },
-  water: { ko: '강', cost: 99, def: 1.0, color: '#1d3550' },
-  castle: { ko: '성', cost: 1, def: 1.5, color: '#5c5340' },
+  plain: { ko: '평지', cost: 1, def: 1.0, color: '#3a4a33', icon: '', brief: '유불리 없음' },
+  road: { ko: '도로', cost: 1, def: 0.95, color: '#5a4a33', icon: '', brief: '방어 -5%' },
+  forest: { ko: '숲', cost: 2, def: 1.15, color: '#25401f', icon: '🌲', brief: '엄폐 — 받는 피해 -8% · 기병 돌격 -10% · 궁병 사격 -8% · 매복 유리' },
+  hill: { ko: '산', cost: 3, def: 1.3, color: '#4a4030', icon: '⛰️', brief: '고지 — 받는 피해 -6% · 기병 공격 -12% · 기병 이동 둔화' },
+  water: { ko: '강', cost: 99, def: 1.0, color: '#1d3550', icon: '🌊', brief: '수군만 이동 · 수전 특기 없으면 받는 피해 +10% · 공격 -10%' },
+  castle: { ko: '성벽', cost: 1, def: 1.5, color: '#5c5340', icon: '🏰', brief: '수비측 엄폐 — 받는 피해 -8% · 철벽 특기와 겹친다' },
 };
+
+/* 지형이 병종에 걸리는 배율 — 칸의 기본 방어(TERRAIN.def) 위에 더해진다 */
+export const TERRAIN_FX = {
+  forest: { cavAtk: 0.9, bowAtk: 0.92, infGuard: 0.92 },
+  hill: { cavAtk: 0.88, defGuard: 0.94 },
+  water: { offArmAtk: 0.9, offSkillGuard: 1.1 },
+  castle: { defGuard: 0.92 },
+};
+
+/* 지형 유불리를 한 줄로 — 칸 안내·부대 정보에 쓴다 */
+export function terrainInfo(x, y, b = null) {
+  const t = b ? tileAt(b, x, y) : null;
+  const kind = (t && t.t) || 'plain';
+  const ter = TERRAIN[kind] || TERRAIN.plain;
+  return { kind, ko: ter.ko, icon: ter.icon || '', brief: ter.brief || '', def: ter.def, cost: ter.cost };
+}
+
+/* 받는 칸(t)의 지형과 공격자 병종(u)이 만드는 배율 — 공격 로그와 미리보기가 같이 쓴다.
+ * 자동 모의전(b.sim)에는 넣지 않는다 — 모의전은 예전 밸런스 그대로 승률을 재는 자다. */
+export function terrainCombat(b, u, t) {
+  const tkind = ((tileAt(b, t.x, t.y) || {}).t) || 'plain';
+  const ukind = ((tileAt(b, u.x, u.y) || {}).t) || 'plain';
+  const fx = TERRAIN_FX[tkind] || {};
+  const atkArm = armOf(u), defArm = armOf(t);
+  let mult = 1, guard = 1;
+  const tags = [];
+  if (b && b.sim) return { kind: tkind, ko: TERRAIN[tkind].ko, mult, guard, tags };
+  if (tkind === 'forest') {
+    if (atkArm === '기병') { mult *= fx.cavAtk; tags.push('[숲 — 기병 돌격 약화]'); }
+    if (atkArm === '궁병') { mult *= fx.bowAtk; tags.push('[숲 — 나무에 가림]'); }
+    if (defArm === '보병') { guard *= fx.infGuard; tags.push('[숲 — 보병 엄폐]'); }
+  } else if (tkind === 'hill') {
+    if (atkArm === '기병') { mult *= fx.cavAtk; tags.push('[고지 — 기병 공격 약화]'); }
+    guard *= fx.defGuard; tags.push('[고지 방어]');
+  } else if (tkind === 'castle') {
+    if (t.side === 'def') { guard *= fx.defGuard; tags.push('[성벽 엄폐]'); }
+  }
+  // 물 — 받는 쪽이든 치는 쪽이든 수전이 아니면 발이 묶인다(강 위의 공격·방어)
+  const wfx = TERRAIN_FX.water;
+  if (ukind === 'water' && atkArm !== '수군' && !hasSkill(u, 'sp_sujeon')) {
+    mult *= wfx.offArmAtk; tags.push('[물 — 발이 묶임]');
+  }
+  if (tkind === 'water' && defArm !== '수군' && !hasSkill(t, 'sp_sujeon')) {
+    guard *= wfx.offSkillGuard; tags.push('[물 — 수전 아님]');
+  }
+  return { kind: tkind, ko: TERRAIN[tkind].ko, mult, guard, tags };
+}
+
+/* 날씨가 공격 한 번에 거는 배율 — 궁병 사격, 비 속 수전, 안개 속 기습 */
+export function weatherCombat(b, u, t) {
+  const id = (b && b.weather) || 'clear';
+  const fx = WEATHER_FX[id] || WEATHER_FX.clear;
+  const w = WEATHERS[id] || WEATHERS.clear;
+  let mult = 1, guard = 1;
+  const tags = [];
+  if (b && b.sim) return { id, ko: w.ko, mult, guard, tags };
+  if (id !== 'clear') {
+    const ranged = armOf(u) === '궁병' || dist(u, t) > 1;
+    if (ranged && fx.ranged !== 1) {
+      mult *= fx.ranged;
+      tags.push(`[${w.ko} — 사격 ${Math.round((1 - fx.ranged) * 100)}% 약화]`);
+    }
+    if (id === 'rain' && (armOf(u) === '수군' || hasSkill(u, 'sp_sujeon') || unitSpec(u).skill === 'sujeon')) {
+      mult *= fx.water;
+      tags.push('[비 — 수전 이득]');
+    }
+    if (id === 'fog' && hasSkill(u, 'sp_maebok') && attackSide(u, t) !== 'front') {
+      mult *= fx.ambush;
+      tags.push('[안개 — 기습 이득]');
+    }
+  }
+  return { id, ko: w.ko, mult, guard, tags };
+}
+
+/* ---------- 전투 기상 (맑음 · 안개 · 비 · 강풍) ----------
+ * 전투가 열릴 때 달(계절) 확률로 날씨가 정해지고, 3라운드마다 바뀔 수 있다.
+ * 날씨는 계략·사격·기습의 값을 바꾼다 — 1번에서 만든 특기(화공·매복·수전·신산)와 맞물린다. */
+export const WEATHERS = {
+  clear: { id: 'clear', ko: '맑음', icon: '☀️', short: '화계·사격 평소', desc: '바람도 비도 없다. 화계와 사격, 기습이 모두 제 힘을 낸다.' },
+  fog: { id: 'fog', ko: '안개', icon: '🌫️', short: '궁병 사격 -25% · 안개 기습 +15%', desc: '짙은 안개가 시야를 가린다. 궁병 사격이 약해지고, 안개 속에서 옆·뒤를 치는 매복과 기습이 살아난다.' },
+  rain: { id: 'rain', ko: '비', icon: '🌧️', short: '화계 절반 · 궁병 -10% · 수전 +8%', desc: '젖은 땅에 불이 붙지 않는다. 화계 성공률과 피해가 크게 줄고 궁병 사격도 조금 약해진다. 물을 다루는 수전 특기는 힘을 얻는다.' },
+  wind: { id: 'wind', ko: '강풍', icon: '💨', short: '화계 +35% · 불길 번짐 · 궁병 -5%', desc: '바람이 불길을 몰아붙인다. 화계 피해가 커지고 옆 부대까지 번진다. 궁병 사격은 바람에 흔들려 조금 약해진다.' },
+};
+export const WEATHER_IDS = ['clear', 'fog', 'rain', 'wind'];
+/* 계절별 날씨 확률 — 합이 1 */
+export const SEASON_WEATHER = {
+  spring: { clear: 0.45, fog: 0.15, rain: 0.30, wind: 0.10 },
+  summer: { clear: 0.38, fog: 0.04, rain: 0.38, wind: 0.20 },
+  autumn: { clear: 0.50, fog: 0.16, rain: 0.14, wind: 0.20 },
+  winter: { clear: 0.40, fog: 0.18, rain: 0.17, wind: 0.25 },
+};
+export const SEASON_KO = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+export const DEFAULT_SEASON = 'autumn';
+export const WEATHER_SHIFT_ROUND = 3;      // 이 라운드마다 기상이 바뀔 수 있다
+export const WEATHER_CHANGE_CHANCE = 0.5;
+/* 날씨별 배율 — 화계 성공률·피해, 궁병 사격, 안개 기습, 물(수전) */
+export const WEATHER_FX = {
+  clear: { fireRate: 1, fireDmg: 1, fireSpread: 0, ranged: 1, ambush: 1, water: 1 },
+  fog: { fireRate: 0.9, fireDmg: 0.9, fireSpread: 0, ranged: 0.75, ambush: 1.15, water: 1 },
+  rain: { fireRate: 0.5, fireDmg: 0.45, fireSpread: 0, ranged: 0.9, ambush: 0.95, water: 1.08 },
+  wind: { fireRate: 1.05, fireDmg: 1.35, fireSpread: 0.35, ranged: 0.95, ambush: 1, water: 1 },
+};
+
+export function seasonOfMonth(month) {
+  const m = Number(month);
+  if (!Number.isFinite(m) || m < 1 || m > 12) return null;
+  if (m === 12 || m <= 2) return 'winter';
+  if (m <= 5) return 'spring';
+  if (m <= 8) return 'summer';
+  return 'autumn';
+}
+
+/* 계절 확률로 날씨 하나 — rng 는 0~1 */
+export function rollWeather(season, rng) {
+  const table = SEASON_WEATHER[season] || SEASON_WEATHER[DEFAULT_SEASON];
+  let r = rng();
+  for (const id of WEATHER_IDS) {
+    r -= table[id] || 0;
+    if (r <= 0) return id;
+  }
+  return 'clear';
+}
+
+/* 지금 날씨와 다른 날씨 하나 */
+export function otherWeather(id, rng) {
+  const pool = WEATHER_IDS.filter((w) => w !== id);
+  return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+}
+
+export const weatherOf = (b) => WEATHERS[(b && b.weather)] || WEATHERS.clear;
+export const weatherFx = (b) => WEATHER_FX[(b && b.weather)] || WEATHER_FX.clear;
+export const weatherKo = (b) => weatherOf(b).ko;
+
+/* 오늘의 날씨 한 줄 — 전투 로그·알림에 같은 문구를 쓴다 */
+export function weatherLine(b) {
+  const w = weatherOf(b);
+  return `[오늘의 날씨] ${w.icon} ${w.ko} — ${w.short}`;
+}
+
+/* 라운드가 열릴 때 기상이 바뀌는지 굴린다 — 3라운드마다, 절반 확률 */
+export function advanceWeather(b) {
+  if (!b || b.over) return null;
+  if (b.round % WEATHER_SHIFT_ROUND !== 0) return null;
+  if (b.weatherRound === b.round) return null;
+  b.weatherRound = b.round;
+  const rng = mulberry32((Number(b.seed) || 1) * 977 + b.round * 7919 + hashStr(b.toCityId || ''));
+  if (rng() >= WEATHER_CHANGE_CHANCE) {
+    const w = weatherOf(b);
+    b.log.push(`[오늘의 날씨] ${w.icon} ${withJosa(w.ko, '이')} 이어집니다.`);
+    return null;
+  }
+  const before = b.weather || 'clear';
+  b.weather = otherWeather(before, rng);
+  b.weatherTurn = b.round;
+  b.log.push(weatherLine(b));
+  return b.weather;
+}
 
 export const TACTICS = {
   fire: { ko: '화계', stat: 'int', desc: '불을 질러 병력과 사기를 태운다.' },
@@ -133,6 +290,16 @@ export function tacticRate(b, u, kind) {
   if (sk.includes('sp_cheokbo') && kind === 'confuse') rate += 0.06;
   return clamp(rate, 0.12, 0.95);
 }
+
+/* 날씨를 건 실제 계략 성공률 — 비는 화계를 크게 깎고, 비는 수계를 조금 돕는다 */
+export function effectiveTacticRate(b, u, kind) {
+  const wfx = weatherFx(b);
+  let rate = tacticRate(b, u, kind);
+  if (b && b.sim) return rate;
+  if (kind === 'fire') rate = rate * wfx.fireRate;
+  if (kind === 'flood') rate = rate * wfx.water;
+  return clamp(rate, 0.12, 0.95);
+}
 /* 대상 부대가 계략 지형에 닿아 있는가 — 발밑과 상하좌우를 본다 */
 export function terrainOpenFor(b, t, kind) {
   const want = TACTIC_TERRAIN[kind];
@@ -155,7 +322,7 @@ export function tacticOptions(b, u, target = null) {
     if (TACTIC_TERRAIN[kind] && t && !terrainOpenFor(b, t, kind)) {
       why = TACTIC_TERRAIN[kind] === 'water' ? '물에 닿은 적에게만' : '산에 닿은 적에게만';
     }
-    return { kind, ko: TACTICS[kind].ko, desc: TACTICS[kind].desc, rate: tacticRate(b, u, kind), ally, terrain: TACTIC_TERRAIN[kind] || null, blocked: why };
+    return { kind, ko: TACTICS[kind].ko, desc: TACTICS[kind].desc, rate: effectiveTacticRate(b, u, kind), ally, terrain: TACTIC_TERRAIN[kind] || null, blocked: why };
   });
 }
 
@@ -173,7 +340,9 @@ export function createBattle(opts) {
     atkGenerals = [], defGenerals = [], atkTroops = 5000, defTroops = 5000,
     defBonus = 40, seed = 1, playerSide = null, generals = null,
     troopCaps = null, rankBonus = null, troopsByGeneral = null, march = null,
+    month = null, season = null, sim = false,
   } = opts;
+  const seasonId = (season && SEASON_WEATHER[season]) ? season : (seasonOfMonth(month) || DEFAULT_SEASON);
   const GD = generals || GENERAL_BY_ID;
   const rng = mulberry32(hashStr(fromCityId + toCityId) + seed);
   const battle = {
@@ -186,6 +355,12 @@ export function createBattle(opts) {
     troopsByGeneral: troopsByGeneral || null,
     march: march || null,
     terrainName: CITY_BY_ID[toCityId] ? CITY_BY_ID[toCityId].ko : '',
+    // 기상 — 달(계절) 확률로 정해지고 3라운드마다 바뀔 수 있다
+    month: Number.isFinite(Number(month)) ? Number(month) : null,
+    season: seasonId,
+    weather: 'clear', weatherTurn: 0, weatherRound: 0,
+    // 자동 모의전 — 지형·기상 전투 보정 없이 예전 밸런스로 승률을 잰다
+    sim: !!sim,
     // R2에 합류할 원군 — 엔진이 미리 뽑아 둔다
     reinforcements: opts.reinforcements ? { atk: [...(opts.reinforcements.atk || [])], def: [...(opts.reinforcements.def || [])] } : { atk: [], def: [] },
   };
@@ -267,7 +442,10 @@ export function createBattle(opts) {
     used.add(`${u.x},${u.y}`);
   }
 
+  // 기상 — 지형 생성과 다른 난수 흐름을 써서 같은 seed 의 전장 모양은 그대로 둔다
+  battle.weather = rollWeather(seasonId, mulberry32(hashStr(fromCityId + toCityId) + 7919 * ((Number(seed) || 1) + 1) + hashStr(seasonId)));
   battle.log.push(`${battle.terrainName} 전장 — ${sideName(battle, 'atk')}군의 공격이 시작되었다. (성 방어 ${Math.round(battle.defBonus)})`);
+  battle.log.push(weatherLine(battle));
   return battle;
 }
 
@@ -421,6 +599,7 @@ export function reachable(b, u) {
       if (!t) continue;
       const ter = TERRAIN[t.t];
       let cost = ter.cost;
+      if (t.t === 'hill' && armOf(u) === '기병' && !b.sim) cost += 1;   // 기병은 고지에서 발이 느리다
       if (t.t === 'water') {
         if (!waterOk) continue;
         cost = 2;
@@ -491,9 +670,9 @@ export function resolveAttack(b, u, t, rng) {
   if (ga.skill === 'wieom') moraleLoss += 2;
   t.morale = clamp(t.morale - moraleLoss, 0, 100);
 
-  const tags = [...edge.tags, ...f.arm.tags];
+  const tags = [...edge.tags, ...f.arm.tags, ...(f.terrain ? f.terrain.tags : []), ...(f.weather ? f.weather.tags : [])];
   const spTags = (f.skills || []).map(skillTag).filter(Boolean);
-  const mult = edge.mult * f.arm.mult;
+  const mult = edge.mult * f.arm.mult * (f.terrain ? f.terrain.mult : 1) * (f.weather ? f.weather.mult : 1);
   const tag = tags.length || spTags.length ? ' ' + [...spTags, ...tags].join(' ') : '';
   const multKo = mult !== 1 ? ` (×${mult.toFixed(2)})` : '';
   const lines = [`${u.name}의 공격!${tag} ${t.name}에게 ${dmg.toLocaleString()} 피해.${multKo}`];
@@ -552,6 +731,8 @@ export function hitFactors(b, u, t) {
   const arm = armEdge(b, u, t);
   const sa = appliedAttackSkills(b, u, t, edge);
   const sd = skillsOf(t);
+  const terr = terrainCombat(b, u, t);
+  const wx = weatherCombat(b, u, t);
   let atk = u.troops * 0.16 * (1 + ga.war / 140) * fa.atk * (0.65 + u.morale / 160) * (0.9 + ga.lead / 600);
   atk *= 1 + (u.rankBonus || 0);            // 장군 직위 보정 — 공격
   if (ga.skill === 'dolgyeok') atk *= 1.2;
@@ -570,6 +751,7 @@ export function hitFactors(b, u, t) {
   if (sa.includes('sp_sokjeon')) atk *= 1.04;
   atk *= edge.mult;                       // 정면 1.0 · 측면 1.25 · 배후 1.5 × 진형 상성
   atk *= arm.mult;                        // 병종 상성 × 수군 물길 보정
+  atk *= terr.mult * wx.mult;             // 지형 유불리 × 날씨(사격·수전·안개 기습)
   let def = (1 + (gd.lead + gd.war) / 420) * fd.def * ter.def * (1 + (t.rankBonus || 0));
   if (gd.skill === 'cheolbyeok') def *= 1.2;
   if (gd.skill === 'gyeonsu') def *= 1.1;
@@ -579,7 +761,8 @@ export function hitFactors(b, u, t) {
   let guard = arm.guard;
   if (sd.includes('sp_cheolbyeok')) guard *= tileAt(b, t.x, t.y).t === 'castle' ? 0.9 : 0.94;
   if (sd.includes('sp_sujeon') && tileAt(b, t.x, t.y).t === 'water') guard *= 0.94;
-  return { atk, def, edge, arm, guard, wall: wallGuard(b, t), skills: sa };
+  guard *= terr.guard * wx.guard;         // 지형 엄폐·고지·물 , 날씨로 인한 방어 변화
+  return { atk, def, edge, arm, guard, wall: wallGuard(b, t), skills: sa, terrain: terr, weather: wx };
 }
 
 /* 반격 배율 — t가 u를 친다 */
@@ -588,6 +771,8 @@ export function counterFactors(b, u, t) {
   const fa = formOf(u), fd = formOf(t);
   const edge = attackEdge(t, u);
   const arm = armEdge(b, t, u);
+  const terr = terrainCombat(b, t, u);
+  const wx = weatherCombat(b, t, u);
   const su = skillsOf(u);
   let atk = t.troops * 0.1 * (1 + gd.war / 160) * fd.atk * (0.55 + t.morale / 180) * (edge.mult > 1 ? 1 + (edge.mult - 1) * 0.5 : edge.mult);
   // 무쌍 — 반격으로 받는 피해를 줄인다
@@ -596,11 +781,12 @@ export function counterFactors(b, u, t) {
   if (ga.skill === 'cheolbyeok') def *= 1.2;
   atk *= 1 + (t.rankBonus || 0);     // 직위 보정 — 반격
   atk *= arm.mult;                   // 병종 상성 — 반격에도 적용
+  atk *= terr.mult * wx.mult;        // 지형·날씨 — 반격에도 적용
   def *= 1 + (u.rankBonus || 0);
   def *= wallGuard(b, u);            // 성 방어 수치 — 반격을 받는 수비측에도 걸린다
   let guard = arm.guard;
   if (su.includes('sp_cheolbyeok')) guard *= 0.94;
-  return { atk, def, edge, arm, guard, wall: wallGuard(b, u) };
+  return { atk, def, edge, arm, guard, wall: wallGuard(b, u), terrain: terr, weather: wx };
 }
 
 /* 공격 미리보기 — 실제 피해와 같은 식에 난수만 기대값(1.0)으로 넣는다 */
@@ -619,7 +805,8 @@ export function previewAttack(b, u, t) {
     mult: f.edge.mult * f.arm.mult,
     relation: f.edge.relation, armRelation: f.arm.relation,
     distance: dist(u, t), ranged: dist(u, t) > 1,
-    tags: [...f.edge.tags, ...f.arm.tags],
+    terrain: f.terrain, weather: f.weather,
+    tags: [...f.edge.tags, ...f.arm.tags, ...f.terrain.tags, ...f.weather.tags],
   };
 }
 
@@ -640,7 +827,7 @@ export function tactic(b, u, t, kind, rngSeed = 1) {
     return { ok: false, msg: `${tc.ko}는 ${TACTIC_TERRAIN[kind] === 'water' ? '물' : '산'}에 닿은 적에게만 쓸 수 있습니다.` };
   }
   const rng = mulberry32(rngSeed + b.round * 17 + u.troops + kind.length);
-  const rate = tacticRate(b, u, kind);
+  const rate = effectiveTacticRate(b, u, kind);
   const ok = rng() < rate;
   const lines = [];
   const chance = Math.round(rate * 100);
@@ -656,12 +843,27 @@ export function tactic(b, u, t, kind, rngSeed = 1) {
     return { ok: true, success: false, chance, lines };
   }
   let dmg = 0;
+  const wfx = (b && b.sim) ? WEATHER_FX.clear : weatherFx(b);
   if (kind === 'fire') {
     const woody = tileAt(b, t.x, t.y).t === 'forest' ? 1.25 : 1; // 숲에서는 불이 크게 번진다
-    dmg = Math.round(t.troops * (0.06 + g.int / 1600) * (g.skill === 'sinsan' ? 1.2 : 1) * fireMul * woody * (0.8 + rng() * 0.4));
+    dmg = Math.round(t.troops * (0.06 + g.int / 1600) * (g.skill === 'sinsan' ? 1.2 : 1) * fireMul * woody * wfx.fireDmg * (0.8 + rng() * 0.4));
     t.troops -= dmg;
     t.morale = clamp(t.morale - 14, 0, 100);
-    lines.push(`${u.name}의 화계!${tagFor(uk.filter((x) => x === 'sp_hwagong' || x === 'sp_sinsan'))} ${t.name} 부대에 불길이 번져 ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
+    const wt = b.weather === 'rain' ? '[비 — 화계 약화] ' : b.weather === 'wind' ? '[강풍 — 불길 확대] ' : b.weather === 'fog' ? '[안개 — 습기] ' : '';
+    lines.push(`${u.name}의 화계!${wt}${tagFor(uk.filter((x) => x === 'sp_hwagong' || x === 'sp_sinsan'))} ${t.name} 부대에 불길이 번져 ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
+    // 강풍 — 불길이 바람을 타고 옆 칸 적 부대까지 번진다
+    if (b.weather === 'wind' && !b.sim) {
+      const splash = b.units.filter((o) => o.alive && o.side !== u.side && o !== t && dist(o, t) <= 1);
+      let all = 0;
+      for (const v of splash) {
+        const sd = Math.max(30, Math.round(dmg * wfx.fireSpread));
+        v.troops = Math.max(0, v.troops - sd);
+        v.morale = clamp(v.morale - 5, 0, 100);
+        all += sd;
+        if (v.troops <= 0 || v.morale <= 0) { v.alive = false; lines.push(`${v.name} 부대가 궤멸했습니다!`); }
+      }
+      if (splash.length) lines.push(`[강풍] 불길이 바람을 타고 옆 부대 ${splash.length}곳으로 번졌습니다 — ${all.toLocaleString()} 피해.`);
+    }
   } else if (kind === 'confuse') {
     dmg = Math.round(t.troops * 0.03);
     t.troops -= dmg;
@@ -679,7 +881,7 @@ export function tactic(b, u, t, kind, rngSeed = 1) {
     t.troops += heal;
     lines.push(`${u.name}의 치료!${tagFor(uk.filter((x) => x === 'sp_myeongui'))} ${t.name} 부대가 ${heal.toLocaleString()}명을 되찾았습니다.`);
   } else if (kind === 'flood') {
-    dmg = Math.round(t.troops * (0.12 + g.int / 1400) * (g.skill === 'sinsan' ? 1.2 : 1) * floodMul * (0.9 + rng() * 0.3));
+    dmg = Math.round(t.troops * (0.12 + g.int / 1400) * (g.skill === 'sinsan' ? 1.2 : 1) * floodMul * wfx.water * (0.9 + rng() * 0.3));
     t.troops -= dmg;
     t.morale = clamp(t.morale - 16, 0, 100);
     lines.push(`${u.name}의 수계!${tagFor(uk.filter((x) => x === 'sp_hwagong' || x === 'sp_sinsan'))} 강물이 ${t.name} 부대를 덮쳤습니다. ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
@@ -759,6 +961,7 @@ export function nextPhase(b) {
     if (unitsOf(b, 'def').length === 0) { b.over = 'atk'; return b; }
     b.phase = 'atk';
     b.round++;
+    advanceWeather(b);        // 3라운드마다 기상이 바뀔 수 있다 — 바뀌면 로그에 남긴다
     startSide(b, 'atk');
     // 2라운드부터 예약된 원군이 들어온다
     arriveReinforcements(b);
@@ -1001,12 +1204,14 @@ export function buildBattleEvent(b, id) {
   }
   if (id === 'raid') {
     const woody = foeUnits.filter((u) => { const t = tileAt(b, u.x, u.y); return !!t && t.t === 'forest'; });
-    const opts = [{ id: 'night', ko: '야습을 감행한다', hint: '성공하면 적 부대에 큰 타격 · 실패하면 아군 손실' }];
-    if (woody.length) opts.push({ id: 'fire', ko: '화공을 놓는다', hint: `숲에 선 적 ${woody.length}부대에 불을 지른다` });
+    const opts = [{ id: 'night', ko: '야습을 감행한다', hint: b.weather === 'fog' ? '안개 속 야습 — 성공률이 오른다 · 실패하면 아군 손실' : '성공하면 적 부대에 큰 타격 · 실패하면 아군 손실' }];
+    if (woody.length && b.weather !== 'rain') {
+      opts.push({ id: 'fire', ko: '화공을 놓는다', hint: b.weather === 'wind' ? `숲에 선 적 ${woody.length}부대 — 강풍이 불길을 키운다` : `숲에 선 적 ${woody.length}부대에 불을 지른다` });
+    }
     opts.push({ id: 'back', ko: '물러난다', hint: '기회를 놓치지만 손실은 없다' });
     return {
       id: 'raid', tone: '', title: '밤이 깊었다 — 기습의 기회',
-      text: '어둠이 내려 적의 눈이 어두워졌습니다. 지형을 살려 기습할 수 있습니다.',
+      text: b.weather === 'rain' ? '비가 내려 불을 놓을 수 없다. 어둠을 타고 칼을 쓰는 수밖에 없다.' : '어둠이 내려 적의 눈이 어두워졌습니다. 지형과 날씨를 살려 기습할 수 있습니다.',
       options: opts, data: { woody: woody.map((u) => u.gid) },
     };
   }
@@ -1091,7 +1296,8 @@ export function resolveBattleEvent(b, ev, choiceId, rng = Math.random) {
   } else if (ev.id === 'raid') {
     const brainy = unitsOf(b, mine).slice().sort((a, c) => (unitSpec(c).int || 0) - (unitSpec(a).int || 0))[0];
     const intel = brainy ? (unitSpec(brainy).int || 50) : 50;
-    const chance = clamp(0.45 + intel / 320, 0.4, 0.85);
+    const fogBonus = b.weather === 'fog' ? 0.1 : 0;
+    const chance = clamp(0.45 + intel / 320 + fogBonus, 0.4, 0.92);
     const chanceKo = Math.round(chance * 100);
     if (opt.id === 'back') {
       lines.push('기습을 접고 진영을 지켰습니다.');
@@ -1101,15 +1307,16 @@ export function resolveBattleEvent(b, ev, choiceId, rng = Math.random) {
       if (!woody.length) {
         lines.push('불을 놓을 숲이 없어 화공을 접었습니다.');
       } else if (rng() < chance) {
+        const fireBoost = b.weather === 'wind' ? 1.35 : b.weather === 'fog' ? 0.9 : 1;
         let dmgAll = 0;
         for (const v of woody) {
-          const dmg = Math.max(100, Math.round(v.troops * (0.08 + rng() * 0.04)));
+          const dmg = Math.max(100, Math.round(v.troops * (0.08 + rng() * 0.04) * fireBoost));
           v.troops = Math.max(0, v.troops - dmg);
           v.morale = clamp(v.morale - 14, 0, 100);
           dmgAll += dmg;
           if (v.troops <= 0 || v.morale <= 0) { v.alive = false; lines.push(`${v.name} 부대가 궤멸했습니다!`); }
         }
-        lines.push(`[화공 성공] 숲이 불길에 휩싸여 적 ${woody.length}부대가 ${dmgAll.toLocaleString()} 피해를 입고 사기가 꺾였습니다. (성공률 ${chanceKo}%)`);
+        lines.push(`[화공 성공] 숲이 불길에 휩싸여 적 ${woody.length}부대가 ${dmgAll.toLocaleString()} 피해를 입고 사기가 꺾였습니다.${b.weather === 'wind' ? ' 강풍이 불길을 키웠습니다.' : ''} (성공률 ${chanceKo}%)`);
         success = true;
       } else {
         const v = unitsOf(b, mine).slice().sort((a, c) => a.troops - c.troops)[0];
@@ -1172,7 +1379,7 @@ export function battleResult(b) {
 }
 
 export function autoBattle(opts) {
-  const b = createBattle({ ...opts, playerSide: null });
+  const b = createBattle({ ...opts, playerSide: null, sim: true });
   const rng = mulberry32((opts.seed || 1) + 5);
   let guard = 0;
   while (!b.over && guard++ < 40) {

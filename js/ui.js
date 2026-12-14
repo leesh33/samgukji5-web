@@ -32,6 +32,7 @@ let cityPanelOpen = true; // 성을 고르면 기본으로 펼친 상태
 let pendingSetup = null; // 출진 준비
 let battle = null;
 let battleSel = null;
+let battleTileSel = null;        // 탭한 빈 칸 — 지형 유불리를 보여 준다
 let battleMode = null;
 let battleBusy = false;
 let lastBattleResult = null;
@@ -2148,6 +2149,7 @@ function startPlayerBattle() {
 function beginBattle(setup, playerSide) {
   battle = B.createBattle({ ...setup, seed: (battleSeedCounter++), playerSide, generals: E.generalMap(game) });
   battleSel = null; battleMode = null; battleBusy = false;
+  battleTileSel = null;
   pendingProvoke = null; pendingBattleEvent = null;
   lastBattleResult = null;
   retreatConfirm = false;
@@ -2341,6 +2343,16 @@ function drawBattle() {
     ctx.strokeRect(x + 0.5, y + 0.5, tile, tile);
   }
 
+  // 탭한 칸 — 지형 안내
+  if (battleTileSel) {
+    const hx = battleTileSel.x * tile, hy = battleTileSel.y * tile;
+    ctx.fillStyle = 'rgba(255, 226, 160, 0.12)';
+    ctx.fillRect(hx + 1, hy + 1, tile - 2, tile - 2);
+    ctx.strokeStyle = 'rgba(255, 226, 160, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(hx + 1.5, hy + 1.5, tile - 3, tile - 3);
+  }
+
   // 햇빛 — 좌상단에서 따뜻하게, 아래로 비네트
   const lg = ctx.createLinearGradient(0, 0, vw * 0.6, vh);
   lg.addColorStop(0, 'rgba(255, 200, 130, 0.12)');
@@ -2354,6 +2366,8 @@ function drawBattle() {
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, vw, vh);
 
+  drawWeatherOverlay(ctx, vw, vh, tile);
+
   for (const u of battle.units) {
     if (!u.alive) continue;
     drawBattleUnit(ctx, u, tile, u === battleSel);
@@ -2361,6 +2375,45 @@ function drawBattle() {
   // 공격 예상(정면/측면/배후 · 진형 상성) 힌트
   if (battleSel && battleMode === 'attack') {
     for (const t of atkTargets) drawAttackHint(ctx, t, tile);
+  }
+}
+
+/* 전장 위 날씨 — 비/안개/강풍이 화면에서도 보이게 */
+function drawWeatherOverlay(ctx, vw, vh, tile) {
+  const id = (battle && battle.weather) || 'clear';
+  if (id === 'clear') return;
+  const rnd = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
+  if (id === 'rain') {
+    ctx.fillStyle = 'rgba(28, 52, 82, 0.18)';
+    ctx.fillRect(0, 0, vw, vh);
+    ctx.strokeStyle = 'rgba(170, 210, 240, 0.22)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 70; i++) {
+      const x = rnd(i, 1) * vw, y = rnd(i, 2) * vh, len = tile * (0.5 + rnd(i, 3) * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - len * 0.28, y + len);
+      ctx.stroke();
+    }
+  } else if (id === 'fog') {
+    const g = ctx.createLinearGradient(0, 0, 0, vh);
+    g.addColorStop(0, 'rgba(205, 212, 210, 0.22)');
+    g.addColorStop(0.5, 'rgba(190, 198, 196, 0.13)');
+    g.addColorStop(1, 'rgba(205, 212, 210, 0.24)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = 'rgba(232, 236, 232, 0.10)';
+    for (let i = 0; i < 4; i++) ctx.fillRect(0, vh * (0.16 + i * 0.22), vw, tile * 0.5);
+  } else if (id === 'wind') {
+    ctx.strokeStyle = 'rgba(235, 225, 195, 0.16)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 36; i++) {
+      const y = rnd(i, 4) * vh, x = rnd(i, 5) * vw, len = tile * (0.8 + rnd(i, 6));
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + len, y - 2);
+      ctx.stroke();
+    }
   }
 }
 
@@ -2561,17 +2614,61 @@ function unitInfoHTML(u) {
   const dirKo = DIR_KO[u.dir || 'E'] || '동';
   const arm = B.armOf(u);
   const rk = u.gid && game && game.generals && game.generals[u.gid] ? E.rankInfoOf(game, u.gid) : null;
+  const ti = B.terrainInfo(u.x, u.y, battle);
   return `<div class="bt-unitinfo">
     ${formationSVG(u.formation, u.dir || 'E', 34)}
     <div class="bu-main">
       <div class="bu-name"><b>${u.name}</b> <span>${fmt(u.troops)} · 사기 ${Math.round(u.morale)}</span>${u.acted ? ' <i class="bu-done">행동 완료</i>' : ''}${u.confused > 0 ? ' <i class="bu-chaos">혼란</i>' : ''}</div>
       <div class="bu-form">${f.ko} <em class="fg-${grp ? grp.id : 'none'}">${grp ? grp.ko + '진' : ''}</em> · 사거리 ${B.attackRange(u)} · ${dirKo}쪽을 바라봄</div>
       <div class="bu-arm"><b class="arm-${arm}">${arm}</b> ${B.armTraitText(arm)}</div>
+      <div class="bu-ter">발밑 ${ti.icon ? ti.icon + ' ' : ''}<b>${ti.ko}</b> — ${ti.brief}</div>
       ${B.skillsOf(u).length ? `<span class="sp-chips bu-spec">${B.skillsOf(u).map((id) => specChipHTML(id)).join('')}</span>` : ''}
       ${rk ? `<div class="bu-rank">품관 <b>${rk.ko}</b> · 지휘 상한 ${fmt(rk.cap)}</div>` : ''}
       <div class="bu-ct">${rel}</div>
     </div>
   </div>`;
+}
+
+/* 탭한 칸의 지형과 유불리 — 빈 칸을 눌러도 전장을 읽을 수 있게 */
+function terrainInfoHTML(t) {
+  const info = B.terrainInfo(t.x, t.y, battle);
+  const on = battle.units.find((o) => o.alive && o.x === t.x && o.y === t.y);
+  return `<div class="bt-ter">
+    <span class="ter-icon">${info.icon || ''}</span><b>${info.ko}</b>
+    <span class="ter-brief">${info.brief}</span>
+    ${on ? `<span class="ter-unit">${on.name} 부대</span>` : ''}
+    <em class="ter-x" data-act="bt-ter-close">닫기 ✕</em>
+  </div>`;
+}
+
+/* 상단 기상 배지 — 지금 날씨와 다음에 바뀔 라운드 */
+function weatherBadgeHTML() {
+  const w = B.weatherOf(battle);
+  const next = Math.ceil((battle.round + 1) / B.WEATHER_SHIFT_ROUND) * B.WEATHER_SHIFT_ROUND;
+  const til = next > battle.round ? ` · R${next}에 바뀔 수 있음` : '';
+  return { text: `${w.icon} ${w.ko}`, title: `${w.ko} — ${w.desc}${til}` };
+}
+
+/* 전장의 기상·지형 안내 — 상단 배지를 누르면 펼쳐진다 */
+function openWeatherSheet() {
+  if (!battle) return;
+  const w = B.weatherOf(battle);
+  const next = (Math.floor(battle.round / B.WEATHER_SHIFT_ROUND) + 1) * B.WEATHER_SHIFT_ROUND;
+  const seasonKo = B.SEASON_KO[battle.season] || '가을';
+  openSheet('전장의 기상과 지형', `
+    <div class="wx-now"><b>${w.icon} ${w.ko}</b><span>${w.desc}</span></div>
+    <p class="note">${seasonKo} 전장 · ${B.WEATHER_SHIFT_ROUND}라운드마다 기상이 바뀔 수 있습니다 (다음 R${next})</p>
+    <div class="wx-list">
+      ${B.WEATHER_IDS.map((id) => {
+        const it = B.WEATHERS[id];
+        return `<div class="wx-row ${id === battle.weather ? 'on' : ''}"><b>${it.icon} ${it.ko}</b><span>${it.short}</span></div>`;
+      }).join('')}
+    </div>
+    <div class="wx-sub">지형 — 칸을 누르면 그 칸의 유불리가 나옵니다</div>
+    <div class="wx-list">
+      ${Object.values(B.TERRAIN).map((t) => `<div class="wx-row"><b>${t.icon ? t.icon + ' ' : ''}${t.ko}</b><span>${t.brief}</span></div>`).join('')}
+    </div>
+  `);
 }
 
 /* 전장 아래 진형 상성표 — 기본은 접어 두고 ⓘ 를 누르면 펼친다 */
@@ -2624,6 +2721,13 @@ function renderBattle() {
   const my = battle.playerSide;
   $('#bt-name').textContent = `${CITY_BY_ID[battle.toCityId].ko} 전투 · R${battle.round}`;
   $('#bt-round').textContent = battle.over ? '전투 종료' : `${battle.phase === my ? '내 차례' : '적의 차례'} · ${battle.phase === 'atk' ? '공격측 행동' : '수비측 행동'}`;
+  const wb = weatherBadgeHTML();
+  const wxEl = $('#bt-wx');
+  if (wxEl) {
+    wxEl.textContent = wb.text;
+    wxEl.title = wb.title;
+    wxEl.className = `bt-wx wx-${battle.weather || 'clear'}`;
+  }
   const atkAlive = B.unitsOf(battle, 'atk'), defAlive = B.unitsOf(battle, 'def');
   const atkTroops = atkAlive.reduce((s, u) => s + u.troops, 0);
   const defTroops = defAlive.reduce((s, u) => s + u.troops, 0);
@@ -2633,14 +2737,17 @@ function renderBattle() {
   drawBattle();
 
   const mine = battle.units.filter((u) => u.side === my && u.alive);
+  const ter = battleTileSel ? terrainInfoHTML(battleTileSel) : '';
   const info = battleSel ? unitInfoHTML(battleSel) : '';
-  $('#bt-info').innerHTML = info;
+  $('#bt-info').innerHTML = ter + info;
   $('#bt-legend').innerHTML = battleLegendHTML();
   $('#bt-guide').innerHTML = battleGuideHTML();
   $('#bt-guide').classList.toggle('collapsed', !battleGuideOpen);
 
   $('#bt-log').innerHTML = battle.log.slice(-40).map((l) => {
     const cls = /\[특기 발동!/.test(l) ? 'hi sp'
+      : /\[오늘의 날씨\]/.test(l) ? 'wx'
+      : /\[강풍\]|\[비 —|\[안개 —|\[숲 —|\[고지|\[물 —|\[성벽 엄폐\]/.test(l) ? 'ter'
       : /\[원군 도착!\]|\[야습 성공\]|\[화공 성공\]|\[내응\]|\[동요\]/.test(l) ? 'rein'
       : /\[야습 실패\]|\[화공 실패\]|\[일기토 도발\]|\[도발 거절\]/.test(l) ? 'bad'
       : /\[배후 기습!\]|\[측면 공격!\]|\[진형 유리!\]|\[상성 우위\]|\[일기토 승낙\]/.test(l) ? 'hi'
@@ -2722,6 +2829,12 @@ function battleTap(clientX, clientY) {
   if (u) {
     if (u.side === my && battle.phase === my) { battleSel = u; battleMode = null; sfx.click(); }
     else { battleSel = u; battleMode = null; sfx.click(); }
+    battleTileSel = null;
+    renderBattle();
+  } else if (!battleMode) {
+    // 빈 칸 — 그 칸의 지형과 유불리를 보여 준다
+    battleTileSel = { x, y };
+    sfx.click();
     renderBattle();
   }
 }
@@ -4001,8 +4114,9 @@ function startLegionBattle(kind, foe) {
 
 function beginLegionBattle(setup, playerSide) {
   const ctx = legionBattleCtx;
-  battle = B.createBattle({ ...setup, seed: (battleSeedCounter++), playerSide, generals: ctx.generals });
+  battle = B.createBattle({ ...setup, month: game.month, seed: (battleSeedCounter++), playerSide, generals: ctx.generals });
   battleSel = null; battleMode = null; battleBusy = false;
+  battleTileSel = null;
   pendingProvoke = null; pendingBattleEvent = null;
   lastBattleResult = null;
   retreatConfirm = false;
@@ -4926,6 +5040,8 @@ function onClick(e) {
     case 'battle-event-go': doBattleEvent(el.dataset.id); break;
     case 'bt-wait': if (battleSel) { B.endUnit(battleSel); battleMode = null; renderBattle(); } break;
     case 'bt-guide-toggle': battleGuideOpen = !battleGuideOpen; sfx.click(); renderBattle(); break;
+    case 'bt-weather': openWeatherSheet(); break;
+    case 'bt-ter-close': battleTileSel = null; sfx.click(); renderBattle(); break;
     case 'bt-next': playerNext(); break;
     case 'bt-all': allOut(); break;
     case 'bt-retreat': retreat(); break;
