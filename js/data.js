@@ -1542,3 +1542,127 @@ export const SCENARIOS = [
 ];
 
 export const FORMATION_IDS = Object.keys(FORMATIONS);
+
+/* ---------- 역사 연의 이벤트 ----------
+   시나리오·연도·세력·장수 조건(cond)을 채우면 새 달에 한 번 찾아온다.
+   고른 선택지의 결과(fx)가 장수·자원·명성·외교를 실제로 바꾸고, 겪은 일은 연의 기록에 남는다.
+   fx 키 — gold · food · fame · troopsPct · order · train
+            loyalty{gid: n} · affinity{gid: n} · join{gid, loyalty} · treasure
+            enemy{fid, troopsPct, train, order} · relation{fid, delta} */
+export const HISTORY_EVENTS = [
+  {
+    id: 'hwanggon',
+    title: '황건의 잔당',
+    era: '184년 무렵',
+    cond: { years: [184, 187] },
+    text: '황건의 큰 물결은 꺾였지만 삿갓 쓴 무리가 산과 들에 남았습니다. 관군으로 나서면 이름을 세우고, 곡식으로 달래면 성이 조용해집니다.',
+    options: [
+      { id: 'sweep', ko: '토벌에 나선다', hint: '병력 -4% · 명성 +4 · 금 +500', fx: { troopsPct: -0.04, fame: 4, gold: 500 }, result: '잔당을 쓸어내자 고을로 통하는 길이 다시 열렸습니다.' },
+      { id: 'comfort', ko: '곡식으로 달랜다', hint: '식량 -800 · 치안 +8 · 명성 +2', fx: { food: -800, order: 8, fame: 2 }, result: '굶주린 무리를 먹여 보내자 성안이 잠잠해졌습니다.' },
+      { id: 'ignore', ko: '성문만 닫는다', hint: '모든 성 치안 -6', fx: { order: -6 }, result: '성을 닫고 버티자 백성이 불안해했습니다.' },
+    ],
+  },
+  {
+    id: 'yeonhwangye',
+    title: '연환계',
+    era: '192년 무렵',
+    cond: { years: [189, 193], factions: ['dongzhuo'], generalIn: 'lu_bu' },
+    text: '왕윤이 초선을 앞세워 여포와 군주 사이를 벌리려 합니다. 그 계책에 올라타면 여포의 마음을 얻고, 정면으로 나서면 군중이 따릅니다.',
+    options: [
+      { id: 'scheme', ko: '연환계에 올라탄다', hint: '금 300 · 여포 충성 +14 · 친밀 +18 · 명성 -1', gold: 300, fx: { gold: -300, loyalty: { lu_bu: 14 }, affinity: { lu_bu: 18 }, fame: -1 }, result: '초선을 둘러싼 소문이 퍼지며 여포가 우리 쪽을 돌아보았습니다.' },
+      { id: 'purge', ko: '정면으로 토벌한다', hint: '치안 +6 · 병력 +5% · 명성 +3', fx: { order: 6, troopsPct: 0.05, fame: 3 }, result: '정병을 풀어 거리를 정리하니 군중이 따랐습니다.' },
+    ],
+  },
+  {
+    id: 'sunchaek',
+    title: '손책의 강동 평정',
+    era: '195년 무렵',
+    cond: { years: [194, 199], generalIn: 'sun_ce' },
+    text: '손책이 강동을 휩쓸고 있습니다. 군사를 더 맡기면 강동이 하나로 묶이고, 조금씩만 주면 그 기세를 누를 수 있습니다.',
+    options: [
+      { id: 'support', ko: '군사를 더 맡긴다', hint: '금 400 · 병력 +8% · 손책 충성 +10', gold: 400, fx: { gold: -400, troopsPct: 0.08, loyalty: { sun_ce: 10 }, affinity: { sun_ce: 12 } }, result: '손책이 군사를 이끌고 나가며 강동의 고을들을 차례로 눌렀습니다.' },
+      { id: 'check', ko: '조금씩만 준다', hint: '손책 충성 -8 · 치안 +4 · 금 +300', fx: { loyalty: { sun_ce: -8 }, order: 4, gold: 300 }, result: '군사를 아끼자 손책은 입을 다물었지만 성안은 조용했습니다.' },
+    ],
+  },
+  {
+    id: 'bongyeong',
+    title: '천자 봉영',
+    era: '196년 무렵',
+    cond: { years: [195, 198], factions: ['jojo'] },
+    text: '천자가 낙양에서 굶주리고 있습니다. 모셔 오면 이름을 얻지만 그 뜻을 받들어야 하고, 모른 척하면 다른 이의 손에 들어갑니다.',
+    options: [
+      { id: 'welcome', ko: '허창으로 모신다', hint: '금 500 · 명성 +8 · 치안 +4', gold: 500, fx: { gold: -500, fame: 8, order: 4 }, result: '천자의 행차가 허창에 닿았습니다. 조정의 명이 이제 우리를 거칩니다.' },
+      { id: 'send', ko: '군량만 보낸다', hint: '식량 -1200 · 명성 +3', fx: { food: -1200, fame: 3 }, result: '군량을 실어 보내니 낙양에서 고맙다는 말이 돌아왔습니다.' },
+      { id: 'ignore', ko: '모른 척한다', hint: '명성 -2', fx: { fame: -2 }, result: '낙양 소식은 다른 이의 손으로 넘어갔습니다.' },
+    ],
+  },
+  {
+    id: 'gwando',
+    title: '관도 대치',
+    era: '200년 무렵',
+    cond: { years: [199, 202], factions: ['jojo'], enemyAlive: 'yuanshao' },
+    text: '황하를 사이에 두고 원소의 대군과 마주했습니다. 오소의 곡식 창고를 불사를지, 성벽을 굳게 지킬지 정해야 합니다.',
+    options: [
+      { id: 'raid', ko: '오소로 기습한다', hint: '금 500 · 원소 병력 -10% · 훈련 -8 · 명성 +5', gold: 500, fx: { gold: -500, enemy: { fid: 'yuanshao', troopsPct: -0.1, train: -8 }, fame: 5 }, result: '오소의 창고가 탔습니다. 원소군의 발이 묶였습니다.' },
+      { id: 'hold', ko: '정면으로 지킨다', hint: '훈련 +8 · 치안 +4 · 병력 +4%', fx: { train: 8, order: 4, troopsPct: 0.04 }, result: '성을 굳게 지키며 군사를 다잡았습니다.' },
+    ],
+  },
+  {
+    id: 'samgo',
+    title: '삼고초려',
+    era: '207년 무렵',
+    cond: { years: [207, 211], factions: ['liubei'], generalFree: 'zhuge_liang' },
+    text: '낭중의 초가집에 세 번 찾아온 사람의 말을 들어 준다는 선비가 있습니다. 제갈량 — 아직 세상에 나서지 않은 사람입니다.',
+    options: [
+      { id: 'visit', ko: '세 번 찾아간다', hint: '금 300 · 명성 +4 · 제갈량 합류', gold: 300, fx: { gold: -300, fame: 4, join: { gid: 'zhuge_liang', loyalty: 88 } }, result: '세 번째 문 앞에서 제갈량이 나와 마음을 열었습니다.' },
+      { id: 'gift', ko: '예물을 올린다', hint: '금 800 · 명성 +2 · 제갈량 합류', gold: 800, fx: { gold: -800, fame: 2, join: { gid: 'zhuge_liang', loyalty: 78 } }, result: '예물을 받은 선비가 조용히 길을 열어 주었습니다.' },
+      { id: 'wait', ko: '때를 기다린다', hint: '명성 -1', fx: { fame: -1 }, result: '초가집의 문은 닫힌 채였습니다.' },
+    ],
+  },
+  {
+    id: 'jeokbyeok',
+    title: '적벽의 화공',
+    era: '208년 무렵',
+    cond: { years: [207, 211], factions: ['liubei', 'sunquan', 'sunce'], enemyAlive: 'jojo' },
+    text: '조조의 수군이 형주 강에 닻을 내렸습니다. 동남풍이 불면 불길을 보낼 수 있고, 배를 정면으로 대면 오래 버텨야 합니다.',
+    options: [
+      { id: 'fire', ko: '동남풍을 기다려 화공', hint: '금 400 · 조조 병력 -12% · 훈련 -10 · 명성 +6', gold: 400, fx: { gold: -400, enemy: { fid: 'jojo', troopsPct: -0.12, train: -10 }, fame: 6 }, result: '동남풍이 불자 불배가 강을 건너 조조의 수군을 삼켰습니다.' },
+      { id: 'navy', ko: '수군으로 정면 대치', hint: '금 200 · 병력 +6% · 훈련 +6', gold: 200, fx: { gold: -200, troopsPct: 0.06, train: 6 }, result: '배를 묶어 진을 세우고 강을 지켰습니다.' },
+    ],
+  },
+  {
+    id: 'jangpanpa',
+    title: '장판파의 혈전',
+    era: '208년 무렵',
+    cond: { years: [208, 211], factions: ['liubei'], generalIn: 'zhao_yun' },
+    text: '조조의 기병이 장판까지 따라붙었습니다. 백성이 길에 엉켰습니다. 조운에게 가족을 맡기고 달릴지, 함께 천천히 갈지 정해야 합니다.',
+    options: [
+      { id: 'zhaoyun', ko: '조운에게 가족을 맡긴다', hint: '조운 충성 +12 · 친밀 +10 · 병력 -5% · 명성 +5', fx: { loyalty: { zhao_yun: 12 }, affinity: { zhao_yun: 10 }, troopsPct: -0.05, fame: 5 }, result: '조운이 창을 들고 되돌아가 가족을 안고 나왔습니다.' },
+      { id: 'people', ko: '백성과 함께 간다', hint: '명성 +7 · 치안 +6 · 병력 -8%', fx: { fame: 7, order: 6, troopsPct: -0.08 }, result: '느리지만 백성과 함께 길을 옮겼습니다. 그 소문이 사방에 퍼졌습니다.' },
+    ],
+  },
+  {
+    id: 'hyeongju',
+    title: '형주 쟁탈',
+    era: '210년 무렵',
+    cond: { years: [209, 215], factions: ['liubei'], enemyAlive: ['sunquan', 'sunce'] },
+    text: '강동이 빌려 준 형주를 돌려달라 청합니다. 빌린 땅이라 하고 군량을 보태면 명분이 서고, 무력으로 맞서면 이름은 얻지만 사이가 상합니다.',
+    options: [
+      { id: 'borrow', ko: '빌린 땅이라 하고 군량을 보낸다', hint: '금 300 · 식량 -1500 · 명성 +2 · 우호 +15 · 치안 +4', gold: 300, fx: { gold: -300, food: -1500, fame: 2, order: 4, relation: { fid: 'sunquan', delta: 15 } }, result: '약속을 지키자 강동의 사신이 웃으며 돌아갔습니다.' },
+      { id: 'stand', ko: '무력으로 맞선다', hint: '명성 +4 · 병력 -6% · 우호 -25', fx: { fame: 4, troopsPct: -0.06, relation: { fid: 'sunquan', delta: -25 } }, result: '성을 지켰지만 강동과의 사이가 얼어붙었습니다.' },
+    ],
+  },
+  {
+    id: 'chulsapyo',
+    title: '출사표',
+    era: '227년 무렵',
+    cond: { years: [224, 230], factions: ['liubei'], generalIn: 'zhuge_liang' },
+    text: '제갈량이 북벌을 청하는 글을 올렸습니다. 군량을 실어 길을 열지, 성을 더 닦아 후일을 기다릴지 정해야 합니다.',
+    options: [
+      { id: 'north', ko: '북벌에 나선다', hint: '식량 -1200 · 병력 +8% · 훈련 +5 · 명성 +6', fx: { food: -1200, troopsPct: 0.08, train: 5, fame: 6 }, result: '군기가 북쪽으로 향했습니다. 길 위마다 깃발이 섰습니다.' },
+      { id: 'build', ko: '한중을 더 닦는다', hint: '금 400 · 훈련 +8 · 치안 +6', gold: 400, fx: { gold: -400, train: 8, order: 6 }, result: '한중의 성벽과 곳간을 손보아 뒷일을 대비했습니다.' },
+    ],
+  },
+];
+
+export const HISTORY_BY_ID = Object.fromEntries(HISTORY_EVENTS.map((h) => [h.id, h]));

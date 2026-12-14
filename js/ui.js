@@ -4015,13 +4015,13 @@ function openInfoSheet(tab = null) {
 }
 
 function renderInfoSheet() {
-  const tabs = [['rank', '세력 순위'], ['cities', '아군 도시'], ['generals', '무장 일람'], ['treasures', '보물 도감']];
+  const tabs = [['rank', '세력 순위'], ['cities', '아군 도시'], ['generals', '무장 일람'], ['treasures', '보물 도감'], ['history', '연의 기록']];
   const adv = E.advisorOf(game);
   const head = `<div class="adv-box">
       <div class="adv-head">참모 ${adv ? `<b>${adv.ko}</b> <span>지력 ${adv.int} · 계략·등용·외교 +${Math.round(E.advisorBonus(game) * 100)}%</span>` : '<span>아직 없습니다</span>'}</div>
       <p class="adv-line">${esc(E.advisorAdvice(game))}</p>
     </div>`;
-  const tabHTML = `<div class="info-tabs">${tabs.map(([k, ko]) => `<button class="pick-chip ${infoTab === k ? 'on' : ''}" data-act="info-tab" data-tab="${k}">${ko}</button>`).join('')}</div>`;
+  const tabHTML = `<div class="info-tabs ${tabs.length > 4 ? 't5' : ''}">${tabs.map(([k, ko]) => `<button class="pick-chip ${infoTab === k ? 'on' : ''}" data-act="info-tab" data-tab="${k}">${ko}</button>`).join('')}</div>`;
   const L = E.ensureLegion(game);
   const legionBox = `<button class="lg-entry" data-act="legion">
       <b>⚔ 영웅전</b>
@@ -4082,6 +4082,24 @@ function infoTabHTML() {
       </button>`;
     }).join('');
     return `${scope}${count}${rows || '<p class="note">장수가 없습니다.</p>'}<p class="note">장수를 누르면 상세(능력치·보유 보물 전부)를 봅니다. 보물을 지닌 장수는 능력치가 보정된 값으로 보입니다. 여러 개를 지녔으면 첫 보물 이름 뒤에 +n으로 표시합니다.${all.length > 60 ? ' (상위 60명만)' : ''}</p>`;
+  }
+  if (infoTab === 'history') {
+    const rowsAll = E.historyRecords(game);
+    const done = rowsAll.filter((h) => h.fired).length;
+    const rows = rowsAll.map((h) => {
+      const when = h.fired
+        ? `${h.year}년 ${h.month}월 · ${h.choiceKo || '선택'}${h.choice ? '' : ' (지나침)'}`
+        : (h.available ? '지금 겪을 수 있습니다 — 새 달에 찾아옵니다'
+          : (h.years && game.year < h.years[0] ? '아직 오지 않은 이야기' : '이번 회차에서는 지나갔습니다'));
+      const locked = !h.fired && h.years && game.year < h.years[0];
+      return `<div class="hi-row ${h.fired ? 'done' : ''} ${locked ? 'locked' : ''}">
+        <div class="hi-head"><b>${h.title}</b><em>${h.era || ''}</em>${h.fired ? '<i class="hi-mark">겪음</i>' : ''}</div>
+        <p class="hi-text">${h.text}</p>
+        <div class="hi-when">${when}</div>
+        <div class="hi-opts">${h.optionKos.map((k) => `<span>${k}</span>`).join('')}</div>
+      </div>`;
+    }).join('');
+    return `<p class="note">큰 줄기의 역사가 연도와 세력에 맞춰 새 달에 찾아옵니다. 연의 ${done} / ${rowsAll.length}를 겪었습니다. 선택에 따라 장수가 합류하고 자원·명성·외교가 달라지며, 한 회차에 한 번뿐입니다.</p>${rows}`;
   }
   if (infoTab === 'treasures') {
     const rows = E.infoTreasures(game).map((t) => `
@@ -4513,14 +4531,17 @@ function openEventSheet() {
   const opts = (ev.options || []).map((o) => {
     const needGold = o.gold != null ? o.gold : (ev.id === 'plague' && o.id === 'treat' ? 300 : ev.id === 'drought' && o.id === 'irrigate' ? 250 : null);
     const off = needGold != null && gold < needGold;
-    const soft = o.id === 'endure' || o.id === 'refuse' || o.id === 'ignore' || o.id === 'decline' || o.id === 'pass' || o.id === 'back';
+    const soft = o.id === 'endure' || o.id === 'refuse' || o.id === 'ignore' || o.id === 'decline' || o.id === 'pass' || o.id === 'back' || o.id === 'wait';
     return `<button class="btn big ev-opt ${soft ? 'ghost' : ''}" data-act="event-go" data-id="${o.id}" ${off ? 'disabled' : ''} style="margin-bottom:8px">
       <span>${o.ko}</span>${o.hint ? `<small>${off ? `금이 부족합니다(금 ${needGold} 필요)` : o.hint}</small>` : ''}</button>`;
   }).join('');
-  openSheet(`${ev.year}년 ${ev.month}월 — 달의 소식`, `<div class="ev-box">
+  const era = ev.history ? `<div class="ev-era">역사 연의${ev.era ? ` · ${ev.era}` : ''}</div>` : '';
+  const foot = ev.history ? '<p class="note">연의는 한 회차에 한 번뿐입니다. 고른 길은 정보 → 연의 기록에 남습니다.</p>' : '';
+  openSheet(`${ev.year}년 ${ev.month}월 — 달의 소식`, `<div class="ev-box ${ev.history ? 'ev-history' : ''}">
+      ${era}
       <div class="ev-title">${ev.title}</div>
       <p class="ev-text">${ev.text}</p>
-    </div>${opts || '<button class="btn big" data-act="sheet-close">닫기</button>'}`);
+    </div>${opts || '<button class="btn big" data-act="sheet-close">닫기</button>'}${foot}`);
   sfx.select();
 }
 
@@ -4805,6 +4826,7 @@ function openMenu() {  openSheet('군의', `
     ${game && game.pendingEvent ? '<button class="btn big ghost" data-act="open-event" style="margin-bottom:8px">달의 소식</button>' : ''}
     ${game && game.pendingTournament ? '<button class="btn big ghost" data-act="open-tournament" style="margin-bottom:8px">이달의 대회</button>' : ''}
     <button class="btn big ghost" data-act="open-rank" style="margin-bottom:8px">세력 순위</button>
+    <button class="btn big ghost" data-act="history-record" style="margin-bottom:8px">연의 기록</button>
     <button class="btn big ghost" data-act="open-help" style="margin-bottom:8px">게임 방법</button>
     <div class="menu-legal">
       <button class="btn big ghost" data-act="legal-privacy" style="margin-bottom:8px">개인정보처리방침</button>
@@ -4908,7 +4930,8 @@ function openHelp() {
     <b style="color:#e6d9b3">22. 저장</b> — 매 명령마다 자동 저장되며, 슬롯 3개에 수동 저장할 수 있습니다.<br>
     <b style="color:#e6d9b3">23. 공적·품관 임명</b> — 개발·상업·징병·훈련·등용·친교·계략·전투 승리로 장수마다 공적이 쌓입니다. 장수는 9품관(장군 직위 없음)으로 시작해 인사 → 품관 임명에서 9품관→8품관 비장군→7품관 편장군→6품관 아장군→5품관 중랑장→4품관 진북장군→3품관 정북장군→2품관 거기장군→1품관 대장군으로 오릅니다. 최대 지휘 병력(7,500→25,000)과 전투 보정(0→+18%)이 오르고 충성 +5. 행동력은 들지 않습니다.<br>
     <b style="color:#e6d9b3">24. 행동 연출</b> — 징병·훈련·개발·등용 같은 주요 명령을 실행하면 장수 초상화와 2초 도트 연출이 재생되고 저절로 닫힙니다.<br>
-    <b style="color:#e6d9b3">25. 부대 편성</b> — 군사 → 부대 편성에서 성 총병력을 장수마다 나누어 맡기고(예: 하후돈 3,000 · 조인 2,000 · 나머지 예비병), 병종을 보병·기병·궁병으로 바꿉니다(금 100, 행동력 0). 병종은 서로 물고 물립니다 — <b>기병 &gt; 궁병 &gt; 보병 &gt; 기병</b>(수군은 중립). 상성에서 이기면 피해 +20%, 지면 -15%이며, 기병은 기동 +1, 궁병은 사거리 2(원거리 사격은 반격 없음), 보병은 받는 피해 -15%, 수군은 물길에서 공격·방어 +15%입니다. 균등 편성·상한 채우기·모두 해제로 한 번에 나누고, 저장한 편성 그대로 출진합니다. 성에 남긴 병력은 예비병이 되어 다음 출진·수비에 쓰입니다.
+    <b style="color:#e6d9b3">25. 부대 편성</b> — 군사 → 부대 편성에서 성 총병력을 장수마다 나누어 맡기고(예: 하후돈 3,000 · 조인 2,000 · 나머지 예비병), 병종을 보병·기병·궁병으로 바꿉니다(금 100, 행동력 0). 병종은 서로 물고 물립니다 — <b>기병 &gt; 궁병 &gt; 보병 &gt; 기병</b>(수군은 중립). 상성에서 이기면 피해 +20%, 지면 -15%이며, 기병은 기동 +1, 궁병은 사거리 2(원거리 사격은 반격 없음), 보병은 받는 피해 -15%, 수군은 물길에서 공격·방어 +15%입니다. 균등 편성·상한 채우기·모두 해제로 한 번에 나누고, 저장한 편성 그대로 출진합니다. 성에 남긴 병력은 예비병이 되어 다음 출진·수비에 쓰입니다.<br>
+    <b style="color:#e6d9b3">26. 역사 연의</b> — 삼고초려·관도 대치·적벽의 화공·연환계·장판파·천자 봉영·손책의 강동 평정·황건의 잔당·형주 쟁탈·출사표처럼 큰 줄기의 일이 연도와 세력에 맞춰 새 달에 찾아옵니다. 선택에 따라 장수가 합류하고 충성·친밀·명성·금·식량·병력·외교가 실제로 달라집니다. 연의는 한 회차에 한 번뿐이며, 겪은 이야기는 정보 → 연의 기록에 남습니다.
     </p>`);
 }
 
@@ -5219,6 +5242,7 @@ function onClick(e) {
     case 'menu': openMenu(); break;
     case 'open-load': openLoad(); break;
     case 'open-rank': openRank(); break;
+    case 'history-record': openInfoSheet('history'); break;
     case 'open-help': openHelp(); break;
     case 'legal-privacy': openLegal('privacy'); break;
     case 'legal-terms': openLegal('terms'); break;

@@ -1,8 +1,9 @@
 /* 삼국 한 턴 — 게임 엔진 (DOM 비의존, node 테스트 가능) */
-import { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, SPECIALTIES, specialtiesOf, specialtyKo, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_OWNERS, TREASURE_STAT_KO, CITY_SIZES, CITY_SIZE_MAX, CITY_SIZE_SEED, citySize, citySizeKo, sizeCap, statCap, ORDER_CAP, sizeDraftMul, sizeIncomeMul, sizeTroopCap, sizePopCap, popTroopCap, cityTroopCapOf, cityPopCeilOf, seedCityPop, TROOP_POP_RATIO } from './data.js';
+import { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, SPECIALTIES, specialtiesOf, specialtyKo, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_OWNERS, TREASURE_STAT_KO, CITY_SIZES, CITY_SIZE_MAX, CITY_SIZE_SEED, citySize, citySizeKo, sizeCap, statCap, ORDER_CAP, sizeDraftMul, sizeIncomeMul, sizeTroopCap, sizePopCap, popTroopCap, cityTroopCapOf, cityPopCeilOf, seedCityPop, TROOP_POP_RATIO, HISTORY_EVENTS, HISTORY_BY_ID } from './data.js';
 import { pickTalkLine, talkStyleOf } from './talk.js';
 
 export const SAVE_VERSION = 14;
+export { HISTORY_EVENTS, HISTORY_BY_ID };
 export const MAX_ARMY = 5;
 export const MAX_OFFICERS_PER_CITY = 12;
 
@@ -112,6 +113,8 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
     affinity: {},
     offices: {},
     scouted: {},
+    // 역사 연의 — 한 회차에 한 번씩 겪는다(다시 찾아오지 않게 기록한다)
+    firedHistoryEvents: [],
     // 진형 전수 — 스승 장수에게 배운 진형과 숙련도(0~100)
     learnedFormations: {},
     formationMastery: {},
@@ -2883,7 +2886,8 @@ export function rollMonthlyEvent(state, rng = Math.random) {
     // 지난 달에 ✕로 닫아 둔 소식은 그 달의 일로 마무리한다 — 새 소식을 영영 막지 않게
     if (state.pendingEvent.turn !== state.turn) {
       const opts = state.pendingEvent.options || [];
-      resolveEvent(state, opts.length ? opts[opts.length - 1].id : null);
+      // 연의는 마지막 선택지를 임의로 적용하지 않는다(금·병력이 뜻밖에 나가지 않게)
+      resolveEvent(state, state.pendingEvent.history ? null : (opts.length ? opts[opts.length - 1].id : null));
     } else {
       return state.pendingEvent;
     }
@@ -2915,6 +2919,8 @@ export function clampCityStores(state) {
 export function resolveEvent(state, choiceId = null) {
   const ev = state.pendingEvent;
   if (!ev) return { ok: false, msg: '진행 중인 이벤트가 없습니다.' };
+  // 역사 연의는 별도 규칙으로 처리한다 — 고르지 않은 채 달이 지나면 효과 없이 물러난다
+  if (ev.history) return choiceId == null ? deferHistoryEvent(state) : resolveHistoryEvent(state, choiceId);
   const opts = ev.options || [];
   const opt = opts.find((o) => o.id === choiceId) || opts[0];
   const fid = state.playerId;
@@ -3057,6 +3063,309 @@ export function resolveEvent(state, choiceId = null) {
 }
 
 const fmtOr = (n) => Math.round(n).toLocaleString('ko-KR');
+
+/* ---------- 역사 연의 이벤트 ----------
+   시나리오·연도·세력·장수 조건을 채우면 새 달에 한 번 찾아온다.
+   겪은 연의는 firedHistoryEvents 에 남겨 같은 회차에서 다시 찾아오지 않는다. */
+export const HISTORY_CHANCE = 0.8;
+
+/* 옛 저장에는 이 칸이 없다 — 빈 배열로 채우고, 문자열로 남은 옛 기록도 받아 준다 */
+export function ensureHistory(state) {
+  if (!state) return [];
+  const list = Array.isArray(state.firedHistoryEvents) ? state.firedHistoryEvents : [];
+  state.firedHistoryEvents = list
+    .map((e) => (typeof e === 'string' ? { id: e } : e))
+    .filter((e) => e && e.id && HISTORY_BY_ID[e.id])
+    .map((e) => ({
+      id: e.id,
+      choice: e.choice || null,
+      year: Number.isFinite(Number(e.year)) ? Number(e.year) : null,
+      month: Number.isFinite(Number(e.month)) ? Number(e.month) : null,
+      turn: Number.isFinite(Number(e.turn)) ? Number(e.turn) : null,
+    }));
+  return state.firedHistoryEvents;
+}
+
+export function historyFired(state, id) {
+  return ensureHistory(state).some((e) => e.id === id);
+}
+
+export function historyRecordOf(state, id) {
+  return ensureHistory(state).find((e) => e.id === id) || null;
+}
+
+function factionHasGeneral(state, fid, gid) {
+  const g = state.generals[gid];
+  return !!g && !g.dead && !g.captive && g.faction === fid;
+}
+
+/* 이 연의가 지금 조건에 맞는가 — 연도 · 세력 · 아군 장수 · 미등용 장수 · 살아 있는 적 세력 */
+export function historyCondOk(state, def) {
+  const c = (def && def.cond) || {};
+  const fid = state.playerId;
+  const y = state.year;
+  if (c.years && (y < c.years[0] || y > c.years[1])) return false;
+  if (c.factions && !c.factions.includes(fid)) return false;
+  if (c.generalIn && !factionHasGeneral(state, fid, c.generalIn)) return false;
+  if (c.generalFree) {
+    const g = state.generals[c.generalFree];
+    if (!g || g.faction || g.dead || g.captive) return false;
+    if (!hasAppeared(state, c.generalFree)) return false;
+  }
+  if (c.enemyAlive) {
+    const list = Array.isArray(c.enemyAlive) ? c.enemyAlive : [c.enemyAlive];
+    const any = list.some((efid) => {
+      const f = state.factions[efid];
+      return !!f && f.alive !== false && factionCities(state, efid).length > 0;
+    });
+    if (!any) return false;
+  }
+  return true;
+}
+
+/* 지금 겪을 수 있는 연의 — 조건은 맞고 아직 겪지 않은 것, 이른 연도부터 */
+export function historyCandidates(state) {
+  if (!state || state.gameOver) return [];
+  const fired = new Set(ensureHistory(state).map((e) => e.id));
+  return HISTORY_EVENTS
+    .filter((def) => !fired.has(def.id) && historyCondOk(state, def))
+    .sort((a, b) => ((a.cond && a.cond.years ? a.cond.years[0] : 0) - (b.cond && b.cond.years ? b.cond.years[0] : 0)));
+}
+
+/* 달의 소식 창에 그대로 올릴 연의 — 선택지 결과(fx)는 data 에 두고 화면에는 안내만 보낸다 */
+export function buildHistoryEvent(state, id) {
+  const def = HISTORY_BY_ID[id];
+  if (!def || !historyCondOk(state, def)) return null;
+  return {
+    id: def.id,
+    history: true,
+    era: def.era || '',
+    title: def.title,
+    text: def.text,
+    options: (def.options || []).map((o) => ({ id: o.id, ko: o.ko, hint: o.hint || '', gold: o.gold != null ? o.gold : null })),
+    turn: state.turn,
+    year: state.year,
+    month: state.month,
+    shown: false,
+  };
+}
+
+/* 달이 바뀔 때 — 조건을 채운 연의 하나를 띄운다. 그 달 소식이 이미 있으면 미룬다 */
+export function rollHistoryEvent(state, rng = Math.random) {
+  if (!state || state.gameOver) return null;
+  if (state.pendingEvent) return null;
+  const cands = historyCandidates(state);
+  if (!cands.length) return null;
+  if (rng() >= HISTORY_CHANCE) return null;
+  const ev = buildHistoryEvent(state, cands[0].id);
+  if (!ev) return null;
+  state.pendingEvent = ev;
+  log(state, `연의 — ${ev.title}: ${ev.text}`);
+  return ev;
+}
+
+/* 창을 닫아 둔 채 달이 지나면 — 효과 없이 물러나고, 조건이 남아 있으면 다시 찾아온다 */
+function deferHistoryEvent(state) {
+  const ev = state.pendingEvent;
+  if (!ev || !ev.history) return { ok: false, msg: '연의 소식이 없습니다.' };
+  state.pendingEvent = null;
+  const msg = `연의 — ${ev.title}의 소식을 미뤄 두었습니다.`;
+  log(state, msg);
+  bumpRng(state, 3);
+  return { ok: true, deferred: true, msg, event: ev };
+}
+
+/* 연의 선택지의 효과 — 장수·자원·명성·외교를 실제로 바꾸고 바뀐 것만 글로 돌려준다 */
+export function applyHistoryFx(state, fx = {}, def = null) {
+  const fid = state.playerId;
+  const cs = factionCities(state, fid);
+  const parts = [];
+  const out = { parts, join: null, treasure: null };
+  if (!fx || typeof fx !== 'object') return out;
+  const fmtS = (n) => (n >= 0 ? '+' : '-') + fmtOr(Math.abs(n));
+  const koOf = (gid) => (generalOf(state, gid) || {}).ko || gid;
+
+  // 금·식량 — 모자라면 있는 만큼만 낸다(성 곳간 합계가 세력 살림)
+  if (fx.gold) {
+    if (fx.gold > 0) {
+      const c = cs.slice().sort((a, b) => b.gold - a.gold)[0];
+      if (c) c.gold += fx.gold;
+    } else {
+      spendFactionGold(state, fid, -fx.gold);
+    }
+  }
+  if (fx.food) {
+    if (fx.food > 0) {
+      const c = cs.slice().sort((a, b) => b.comm - a.comm)[0];
+      if (c) c.food += fx.food;
+    } else {
+      spendFactionFood(state, fid, -fx.food);
+    }
+  }
+
+  if (fx.fame) bumpFame(state, fid, fx.fame);
+  if (fx.troopsPct && cs.length) {
+    let delta = 0;
+    for (const c of cs) {
+      const before = c.troops;
+      c.troops = Math.max(300, Math.round(c.troops * (1 + fx.troopsPct)));
+      clampCityTroops(c);
+      delta += c.troops - before;
+    }
+    if (delta) parts.push(`병력 ${fmtS(delta)}`);
+  }
+  if (fx.order && cs.length) {
+    for (const c of cs) c.order = clamp(c.order + fx.order, 0, ORDER_CAP);
+    parts.push(`치안 ${fmtS(fx.order)}`);
+  }
+  if (fx.train && cs.length) {
+    for (const c of cs) c.train = clamp(c.train + fx.train, 10, 100);
+    parts.push(`훈련 ${fmtS(fx.train)}`);
+  }
+  if (fx.loyalty) {
+    for (const [gid, n] of Object.entries(fx.loyalty)) {
+      const g = state.generals[gid];
+      const f = state.factions[fid];
+      if (!g || g.dead || g.faction !== fid) continue;
+      if (f && f.lord === gid) continue;   // 군주의 충성은 100으로 둔다
+      const before = g.loyalty || 0;
+      g.loyalty = clamp(before + n, 0, 100);
+      const d = g.loyalty - before;
+      if (d) parts.push(`${koOf(gid)} 충성 ${fmtS(d)}`);
+    }
+  }
+  if (fx.affinity) {
+    for (const [gid, n] of Object.entries(fx.affinity)) {
+      const g = state.generals[gid];
+      if (!g || g.dead) continue;
+      bumpAffinity(state, gid, n);
+      parts.push(`${koOf(gid)} 친밀 ${fmtS(n)}`);
+    }
+  }
+  if (fx.join && fx.join.gid) {
+    const gid = fx.join.gid;
+    const g = state.generals[gid];
+    const name = koOf(gid);
+    const lord = state.factions[fid] ? state.generals[state.factions[fid].lord] : null;
+    const lordCity = lord && lord.city && cs.some((c) => c.id === lord.city) ? lord.city : (cs[0] ? cs[0].id : null);
+    if (g && !g.dead && g.faction === fid) {
+      parts.push(`${name}은 이미 우리 사람입니다`);
+    } else if (g && !g.dead && !g.captive && !g.faction && lordCity && hasAppeared(state, gid)) {
+      placeGeneral(state, gid, fid, lordCity);
+      g.loyalty = clamp(fx.join.loyalty != null ? fx.join.loyalty : 70, 0, 100);
+      g.acted = true;
+      bumpAffinity(state, gid, 12);
+      state.stats.recruited = (state.stats.recruited || 0) + 1;
+      parts.push(`${name} 합류 (충성 ${g.loyalty})`);
+      out.join = { gid, ko: name };
+    } else {
+      parts.push(`${name}은 응하지 않았습니다`);
+    }
+  }
+  if (fx.treasure && TREASURE_BY_ID[fx.treasure]) {
+    const tr = TREASURE_BY_ID[fx.treasure];
+    const got = gainTreasure(state, tr.id, { holder: null });
+    if (got.ok) {
+      parts.push(`${tr.ko} 획득`);
+      out.treasure = { id: tr.id, ko: tr.ko };
+    }
+  }
+  if (fx.enemy && fx.enemy.fid) {
+    const efid = fx.enemy.fid;
+    const ef = state.factions[efid];
+    const ecs = factionCities(state, efid);
+    if (ef && ef.alive !== false && ecs.length) {
+      const bits = [];
+      if (fx.enemy.troopsPct) {
+        for (const c of ecs) {
+          c.troops = Math.max(300, Math.round(c.troops * (1 + fx.enemy.troopsPct)));
+          clampCityTroops(c);
+        }
+        bits.push(`병력 ${Math.round(fx.enemy.troopsPct * 100)}%`);
+      }
+      if (fx.enemy.train) {
+        for (const c of ecs) c.train = clamp(c.train + fx.enemy.train, 10, 100);
+        bits.push(`훈련 ${fmtS(fx.enemy.train)}`);
+      }
+      if (fx.enemy.order) {
+        for (const c of ecs) c.order = clamp(c.order + fx.enemy.order, 0, ORDER_CAP);
+        bits.push(`치안 ${fmtS(fx.enemy.order)}`);
+      }
+      if (bits.length) parts.push(`${ef.name} ${bits.join(' · ')}`);
+    }
+  }
+  if (fx.relation && fx.relation.fid) {
+    const tfid = fx.relation.fid;
+    const tf = state.factions[tfid];
+    if (tf && tf.alive !== false) {
+      const d = ensureDiplomacy(state);
+      const k = pairKey(fid, tfid);
+      d.rel[k] = clamp((typeof d.rel[k] === 'number' ? d.rel[k] : 40) + fx.relation.delta, 0, 100);
+      parts.push(`${tf.name} 우호 ${fmtS(fx.relation.delta)}`);
+    }
+  }
+  return out;
+}
+
+/* 연의 선택 — 실제 효과를 적용하고, 겪은 기록을 남기고, 바뀐 것만 한 줄로 알린다 */
+export function resolveHistoryEvent(state, choiceId = null) {
+  const ev = state.pendingEvent;
+  if (!ev || !ev.history) return { ok: false, msg: '연의 소식이 없습니다.' };
+  const def = HISTORY_BY_ID[ev.id];
+  if (!def) { state.pendingEvent = null; return { ok: false, msg: '알 수 없는 연의입니다.' }; }
+  const opts = def.options || [];
+  const opt = opts.find((o) => o.id === choiceId) || opts[0];
+  if (!opt) { state.pendingEvent = null; return { ok: false, msg: '고를 선택지가 없습니다.' }; }
+  const fid = state.playerId;
+  const gold0 = factionGold(state, fid);
+  const food0 = factionFood(state, fid);
+  const fame0 = state.factions[fid] ? state.factions[fid].fame : 0;
+  const res = applyHistoryFx(state, opt.fx || {}, def);
+  if (opt.fx && opt.fx.gold) {
+    const d = factionGold(state, fid) - gold0;
+    if (d) res.parts.unshift(`금 ${d >= 0 ? '+' : '-'}${fmtOr(Math.abs(d))}`);
+    else if (opt.fx.gold < 0) res.parts.unshift('금이 모자라 쓰지 못했습니다');
+  }
+  if (opt.fx && opt.fx.food) {
+    const d = factionFood(state, fid) - food0;
+    if (d) res.parts.unshift(`식량 ${d >= 0 ? '+' : '-'}${fmtOr(Math.abs(d))}`);
+    else if (opt.fx.food < 0) res.parts.unshift('식량이 모자라 쓰지 못했습니다');
+  }
+  if (opt.fx && opt.fx.fame) {
+    const d = (state.factions[fid] ? state.factions[fid].fame : 0) - fame0;
+    if (d) res.parts.unshift(`명성 ${d >= 0 ? '+' : '-'}${Math.abs(d)}`);
+  }
+  ensureHistory(state).push({ id: def.id, choice: opt.id, year: ev.year, month: ev.month, turn: ev.turn });
+  state.pendingEvent = null;
+  clampCityStores(state);
+  syncOffices(state);
+  bumpRng(state, 6);
+  const msg = `${opt.result ? opt.result + ' ' : ''}${res.parts.length ? '(' + res.parts.join(' · ') + ')' : ''}`.trim();
+  log(state, `연의 — ${def.title}: ${msg}`);
+  return { ok: true, msg, event: ev, choice: opt.id, history: true, deltas: res.parts.slice() };
+}
+
+/* 연의 기록 화면 — 겪은 것과 아직인 것을 한 줄씩 */
+export function historyRecords(state) {
+  return HISTORY_EVENTS.map((def) => {
+    const rec = historyRecordOf(state, def.id);
+    const opt = rec && rec.choice ? (def.options || []).find((o) => o.id === rec.choice) : null;
+    return {
+      id: def.id,
+      title: def.title,
+      era: def.era || '',
+      years: (def.cond && def.cond.years) || null,
+      text: def.text,
+      fired: !!rec,
+      year: rec ? rec.year : null,
+      month: rec ? rec.month : null,
+      choice: rec ? rec.choice : null,
+      choiceKo: opt ? opt.ko : (rec && rec.choice === 'defer' ? '지나침' : null),
+      available: historyCondOk(state, def),
+      optionKos: (def.options || []).map((o) => o.ko),
+    };
+  });
+}
 
 /* ---------- 전투 원군 ---------- */
 export const REINFORCE_MAX = 2;
@@ -4730,6 +5039,7 @@ export function endTurnPhase2(state) {
 
   checkVictory(state);
   if (!state.gameOver) maybeOpenTournament(state, rngOf(state));
+  if (!state.gameOver) rollHistoryEvent(state, rngOf(state));
   if (!state.gameOver) rollMonthlyEvent(state, rngOf(state));
   // 달이 바뀌며 병력이 줄었으면(식량 부족·재해) 편성을 성 총병력에 맞춘다
   reconcileAllAssignments(state);
@@ -5118,6 +5428,7 @@ export function deserialize(json) {
   ensureTreasures(s);
   ensureDelegation(s);
   ensureFormationLearning(s);
+  ensureHistory(s);
   ensureCitySize(s);
   ensureArmies(s);
   ensureLegion(s);
