@@ -98,18 +98,18 @@ export const BH = 8;
 export const TERRAIN = {
   plain: { ko: '평지', cost: 1, def: 1.0, color: '#3a4a33', icon: '', brief: '유불리 없음' },
   road: { ko: '도로', cost: 1, def: 0.95, color: '#5a4a33', icon: '', brief: '방어 -5%' },
-  forest: { ko: '숲', cost: 2, def: 1.15, color: '#25401f', icon: '🌲', brief: '엄폐 — 받는 피해 -8% · 기병 돌격 -10% · 궁병 사격 -8% · 매복 유리' },
-  hill: { ko: '산', cost: 3, def: 1.3, color: '#4a4030', icon: '⛰️', brief: '고지 — 받는 피해 -6% · 기병 공격 -12% · 기병 이동 둔화' },
+  forest: { ko: '숲', cost: 2, def: 1.15, color: '#25401f', icon: '🌲', brief: '엄폐 — 받는 피해 -12% · 기병 돌격 -10% · 궁병 사격 -8% · 매복 유리' },
+  hill: { ko: '산', cost: 3, def: 1.3, color: '#4a4030', icon: '⛰️', brief: '고지 — 받는 피해 -10% · 기병 공격 -12%' },
   water: { ko: '강', cost: 99, def: 1.0, color: '#1d3550', icon: '🌊', brief: '수군만 이동 · 수전 특기 없으면 받는 피해 +10% · 공격 -10%' },
-  castle: { ko: '성벽', cost: 1, def: 1.5, color: '#5c5340', icon: '🏰', brief: '수비측 엄폐 — 받는 피해 -8% · 철벽 특기와 겹친다' },
+  castle: { ko: '성벽', cost: 1, def: 1.5, color: '#5c5340', icon: '🏰', brief: '수비측 엄폐 — 받는 피해 -12% · 철벽 특기와 겹친다' },
 };
 
 /* 지형이 병종에 걸리는 배율 — 칸의 기본 방어(TERRAIN.def) 위에 더해진다 */
 export const TERRAIN_FX = {
-  forest: { cavAtk: 0.9, bowAtk: 0.92, infGuard: 0.92 },
-  hill: { cavAtk: 0.88, defGuard: 0.94 },
+  forest: { cavAtk: 0.9, bowAtk: 0.92, infGuard: 0.88 },
+  hill: { cavAtk: 0.88, defGuard: 0.9 },
   water: { offArmAtk: 0.9, offSkillGuard: 1.1 },
-  castle: { defGuard: 0.92 },
+  castle: { defGuard: 0.88 },
 };
 
 /* 지형 유불리를 한 줄로 — 칸 안내·부대 정보에 쓴다 */
@@ -182,9 +182,9 @@ export function weatherCombat(b, u, t) {
  * 날씨는 계략·사격·기습의 값을 바꾼다 — 1번에서 만든 특기(화공·매복·수전·신산)와 맞물린다. */
 export const WEATHERS = {
   clear: { id: 'clear', ko: '맑음', icon: '☀️', short: '화계·사격 평소', desc: '바람도 비도 없다. 화계와 사격, 기습이 모두 제 힘을 낸다.' },
-  fog: { id: 'fog', ko: '안개', icon: '🌫️', short: '궁병 사격 -25% · 안개 기습 +15%', desc: '짙은 안개가 시야를 가린다. 궁병 사격이 약해지고, 안개 속에서 옆·뒤를 치는 매복과 기습이 살아난다.' },
-  rain: { id: 'rain', ko: '비', icon: '🌧️', short: '화계 절반 · 궁병 -10% · 수전 +8%', desc: '젖은 땅에 불이 붙지 않는다. 화계 성공률과 피해가 크게 줄고 궁병 사격도 조금 약해진다. 물을 다루는 수전 특기는 힘을 얻는다.' },
-  wind: { id: 'wind', ko: '강풍', icon: '💨', short: '화계 +35% · 불길 번짐 · 궁병 -5%', desc: '바람이 불길을 몰아붙인다. 화계 피해가 커지고 옆 부대까지 번진다. 궁병 사격은 바람에 흔들려 조금 약해진다.' },
+  fog: { id: 'fog', ko: '안개', icon: '🌫️', short: '궁병 사격 -15% · 안개 기습 +15%', desc: '짙은 안개가 시야를 가린다. 궁병 사격이 약해지고, 안개 속에서 옆·뒤를 치는 매복과 기습이 살아난다.' },
+  rain: { id: 'rain', ko: '비', icon: '🌧️', short: '화계 절반 · 궁병 -5% · 수전 +8%', desc: '젖은 땅에 불이 붙지 않는다. 화계 성공률과 피해가 크게 줄고 궁병 사격도 조금 약해진다. 물을 다루는 수전 특기는 힘을 얻는다.' },
+  wind: { id: 'wind', ko: '강풍', icon: '💨', short: '화계 +20% · 불길 번짐 · 궁병 -3%', desc: '바람이 불길을 몰아붙인다. 화계 피해가 커지고 옆 부대까지 번진다. 궁병 사격은 바람에 흔들려 조금 약해진다.' },
 };
 export const WEATHER_IDS = ['clear', 'fog', 'rain', 'wind'];
 /* 계절별 날씨 확률 — 합이 1 */
@@ -201,9 +201,9 @@ export const WEATHER_CHANGE_CHANCE = 0.5;
 /* 날씨별 배율 — 화계 성공률·피해, 궁병 사격, 안개 기습, 물(수전) */
 export const WEATHER_FX = {
   clear: { fireRate: 1, fireDmg: 1, fireSpread: 0, ranged: 1, ambush: 1, water: 1 },
-  fog: { fireRate: 0.9, fireDmg: 0.9, fireSpread: 0, ranged: 0.75, ambush: 1.15, water: 1 },
-  rain: { fireRate: 0.5, fireDmg: 0.45, fireSpread: 0, ranged: 0.9, ambush: 0.95, water: 1.08 },
-  wind: { fireRate: 1.05, fireDmg: 1.35, fireSpread: 0.35, ranged: 0.95, ambush: 1, water: 1 },
+  fog: { fireRate: 0.9, fireDmg: 0.95, fireSpread: 0, ranged: 0.85, ambush: 1.15, water: 1 },
+  rain: { fireRate: 0.5, fireDmg: 0.55, fireSpread: 0, ranged: 0.95, ambush: 0.97, water: 1.08 },
+  wind: { fireRate: 1.05, fireDmg: 1.2, fireSpread: 0.25, ranged: 0.97, ambush: 1, water: 1 },
 };
 
 export function seasonOfMonth(month) {
@@ -599,7 +599,6 @@ export function reachable(b, u) {
       if (!t) continue;
       const ter = TERRAIN[t.t];
       let cost = ter.cost;
-      if (t.t === 'hill' && armOf(u) === '기병' && !b.sim) cost += 1;   // 기병은 고지에서 발이 느리다
       if (t.t === 'water') {
         if (!waterOk) continue;
         cost = 2;
@@ -786,6 +785,7 @@ export function counterFactors(b, u, t) {
   def *= wallGuard(b, u);            // 성 방어 수치 — 반격을 받는 수비측에도 걸린다
   let guard = arm.guard;
   if (su.includes('sp_cheolbyeok')) guard *= 0.94;
+  guard *= terr.guard * wx.guard;   // 지형 엄폐·날씨 — 반격을 받는 쪽에도 같은 식으로 건다(공수 균형)
   return { atk, def, edge, arm, guard, wall: wallGuard(b, u), terrain: terr, weather: wx };
 }
 
