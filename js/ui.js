@@ -2938,7 +2938,10 @@ function unitInfoHTML(u) {
   const arm = B.armOf(u);
   const rk = u.gid && game && game.generals && game.generals[u.gid] ? E.rankInfoOf(game, u.gid) : null;
   const ti = B.terrainInfo(u.x, u.y, battle);
+  const faced = u.gid ? gd(u.gid) : null;
+  const faceCol = u.side === battle.playerSide ? colorOf(game.playerId) : '#8c2f24';
   return `<div class="bt-unitinfo">
+    ${faced ? `<img class="bu-face" src="${portraitURL(u.gid, faced, 56, faceCol)}" alt="${faced.ko}" />` : ''}
     ${formationSVG(u.formation, u.dir || 'E', 34)}
     <div class="bu-main">
       <div class="bu-name"><b>${u.name}</b> <span>${fmt(u.troops)} · 사기 ${Math.round(u.morale)}</span>${u.acted ? ' <i class="bu-done">행동 완료</i>' : ''}${u.confused > 0 ? ' <i class="bu-chaos">혼란</i>' : ''}</div>

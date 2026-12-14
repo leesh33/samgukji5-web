@@ -242,26 +242,41 @@ with sync_playwright() as p:
         o = overflow(page)
         step("전장 가로 넘침 없음", len(o["bad"]) == 0, o["bad"])
         shot(page, "10-battle")
-        # 일기토 컷신 — 두 장수의 초상화가 마주 본다
-        duel_btn = page.locator('[data-act="bt-duel"]')
-        if duel_btn.count() and duel_btn.first.is_visible() and not duel_btn.first.is_disabled():
-            duel_btn.first.click()
-            page.wait_for_timeout(600)
-            duel = portraits(page, "#duel img")
-            step("일기토 컷신 초상화 두 장", duel["count"] == 2 and duel["loaded"] == 2,
-                 f"{duel['loaded']}/{duel['count']}")
-            shot(page, "10b-duel")
-            back = page.locator('[data-act="duel-close"]').first
-            if back.count() and back.is_visible():
-                back.click()
-                page.wait_for_timeout(400)
-            else:
-                act = page.locator('[data-act="duel-act"]').first
-                if act.count():
-                    act.click()
-                    page.wait_for_timeout(900)
-        else:
+        # 고른 부대의 장수 얼굴이 전장 정보에 뜬다
+        page.locator('[data-act="bt-select"]').first.click()
+        page.wait_for_timeout(320)
+        face = portraits(page, "#bt-info .bu-face")
+        step("전장 부대 정보 초상화", face["count"] == 1 and face["loaded"] == 1, f"{face['loaded']}/{face['count']}")
+        o = overflow(page)
+        step("전장 부대 정보 가로 넘침 없음", len(o["bad"]) == 0, o["bad"])
+        shot(page, "10a-battle-unit-info")
+
+        # 일기토 컷신 — 두 장수의 초상화가 마주 본다 (인접한 적이 있어야 열린다)
+        duel_done = False
+        cards = page.locator('[data-act="bt-select"]')
+        for i in range(cards.count()):
+            btn = page.locator('[data-act="bt-duel"]').first
+            if btn.count() and btn.is_visible() and not btn.is_disabled():
+                btn.click()
+                page.wait_for_timeout(650)
+                duel = portraits(page, "#duel img")
+                step("일기토 컷신 초상화 두 장", duel["count"] == 2 and duel["loaded"] == 2,
+                     f"{duel['loaded']}/{duel['count']}")
+                shot(page, "10b-duel")
+                back = page.locator('[data-act="duel-close"]').first
+                if back.count() and back.is_visible():
+                    back.click()
+                    page.wait_for_timeout(350)
+                duel_done = True
+                break
+            try:
+                cards.nth(i).click()
+                page.wait_for_timeout(260)
+            except Exception:
+                pass
+        if not duel_done:
             step("일기토 컷신 초상화 두 장", True, "이번 전투엔 일기토 상대 없음 — 컷신 생략")
+
         # 승리 팡파르: 자동 결판으로 끝까지 (전장의 변수 시트는 닫고 진행)
         for name in ("bt-all", "bt-next"):
             for _ in range(26):

@@ -1813,3 +1813,11 @@ body.sheet-open .toast {
 .snd-themes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
 .snd-label { font-size: 11.5px; color: #a2917a; letter-spacing: 0.4px; margin-right: 2px; }
 .btn.big.on { border-color: var(--gold); color: #ffe9c6; background: linear-gradient(180deg, #4a3720, #2a1e12); box-shadow: 0 0 14px rgba(232, 148, 60, 0.25), var(--bevel-sm); }
+
+/* 전투 — 고른 부대의 장수 얼굴 */
+.bt-unitinfo .bu-face {
+  width: 52px; height: 52px; flex: 0 0 auto; border-radius: 3px; display: block;
+  border: 1px solid #6b4b28; background: #120c07;
+  box-shadow: 0 0 10px rgba(255, 170, 80, 0.18), var(--bevel-sm);
+  image-rendering: pixelated;
+}

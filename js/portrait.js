@@ -505,9 +505,14 @@ function build(gid, general, fac, style) {
 
   /* --- 코 --- */
   for (let y = eyeY + 2; y <= noseY - 2; y++) {
-    set(cx - 1, y, light(skin.hi, 0.08));
-    set(cx + 1, y, light(skin.sh, -0.06));
+    set(cx - 1, y, light(skin.hi, 0.1));
+    set(cx - 2, y, light(skin.lt, 0.02));
+    set(cx + 1, y, light(skin.sh, -0.08));
+    set(cx + 2, y, mix(skin.bs, skin.sh, 0.35));
   }
+  // 광대 하이라이트 — 빛을 받는 쪽 볼
+  for (let x = cx - 8; x <= cx - 5; x++) set(x, eyeY + 3, light(skin.md, 0.14));
+  for (let x = cx - 9; x <= cx - 6; x++) set(x, eyeY + 4, light(skin.md, 0.08));
   set(cx, noseY, light(skin.lt, 0.2));
   set(cx - 1, noseY, light(skin.lt, 0.12));
   set(cx - 2, noseY, light(skin.sh, 0.0));
@@ -522,6 +527,9 @@ function build(gid, general, fac, style) {
   /* --- 입 --- */
   const lipC = mix('#a95c44', skin.bs, 0.34);
   hline(cx - 3, cx + 3, mouthY, lipC);
+  set(cx - 1, mouthY - 1, light(skin.lt, 0.04));
+  set(cx, mouthY - 1, light(skin.lt, 0.08));
+  set(cx + 1, mouthY - 1, light(skin.md, 0.02));
   set(cx - 3, mouthY, light(lipC, -0.18));
   set(cx + 3, mouthY, light(lipC, -0.22));
   set(cx - 4, mouthY - 1, light(skin.sh, -0.02));
