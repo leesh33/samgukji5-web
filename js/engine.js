@@ -130,6 +130,8 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
     pendingWander: null,
     capitalLog: [],
     revivals: [],
+    // 엔딩 연표 — 거병·성 함락·천도·연의·대첩·세력 멸망을 append-only 로 남긴다(10번)
+    chronicle: [],
     // 9: 보물 · 참모 · 도시 위임 · 쌀 시세
     treasures: { where: {}, owned: [] },
     // 얻은 보물의 발자취 — 열전 도감이 '어떻게 손에 넣었는지'를 읽는다(지워지지 않는 append-only)
@@ -262,6 +264,7 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
   state.actionPoints = state.maxActionPoints;
   const playerFac = state.factions[factionId];
   log(state, `${sc.year}년 ${sc.name} — ${playerFac.name} 세력으로 천하에 나서다.`);
+  noteChronicle(state, { k: 'start', turn: 1, year: sc.year, month: 1, ko: playerFac.name, fid: factionId });
   return state;
 }
 
@@ -555,6 +558,7 @@ export function ensureCapital(state, fid, opts = {}) {
   f.capital = next;
   if (prev && opts.log !== false && fid === state.playerId) {
     log(state, `수도 ${withJosa(cityName(prev), '을')} 잃어 ${withJosa(cityName(next), '로')} 옮겼습니다.`);
+    noteChronicle(state, { k: 'capital', fromKo: cityName(prev), ko: cityName(next) });
   }
   return next;
 }
@@ -615,6 +619,7 @@ export function moveCapital(state, cityId) {
     gold: cost.gold, food: cost.food,
   });
   if (state.capitalLog.length > 20) state.capitalLog.splice(0, state.capitalLog.length - 20);
+  noteChronicle(state, { k: 'capital', fromKo: chk.from ? cityName(chk.from) : '', ko: cityName(cityId) });
   const msg = chk.from
     ? `수도를 ${cityName(chk.from)}에서 ${withJosa(cityName(cityId), '로')} 옮겼습니다. (금 ${fmtOr(cost.gold)} · 식량 ${fmtOr(cost.food)} · 행동력 ${cost.ap} · 새 수도 치안 +${cost.newOrder} · 훈련 +${cost.newTrain})`
     : `수도를 ${withJosa(cityName(cityId), '로')} 정했습니다.`;
@@ -2412,6 +2417,7 @@ export function syncOffices(state) {
       state.lastPromotions.push(rec);
       if (fid === state.playerId) {
         log(state, `관직이 ${OFFICES[prev].ko}에서 ${withJosa(OFFICES[lv].ko, '로')} 올랐습니다. 행동력 +${OFFICES[lv].ap} · 세금 +${Math.round(OFFICES[lv].tax * 100)}%`);
+        noteChronicle(state, { k: 'office', ko: OFFICES[lv].ko });
       }
     }
   }
@@ -5695,6 +5701,7 @@ export function checkFactionDeath(state, fid, victorFid = null) {
   }
   f.alive = false;
   log(state, `${f.name} 세력이 멸망했습니다.`);
+  noteChronicle(state, { k: 'faction', ko: f.name, fid });
   // 마지막 성을 빼앗은 이가 플레이어면, 그 세력 장수들이 지닌 보물을 거둔다
   if (victorFid && victorFid === state.playerId) {
     const took = [];
@@ -5880,6 +5887,8 @@ export function applyBattleResult(state, result, rng = null) {
   const defFoodBefore = Math.round(to.food);
   const playerCitiesBefore = factionCities(state, state.playerId).length;
   const playerSide = result.playerSide || null;
+  // 나선 병력 — 아래에서 from.troops 를 깎기 전에 적어 둔다(엔딩 연표의 대첩 판정에 쓴다)
+  const atkTroopsBefore = Math.round(marchTroopsOf(result, from));
   const playerWon = !!playerSide && (
     (result.winner === 'attacker' && playerSide === 'atk') ||
     (result.winner === 'defender' && playerSide === 'def')
@@ -5920,6 +5929,12 @@ export function applyBattleResult(state, result, rng = null) {
     }
     log(state, `${state.factions[atkFid].name}군이 ${withJosa(cityName(to.id), '을')} 함락시켰습니다!`);
     out.cityCaptured = true;
+    // 엔딩 연표 — 누가 이 성을 가져갔는지, 얼마나 적은 병력으로 이겼는지
+    noteChronicle(state, {
+      k: 'city', cityId: to.id, ko: cityName(to.id), fid: atkFid,
+      attack: atkTroopsBefore, defend: defTroopsBefore,
+      great: isGreatWin(atkTroopsBefore, defTroopsBefore),
+    });
   } else {
     if (march) {
       // 공략에 실패하면 살아 돌아온 병력이 성의 예비병으로 돌아온다
@@ -5937,6 +5952,13 @@ export function applyBattleResult(state, result, rng = null) {
     bumpFame(state, defFid, 4);
     if (atkFid === state.playerId) bumpFame(state, atkFid, -2);
     log(state, `${cityName(to.id)} 수비군이 공격을 물리쳤습니다.`);
+    if (defFid === state.playerId) {
+      noteChronicle(state, {
+        k: 'defense', cityId: to.id, ko: cityName(to.id), fid: defFid,
+        attack: atkTroopsBefore, defend: defTroopsBefore,
+        great: isGreatWin(defTroopsBefore, atkTroopsBefore),
+      });
+    }
   }
   result.capturedGenerals = out.prisoners.map((p) => p.gid);
   const victorFid = result.winner === 'attacker' ? atkFid : defFid;
@@ -6266,6 +6288,8 @@ export function deserialize(json) {
   ensureWandering(s);
   s.capitalLog = Array.isArray(s.capitalLog) ? s.capitalLog : [];
   s.revivals = Array.isArray(s.revivals) ? s.revivals : [];
+  // 엔딩 연표(10번) — 옛 저장에는 없는 칸이라 열 때 빈 배열로 채운다(형식 번호는 v14 그대로)
+  ensureChronicle(s);
   s.delegationLog = Array.isArray(s.delegationLog) ? s.delegationLog : [];
   s.briefingTurn = Number.isFinite(Number(s.briefingTurn)) ? Number(s.briefingTurn) : 0;
   ricePriceOf(s);
@@ -6432,5 +6456,350 @@ export function trainFormation(state, cityId, studentGid, formId, teacherGid = n
 
 export function formationOptions(gid, state = null) {
   return formationsOf(state, gid).map((fid) => FORMATIONS[fid]).filter(Boolean);
+}
+
+/* ---------- 엔딩 연표 (10번) ----------
+ * 한 회차가 걸어온 길을 한 장으로 엮는다.
+ *   · 새 플레이 — createGame·applyBattleResult·moveCapital·checkFactionDeath·syncOffices 가
+ *     state.chronicle 에 append-only 로 남긴다(옛 세이브 호환을 위해 저장 형식 번호는 v14 그대로).
+ *   · 옛 세이브 — 남아 있는 흔적(state.log·capitalLog·firedHistoryEvents)에서 같은 모양으로 되살린다.
+ * DOM 을 쓰지 않는다 — node 테스트가 그대로 부를 수 있다.
+ */
+export const CHRONICLE_CAP = 400;
+export const CHRONICLE_KIND_KO = {
+  start: '거병', history: '연의', office: '관직', capital: '천도',
+  city: '함락', defense: '수성', faction: '멸망', end: '종막',
+};
+const CHRONICLE_ORDER = { start: 0, history: 1, office: 2, capital: 3, city: 4, defense: 5, faction: 6, end: 9 };
+
+/* 출진한 병력 — 부대 편성으로 나섰으면 그 합, 아니면 성 총병력 */
+function marchTroopsOf(result, from) {
+  const m = result && result.march;
+  if (m && Number(m.troops) > 0) return Math.round(Number(m.troops));
+  return Math.round(Number(from && from.troops) || 0);
+}
+
+/* 대첩 — 이긴 쪽이 진 쪽보다 확실히 적은 병력으로 이겼다 */
+export const GREAT_WIN_RATIO = 0.9;
+export function isGreatWin(myTroops, theirTroops) {
+  const a = Math.round(Number(myTroops) || 0);
+  const b = Math.round(Number(theirTroops) || 0);
+  return a > 0 && b > 0 && a < b * GREAT_WIN_RATIO;
+}
+
+/* 저장된 연표 칸을 읽을 수 있는 모양으로 맞춘다(옛 저장에는 없다) */
+export function ensureChronicle(state) {
+  if (!state) return [];
+  const list = Array.isArray(state.chronicle) ? state.chronicle : [];
+  state.chronicle = list
+    .filter((e) => e && CHRONICLE_KIND_KO[e.k])
+    .map((e) => {
+      const out = {
+        k: e.k,
+        turn: Math.max(0, Math.trunc(Number(e.turn) || 0)),
+        year: Math.max(0, Math.trunc(Number(e.year) || 0)),
+        month: Math.max(0, Math.trunc(Number(e.month) || 0)),
+        ko: String(e.ko || ''),
+      };
+      if (e.cityId) out.cityId = String(e.cityId);
+      if (e.fid) out.fid = String(e.fid);
+      if (e.fromKo) out.fromKo = String(e.fromKo);
+      if (Number(e.attack) > 0) out.attack = Math.round(Number(e.attack));
+      if (Number(e.defend) > 0) out.defend = Math.round(Number(e.defend));
+      if (e.great) out.great = true;
+      return out;
+    })
+    .slice(-CHRONICLE_CAP);
+  return state.chronicle;
+}
+
+/* 연표에 한 줄 남긴다 — 때는 지금 달을 따르고, 넘치면 오래된 것부터 버린다 */
+export function noteChronicle(state, entry) {
+  if (!state || !entry || !CHRONICLE_KIND_KO[entry.k]) return null;
+  const list = Array.isArray(state.chronicle) ? state.chronicle : (state.chronicle = []);
+  const e = {
+    k: entry.k,
+    turn: Math.max(0, Math.trunc(Number(entry.turn != null ? entry.turn : state.turn) || 0)),
+    year: Math.max(0, Math.trunc(Number(entry.year != null ? entry.year : state.year) || 0)),
+    month: Math.max(0, Math.trunc(Number(entry.month != null ? entry.month : state.month) || 0)),
+    ko: String(entry.ko || ''),
+  };
+  if (entry.cityId) e.cityId = String(entry.cityId);
+  if (entry.fid) e.fid = String(entry.fid);
+  if (entry.fromKo) e.fromKo = String(entry.fromKo);
+  if (Number(entry.attack) > 0) e.attack = Math.round(Number(entry.attack));
+  if (Number(entry.defend) > 0) e.defend = Math.round(Number(entry.defend));
+  if (entry.great) e.great = true;
+  list.push(e);
+  if (list.length > CHRONICLE_CAP) list.splice(0, list.length - CHRONICLE_CAP);
+  return e;
+}
+
+const reEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/* 옛 세이브의 기록(log)에서 되살린다 — 연표 칸이 생기기 전 회차도 흔적을 읽는다 */
+export function chronicleFromLog(state) {
+  const out = [];
+  const f = (state.factions && state.factions[state.playerId]) || {};
+  const fname = String(f.name || '');
+  const rows = Array.isArray(state.log) ? state.log : [];
+  for (const row of rows) {
+    if (!row || typeof row.text !== 'string') continue;
+    const base = {
+      turn: Math.max(0, Math.trunc(Number(row.turn) || 0)),
+      year: Math.max(0, Math.trunc(Number(row.year) || 0)),
+      month: Math.max(0, Math.trunc(Number(row.month) || 0)),
+    };
+    const t = row.text;
+    if (fname) {
+      const m = t.match(new RegExp(`^${reEsc(fname)}군이 (.+?)(?:을|를) 함락`));
+      if (m) { out.push({ ...base, k: 'city', ko: m[1] }); continue; }
+      const mc = t.match(/^수도 (.+?)(?:을|를) 잃어 (.+?)(?:로|으로) 옮겼습니다/);
+      if (mc) { out.push({ ...base, k: 'capital', ko: mc[2], fromKo: mc[1] }); continue; }
+      const mk = t.match(/^(.+?) 세력이 (?:멸망했습니다|무너지며)/);
+      if (mk && mk[1] !== fname) { out.push({ ...base, k: 'faction', ko: mk[1] }); continue; }
+    }
+    const md = t.match(/^(.+?) 수비군이 공격을 물리쳤습니다/);
+    if (md) { out.push({ ...base, k: 'defense', ko: md[1] }); continue; }
+    const me = t.match(/^(.+?)군의 (.+?) 공격이 격퇴되었습니다/);
+    if (me) { out.push({ ...base, k: 'defense', ko: me[2] }); continue; }
+    if (fname && /천하에 나서다/.test(t)) out.push({ ...base, k: 'start', ko: fname });
+  }
+  return out;
+}
+
+/* 수도 이동 기록 — 예전부터 구조로 남아 있던 칸 */
+export function chronicleFromCapitalLog(state) {
+  const rows = Array.isArray(state.capitalLog) ? state.capitalLog : [];
+  return rows
+    .filter((c) => c && (c.toKo || c.to))
+    .map((c) => ({
+      k: 'capital',
+      turn: Math.max(0, Math.trunc(Number(c.turn) || 0)),
+      year: Math.max(0, Math.trunc(Number(c.year) || 0)),
+      month: Math.max(0, Math.trunc(Number(c.month) || 0)),
+      ko: String(c.toKo || cityName(c.to)),
+      fromKo: c.fromKo || (c.from ? cityName(c.from) : ''),
+    }));
+}
+
+/* 역사 연의 — 겪은 기록(firedHistoryEvents)에서 */
+export function chronicleFromHistory(state) {
+  const out = [];
+  for (const rec of ensureHistory(state)) {
+    const def = HISTORY_BY_ID[rec.id];
+    if (!def) continue;
+    out.push({
+      k: 'history',
+      turn: Math.max(0, Math.trunc(Number(rec.turn) || 0)),
+      year: Math.max(0, Math.trunc(Number(rec.year) || 0)),
+      month: Math.max(0, Math.trunc(Number(rec.month) || 0)),
+      ko: def.title,
+    });
+  }
+  return out;
+}
+
+/* 거병 — 첫 기록이 남아 있지 않은 옛 세이브에서도 연표의 첫 칸을 세운다 */
+export function startChronicleEntry(state) {
+  const rows = Array.isArray(state.log) ? state.log : [];
+  const first = rows.find((e) => e && /천하에 나서다/.test(String(e.text || '')));
+  const turns = Math.max(1, Math.trunc(Number(state.turn) || 1));
+  const year = first && Number(first.year) ? Math.trunc(Number(first.year)) : Math.max(1, Math.trunc(Number(state.year) || 1) - Math.floor((turns - 1) / 12));
+  const month = first && Number(first.month) ? Math.trunc(Number(first.month)) : 1;
+  const f = (state.factions && state.factions[state.playerId]) || {};
+  return {
+    k: 'start', turn: first && Number(first.turn) ? Math.trunc(Number(first.turn)) : 1,
+    year, month, ko: String(f.name || ''), fid: state.playerId,
+  };
+}
+
+/* 한 회차의 연표 — 연표 칸 · 기록(log) · 수도 기록 · 연의를 합쳐 때 순으로 세운다 */
+export function endingTimeline(state) {
+  if (!state) return [];
+  const list = [];
+  const seen = new Set();
+  const push = (e) => {
+    if (!e || !CHRONICLE_KIND_KO[e.k]) return;
+    const key = `${e.k}|${e.turn}|${e.ko}|${e.fromKo || ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    list.push(e);
+  };
+  for (const e of ensureChronicle(state)) push(e);
+  for (const e of chronicleFromLog(state)) push(e);
+  for (const e of chronicleFromCapitalLog(state)) push(e);
+  for (const e of chronicleFromHistory(state)) push(e);
+  if (!list.some((e) => e.k === 'start')) push(startChronicleEntry(state));
+  if (state.gameOver) {
+    push({ k: 'end', turn: Math.max(0, Math.trunc(Number(state.turn) || 0)), year: Math.trunc(Number(state.year) || 0), month: Math.trunc(Number(state.month) || 0), ko: endingKindOf(state).ko });
+  }
+  list.sort((a, b) => (a.turn - b.turn)
+    || ((CHRONICLE_ORDER[a.k] != null ? CHRONICLE_ORDER[a.k] : 5) - (CHRONICLE_ORDER[b.k] != null ? CHRONICLE_ORDER[b.k] : 5))
+    || (a.year - b.year) || (a.month - b.month));
+  return list;
+}
+
+/* ---------- 엔딩 종류 · 등급 ---------- */
+export const ENDING_KINDS = {
+  victory: { type: 'victory', ko: '천하통일', badge: '천하통일', mark: '👑', text: '모든 성이 한 깃발 아래에 모였습니다.' },
+  retire: { type: 'retire', ko: '은퇴', badge: '은퇴', mark: '🍂', text: '마지막 성을 잃고도 재기하지 않은 채 역사에서 물러났습니다.' },
+  defeat: { type: 'defeat', ko: '멸망', badge: '멸망', mark: '🌑', text: '세력이 무너지고 천하는 다른 이의 것이 되었습니다.' },
+  none: { type: 'none', ko: '종막', badge: '', mark: '·', text: '' },
+};
+
+export function endingKindOf(state) {
+  const g = (state && state.gameOver) || null;
+  if (g && g.type === 'victory') return ENDING_KINDS.victory;
+  // 은퇴 — 방랑군 재기를 포기하고 끝낸 판(같은 defeat 라도 구분한다)
+  if (g && g.type === 'defeat' && /방랑군으로 재기하지 않고/.test(String(g.text || ''))) return ENDING_KINDS.retire;
+  if (g && g.type === 'defeat') return ENDING_KINDS.defeat;
+  return ENDING_KINDS.none;
+}
+
+/* 평가 등급 — 빠를수록, 많이 이길수록, 이름이 높을수록, 사람이 많을수록 오른다 */
+export const ENDING_GRADES = [
+  { ko: '천하무쌍', mark: '👑', min: 88, line: '한 시대를 통째로 삼킨 이름입니다.' },
+  { ko: '명군', mark: '🏆', min: 74, line: '사람과 땅을 함께 얻은 군주입니다.' },
+  { ko: '패왕', mark: '⚔', min: 60, line: '칼끝으로 천하의 반을 그린 군주입니다.' },
+  { ko: '호걸', mark: '🔥', min: 44, line: '한 지역을 호령한 군주입니다.' },
+  { ko: '초야', mark: '🌱', min: 0, line: '아직 이름을 새기지 못한 군주입니다.' },
+];
+
+export function endingScore(c = {}) {
+  const turns = Math.max(1, Math.trunc(Number(c.turns) || 1));
+  const speed = 34 * clamp(1 - (turns - 40) / 160, 0, 1);
+  const fight = 26 * clamp((Number(c.winRate) || 0) / 100, 0, 1);
+  const name = 16 * clamp((Number(c.fame) || 0) / 100, 0, 1);
+  const reach = 12 * clamp((Number(c.generals) || 0) / 30, 0, 1);
+  // 천하를 다 차지하지 못한 판은 같은 실력이라도 등급이 낮게 남는다(전당은 통일을 먼저 본다)
+  const victory = c.endingType === 'victory';
+  const raw = speed + fight + name + reach + (victory ? 10 : 0);
+  return clamp(Math.round(victory ? raw : raw * 0.72), 0, 100);
+}
+
+export function endingGrade(criteria = {}) {
+  const score = endingScore(criteria);
+  const g = ENDING_GRADES.find((x) => score >= x.min) || ENDING_GRADES[ENDING_GRADES.length - 1];
+  return { ko: g.ko, mark: g.mark, line: g.line, score };
+}
+
+/* 휘하 명장 — 공적이 큰 순, 같으면 능력치 합계 순 */
+export function endingTopGenerals(state, n = 3) {
+  const rows = [];
+  const fid = state.playerId;
+  for (const g of Object.values(state.generals || {})) {
+    if (!g || g.dead || g.captive || g.faction !== fid) continue;
+    const t = generalOf(state, g.id);
+    if (!t) continue;
+    const info = rankInfoOf(state, g.id);
+    rows.push({
+      id: g.id, ko: t.ko, merit: info.merit, rankKo: info.ko, arms: t.arms || '',
+      total: (t.lead || 0) + (t.war || 0) + (t.int || 0) + (t.pol || 0) + (t.cha || 0),
+    });
+  }
+  rows.sort((a, b) => (b.merit - a.merit) || (b.total - a.total) || String(a.ko).localeCompare(String(b.ko), 'ko'));
+  return rows.slice(0, Math.max(0, n));
+}
+
+/* 연표 한 줄의 화면 문구 — 한자는 쓰지 않는다 */
+function chronicleLine(e) {
+  const troops = (e.attack || e.defend) ? { attack: e.attack || 0, defend: e.defend || 0 } : null;
+  switch (e.k) {
+    case 'start': return { kindKo: '거병', text: `${e.ko}군이 천하에 나섰다`, troops: null };
+    case 'history': return { kindKo: '연의', text: `${e.ko} — 역사의 한 장`, troops: null };
+    case 'office': return { kindKo: '관직', text: `${e.ko}에 올랐다`, troops: null };
+    case 'capital': return { kindKo: '천도', text: e.fromKo ? `${e.fromKo}에서 ${withJosa(e.ko, '로')}` : `수도를 ${withJosa(e.ko, '로')} 정했다`, troops: null };
+    case 'city': return {
+      kindKo: e.great ? '대첩' : '함락',
+      text: e.great ? `${e.ko} — 수비가 더 두터웠다` : `${e.ko}`,
+      troops,
+    };
+    case 'defense': return {
+      kindKo: e.great ? '대첩' : '수성',
+      text: e.great ? `${e.ko} — 배로 몰려든 적을 물리쳤다` : `${e.ko} — 적의 공격을 물리쳤다`,
+      troops,
+    };
+    case 'faction': return { kindKo: '멸망', text: `${e.ko} 세력`, troops: null };
+    case 'end': return { kindKo: '종막', text: `${e.ko} — ${e.ko === '천하통일' ? '천하가 하나가 되었다' : '한 시대가 저물었다'}`, troops: null };
+    default: return { kindKo: '', text: '', troops: null };
+  }
+}
+
+/* ---------- 엔딩 연표 한 장 ---------- */
+export function endingChronicle(state) {
+  if (!state || !state.factions) return null;
+  const fid = state.playerId;
+  const f = state.factions[fid] || {};
+  const ending = endingKindOf(state);
+  const sum = factionSummary(state, fid);
+  const st = state.stats || {};
+  const turns = Math.max(1, Math.trunc(Number(state.turn) || 1));
+  const year = Math.trunc(Number(state.year) || 0);
+  const month = Math.trunc(Number(state.month) || 0);
+  const battles = Math.max(0, Math.trunc(Number(st.battles) || 0));
+  const wins = Math.min(battles, Math.max(0, Math.trunc(Number(st.wins) || 0)));
+  const winRate = battles ? Math.round((wins / battles) * 100) : 0;
+  const fame = clamp(Math.round(Number(f.fame) || 0), 0, 100);
+  const office = officeOf(state, fid).ko;
+  const timelineRaw = endingTimeline(state);
+  const began = timelineRaw.find((e) => e.k === 'start') || startChronicleEntry(state);
+  const lord = f.lord ? generalOf(state, f.lord) : null;
+  const lordKo = lord ? lord.ko : String(f.name || '');
+  const elapsedMonths = Math.max(0, (year - (began.year || year)) * 12 + (month - (began.month || month)));
+  const topGenerals = endingTopGenerals(state, 3);
+  const grade = endingGrade({ endingType: ending.type, turns, winRate, fame, generals: sum.generals, cities: sum.cities });
+  const timeline = timelineRaw.map((e) => {
+    const line = chronicleLine(e);
+    return {
+      k: e.k,
+      kindKo: line.kindKo,
+      turn: Math.max(0, Math.trunc(Number(e.turn) || 0)),
+      year: e.year,
+      month: e.month,
+      when: e.year ? `${e.year}년` : '',
+      ko: e.ko,
+      text: line.text,
+      troops: line.troops,
+      great: !!e.great,
+    };
+  });
+  const headline = ending.type === 'victory'
+    ? `${lordKo}의 깃발 아래 천하가 하나가 되었다.`
+    : ending.type === 'retire'
+      ? `${lordKo}, 조용히 천하에서 물러나다.`
+      : ending.type === 'defeat'
+        ? `${lordKo}의 마지막 달이 저물었다.`
+        : `${lordKo}의 한 시대가 저물었다.`;
+  return {
+    ending: { ...ending },
+    scenario: { id: state.scenarioId || '', name: state.scenarioName || '' },
+    faction: { id: fid, name: String(f.name || ''), mark: String(f.mark || ''), color: String(f.color || '') },
+    lord: { id: f.lord || null, ko: lordKo },
+    span: {
+      from: { year: Number(began.year) || 0, month: Number(began.month) || 0 },
+      to: { year, month },
+      turns, months: elapsedMonths,
+      label: began.year ? `${began.year}년 ${began.month}월 → ${year}년 ${month}월` : `${year}년 ${month}월`,
+    },
+    stats: {
+      turns, year, month, months: elapsedMonths,
+      battles, wins, winRate,
+      duels: Math.max(0, Math.trunc(Number(st.duels) || 0)),
+      duelWins: Math.max(0, Math.trunc(Number(st.duelWins) || 0)),
+      cities: sum.cities, cityTotal: CITIES.length,
+      troops: Math.round(sum.troops), generals: sum.generals,
+      fame, office,
+      treasures: state.treasures && Array.isArray(state.treasures.owned) ? state.treasures.owned.length : 0,
+      recruited: Math.max(0, Math.trunc(Number(st.recruited) || 0)),
+      captured: Math.max(0, Math.trunc(Number(st.captured) || 0)),
+      released: Math.max(0, Math.trunc(Number(st.released) || 0)),
+      executed: Math.max(0, Math.trunc(Number(st.executed) || 0)),
+    },
+    topGenerals,
+    grade,
+    headline,
+    timeline,
+  };
 }
 export { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, SPECIALTIES, specialtiesOf, specialtyKo, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_STAT_KO };

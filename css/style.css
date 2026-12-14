@@ -1191,14 +1191,65 @@ body.sheet-open .toast {
 
 /* ---------- 엔딩 ---------- */
 #scr-end {
-  justify-content: center; align-items: center; padding: 24px;
+  justify-content: flex-start; align-items: center; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(22px + var(--safe-top)) 14px calc(28px + env(safe-area-inset-bottom));
   background:
     radial-gradient(circle at 50% 34%, rgba(140, 86, 40, 0.42) 0%, rgba(20, 13, 8, 0) 58%),
     radial-gradient(circle at 50% 100%, rgba(90, 50, 20, 0.3) 0%, rgba(0, 0, 0, 0) 60%),
     linear-gradient(180deg, #171009 0%, #0a0705 100%);
 }
-.end-wrap { width: 100%; max-width: 420px; text-align: center; }
-.end-mark { font-size: 12px; letter-spacing: 7px; color: #b08a4e; }
+.end-wrap { width: 100%; max-width: 420px; text-align: center; margin-block: auto; }
+/* 엔딩 연표 — 평가 · 명장 · 연표 */
+.ec-grade { display: flex; flex-direction: column; gap: 3px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #6a4a24; border-radius: 3px; background: linear-gradient(180deg, #332514, #1a1209); box-shadow: var(--bevel); }
+.ec-grade b { font-family: var(--font-head); font-size: 16px; letter-spacing: 2.5px; color: #ffe0a8; }
+.ec-grade span { font-size: 11px; color: #d8b97e; letter-spacing: 0.6px; }
+.ec-grade small { font-size: 10.5px; color: #a8916e; line-height: 1.6; }
+.end-stat small { font-size: 9.5px; color: #a8916e; font-weight: 400; margin-left: 3px; }
+.ec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #3d2c1c; font-family: var(--font-head); font-size: 12px; letter-spacing: 2px; color: #e8c98f; text-align: left; }
+.ec-head span { font-family: var(--font-body); font-size: 9.5px; letter-spacing: 0.2px; color: #9c876a; }
+.ec-top-row { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 6px; padding: 6px 8px; margin-bottom: 4px; border: 1px solid #3a2b1b; border-radius: 3px; background: linear-gradient(180deg, #241b11, #171009); text-align: left; }
+.ec-top-rank { font-size: 10px; color: #d8b34a; text-align: center; }
+.ec-top-name { font-size: 12px; color: #f0e0bc; font-weight: 600; }
+.ec-top-meta { font-size: 9.5px; color: #a8916e; }
+.ec-list { text-align: left; border-left: 1px solid #3d2c1c; margin: 0 0 4px 7px; padding-left: 10px; }
+.ec-year { margin: 8px 0 4px -17px; font-family: var(--font-head); font-size: 10.5px; letter-spacing: 1.5px; color: #b08a4e; }
+.ec-row { position: relative; display: flex; gap: 6px; padding: 3px 0; }
+.ec-dot { position: absolute; left: -14px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: #6a5232; box-shadow: 0 0 0 1px #1a1209; }
+.ec-row.start .ec-dot { background: #d8b34a; }
+.ec-row.city .ec-dot { background: #c98a54; }
+.ec-row.history .ec-dot { background: #8fa9c8; }
+.ec-row.faction .ec-dot { background: #c46a5a; }
+.ec-row.defense.great .ec-dot, .ec-row.city.great .ec-dot { background: #ffe0a8; box-shadow: 0 0 6px rgba(255, 210, 140, 0.8); }
+.ec-row.end .ec-dot { background: #ffe0a8; }
+.ec-body { min-width: 0; flex: 1; }
+.ec-line { font-size: 11px; line-height: 1.65; color: #d6c5a4; word-break: keep-all; }
+.ec-line em { font-style: normal; color: #8f7d63; margin-right: 4px; }
+.ec-line b { font-size: 9.5px; font-weight: 600; color: #e8c98f; letter-spacing: 0.4px; margin-right: 3px; }
+.ec-row.great .ec-line b { color: #ffe0a8; }
+.ec-troops { display: block; font-size: 9px; color: #8f7d63; letter-spacing: 0.2px; }
+.end-hof { font-size: 10.5px; color: #b9a37e; line-height: 1.7; margin: 14px 0 10px; }
+.ec-detail-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #4b3622; border-radius: 3px; background: linear-gradient(180deg, #2a2014, #18110a); text-align: left; }
+.ec-detail-head.victory { border-color: #8a6532; }
+.ec-detail-mark { font-size: 22px; }
+.ec-detail-head b { display: block; font-size: 12.5px; color: #f0e0bc; }
+.ec-detail-head small { font-size: 10px; color: #b9a37e; }
+.hof-sum { font-size: 11px; color: #cbbb96; margin-bottom: 8px; line-height: 1.7; }
+.hof-sum b { color: #ffe0a8; font-size: 13px; }
+.hof-sorts { display: flex; gap: 6px; margin-bottom: 8px; }
+.hof-sorts .pick-chip { flex: 1; padding: 6px 4px; font-size: 10.5px; text-align: center; }
+.hof-row { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 7px; width: 100%; padding: 8px 9px; margin-bottom: 5px; text-align: left; border: 1px solid #3a2b1b; border-radius: 3px; background: linear-gradient(180deg, #241b11, #171009); box-shadow: var(--bevel-sm); }
+.hof-row:active { border-color: var(--gold-hi); }
+.hof-row.victory { border-color: #5c4526; }
+.hof-rank { font-size: 10px; color: #d8b34a; text-align: center; }
+.hof-main { min-width: 0; }
+.hof-title { display: block; font-size: 12px; color: #f0e0bc; font-weight: 600; }
+.hof-meta { display: block; font-size: 9.5px; color: #b9a37e; line-height: 1.6; }
+.hof-top { display: block; font-size: 9px; color: #8f7d63; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hof-badge { align-self: start; padding: 2px 6px; border-radius: 2px; font-size: 9px; letter-spacing: 0.4px; color: #ffe3b4; background: linear-gradient(180deg, #4a3818, #2a1f0e); border: 1px solid #8a6532; white-space: nowrap; }
+.hof-badge.retire { color: #e8ccae; border-color: #6a5740; background: linear-gradient(180deg, #3a2f22, #221a12); }
+.hof-badge.defeat { color: #e0a89a; border-color: #6b3a34; background: linear-gradient(180deg, #3a2320, #221412); }
+.end-mark { font-size: 13px; letter-spacing: 4px; color: #b08a4e; }
+.end-scenario { margin-top: 3px; font-size: 10.5px; letter-spacing: 2px; color: #a98a5e; }
 .end-title { font-family: var(--font-head); font-size: 32px; margin: 10px 0 6px; letter-spacing: 6px; color: #ffe7bb; font-weight: 600; text-shadow: 0 1px 0 #6a3f14, 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 34px rgba(255, 172, 84, 0.4); }
 .end-text { font-size: 12px; color: #cbbb96; line-height: 1.9; margin: 12px 0 20px; }
 .end-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 18px; }

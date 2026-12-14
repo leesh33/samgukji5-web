@@ -15,6 +15,7 @@ import * as Legion from './legion.js';
 import * as LGC from './legion-core.js';
 import * as Brief from './briefing.js';
 import * as Codex from './codex.js';
+import * as Hof from './hof.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -5477,6 +5478,7 @@ function openMenu() {  openSheet('군의', `
     <button class="btn big ghost" data-act="open-rank" style="margin-bottom:8px">세력 순위</button>
     <button class="btn big ghost" data-act="history-record" style="margin-bottom:8px">연의 기록</button>
     <button class="btn big ghost" data-act="codex" style="margin-bottom:8px">📖 열전 도감</button>
+    <button class="btn big ghost" data-act="hof-open" style="margin-bottom:8px">🏛 명예의 전당</button>
     <button class="btn big ghost" data-act="open-help" style="margin-bottom:8px">게임 방법</button>
     <button class="btn big ghost" data-act="sound" style="margin-bottom:8px">소리 설정</button>
     <div class="menu-legal">
@@ -5633,29 +5635,162 @@ function openHelp() {
     <b style="color:#e6d9b3">27. 군사 브리핑</b> — 새 달이 밝으면 참모가 위험과 기회를 두세 줄로 짚어 줍니다(☰ 군의 → 군사 브리핑에서 다시 열기). 군량·치안·국경 위험, 재야 명장·충성·수비 허술한 적 성을 짚고, 줄마다 붙은 버튼을 한 번 누르면 그 자리에서 징병·훈련·등용·포상·치안·교역·탐색이 실행됩니다. 참모가 없거나 행동력·금이 모자라면 왜 안 되는지 그 줄에 적힙니다.<br>
     <b style="color:#e6d9b3">28. 자동 내정</b> — ☰ 군의 → 자동 내정에서 세력 전체 또는 성마다 방침(균형·금·식량·치안·징병)을 정해 둘 수 있습니다. 턴이 바뀔 때(또는 '지금 자동 내정 실행') 남은 행동력 안에서 성마다 한 가지씩 알아서 개발하고, 어느 성에서 무엇이 올랐는지 요약해 보여 줍니다. 성의 금 300·식량 500은 비상금으로 남겨 둡니다. 담당(내정 위임)은 행동력 없이 조금씩 올리는 것이라 함께 켜 두어도 됩니다.<br>
     <b style="color:#e6d9b3">29. 열전 도감</b> — ☰ 군의 → 열전 도감(또는 정보 → 열전 도감)에서 지금까지 만난 장수와 손에 넣은 보물을 모아 봅니다. 장수는 아군으로 등용했거나 전투·일기토에서 맞붙어 보면 열리고, 보물은 한 번이라도 손에 넣으면 기록됩니다. 미수집 장수는 이름을 가린 실루엣으로 남고, 세력·병과·수집 여부로 걸러 보거나 이름으로 찾을 수 있습니다. 이 기록은 새 게임을 시작해도 이 기기에 그대로 남습니다.
+    <b style="color:#e6d9b3">30. 엔딩 연표 · 명예의 전당</b> — 천하통일(또는 은퇴·멸망)로 한 회차를 마치면 그 판이 걸어온 길을 한 장의 연표로 보여 줍니다. 거병한 달부터 성 함락·천도·역사 연의·대첩·멸망시킨 세력까지 시간 순으로 남고, 걸린 턴·통일 연월·전투 승률·휘하 명장 TOP 3·최종 명성과 관직·평가 등급이 함께 실립니다. 이 기록은 이 기기의 명예의 전당(타이틀 → 명예의 전당, 또는 ☰ 군의 → 명예의 전당)에 영구히 남아, 지난 회차의 시나리오·군주·통일 연월·턴 수·등급·주요 장수를 다시 보고 그 판의 연표 상세를 열어 볼 수 있습니다. 예전 세이브도 남아 있는 기록에서 연표를 되살립니다.<br>
     </p>`);
+}
+
+/* ---------- 엔딩 연표 · 명예의 전당 (10번) ---------- */
+let hofSort = Hof.HOF_DEFAULT_SORT;
+let hofDetailId = null;
+let hofNote = null;   // 이번 회차를 전당에 남긴 안내 — 화면을 다시 그려도 유지
+
+/* 연표 한 장 — 해마다 머리줄을 세우고, 그 사이에 그달그달의 일을 쌓는다 */
+function chronicleHTML(c) {
+  if (!c || !c.timeline || !c.timeline.length) return `<p class="note">남은 기록이 없습니다.</p>`;
+  let lastWhen = null;
+  const rows = [];
+  for (const e of c.timeline) {
+    if (e.when && e.when !== lastWhen) {
+      rows.push(`<div class="ec-year">${esc(e.when)}</div>`);
+      lastWhen = e.when;
+    }
+    const troops = e.troops && (e.troops.attack || e.troops.defend)
+      ? `<span class="ec-troops">아군 ${fmt(e.troops.attack)} · 적 ${fmt(e.troops.defend)}</span>`
+      : '';
+    rows.push(`<div class="ec-row ${e.k}${e.great ? ' great' : ''}">
+      <span class="ec-dot"></span>
+      <div class="ec-body">
+        <div class="ec-line"><em>${e.month ? e.month + '월' : ''}</em><b>${esc(e.kindKo || '기록')}</b> ${esc(e.text)}</div>
+        ${troops}
+      </div>
+    </div>`);
+  }
+  return `<div class="ec-list">${rows.join('')}</div>`;
+}
+
+function topGeneralsHTML(top) {
+  if (!top || !top.length) return `<p class="note">남은 장수가 없습니다.</p>`;
+  return top.map((g, i) => `<div class="ec-top-row">
+      <span class="ec-top-rank">${i + 1}</span>
+      <span class="ec-top-name">${esc(g.ko)}</span>
+      <span class="ec-top-meta">${esc(g.rankKo || '')}${g.merit ? ` · 공적 ${fmt(g.merit)}` : ''}</span>
+    </div>`).join('');
+}
+
+function chipsHTML(list, on, act, key) {
+  return `<div class="hof-sorts">${list.map((x) => `<button class="pick-chip ${x.id === on ? 'on' : ''}" data-act="${act}" data-${key}="${esc(x.id)}">${esc(x.ko)}</button>`).join('')}</div>`;
+}
+
+/* 명예의 전당 목록 */
+function renderHall() {
+  const st = Hof.stats();
+  const rows = Hof.list({ sort: hofSort });
+  const best = st.best ? ` · 최고 ${esc(st.best.gradeMark)} ${esc(st.best.gradeKo)} ${st.best.score}점` : '';
+  const head = `<div class="hof-sum">
+      <b>${st.total}</b>회 기록 · 천하통일 <b>${st.victories}</b>회${best}
+    </div>`;
+  const listHTML = rows.length
+    ? rows.map((r, i) => {
+      const done = r.type === 'victory' ? `${r.year}년 ${r.month}월 통일` : `${r.year}년 ${r.month}월 종막`;
+      return `<button class="hof-row ${r.type}" data-act="hof-detail" data-id="${esc(r.id)}">
+        <span class="hof-rank">${i + 1}</span>
+        <span class="hof-main">
+          <span class="hof-title">${esc(r.scenarioName)} · ${esc(r.lordKo)}군</span>
+          <span class="hof-meta">${done} · ${r.turns}턴 · ${esc(r.gradeMark)} ${esc(r.gradeKo)} ${r.score}점</span>
+          <span class="hof-top">${r.top.length ? esc(r.top.join(' · ')) : '남은 장수 없음'}</span>
+        </span>
+        <span class="hof-badge ${r.type}">${esc(r.badge || r.endingKo)}</span>
+      </button>`;
+    }).join('')
+    : `<p class="note" style="line-height:1.9">아직 기록이 없습니다. 한 회차를 마치면(천하통일·은퇴·멸망) 이 기기에 기록과 연표가 남습니다.</p>`;
+  openSheet('명예의 전당', `${head}${chipsHTML(Hof.HOF_SORTS, hofSort, 'hof-sort', 'sort')}${listHTML}`);
+}
+
+/* 전당에서 한 판의 연표 상세 */
+function renderHallDetail(id) {
+  const r = Hof.detail(id);
+  if (!r) { renderHall(); return; }
+  hofDetailId = r.id;
+  const c = r.chronicle;
+  const span = c.span && c.span.label ? c.span.label : `${r.year}년 ${r.month}월`;
+  openSheet(`${r.badge || r.endingKo} 연표`, `
+    <div class="ec-detail-head ${r.type}">
+      <span class="ec-detail-mark">${esc(r.mark)}</span>
+      <div>
+        <b>${esc(r.scenarioName)} · ${esc(r.lordKo)}군</b>
+        <small>${esc(r.endingKo)} · ${esc(r.gradeMark)} ${esc(r.gradeKo)} ${r.score}점</small>
+      </div>
+    </div>
+    <p class="end-text" style="text-align:left;margin:10px 0 12px">${esc(c.headline || '')}</p>
+    <div class="end-stats">
+      <div class="end-stat"><i>걸린 턴</i><b>${r.turns}턴</b></div>
+      <div class="end-stat"><i>${r.type === 'victory' ? '통일' : '종막'}</i><b>${r.year}년 ${r.month}월</b></div>
+      <div class="end-stat"><i>전투 승률</i><b>${r.winRate}%</b></div>
+      <div class="end-stat"><i>명성 · 관직</i><b>${r.fame} · ${esc(r.office)}</b></div>
+      <div class="end-stat"><i>보유 성</i><b>${r.cities} / ${(c.stats && c.stats.cityTotal) || 42}</b></div>
+      <div class="end-stat"><i>휘하 장수</i><b>${r.generals}명</b></div>
+    </div>
+    <div class="ec-head">휘하 명장 TOP 3</div>
+    ${topGeneralsHTML(c.topGenerals && c.topGenerals.length ? c.topGenerals : r.top.map((ko) => ({ ko })))}
+    <div class="ec-head">연표<span>${esc(span)}</span></div>
+    ${chronicleHTML(c)}
+    <button class="btn big ghost" data-act="hof-back" style="margin-top:12px">목록으로</button>
+  `);
+}
+
+function openHall() {
+  sfx.click();
+  hofSort = Hof.HOF_DEFAULT_SORT;
+  hofDetailId = null;
+  renderHall();
 }
 
 /* ---------- 엔딩 ---------- */
 function showEnding() {
   if (!game || !game.gameOver) return;
-  const g = game.gameOver;
-  const sum = E.factionSummary(game, game.playerId);
-  const win = g.type === 'victory';
+  const c = E.endingChronicle(game);
+  if (!c) return;
+  const win = c.ending.type === 'victory';
   sfx[win ? 'win' : 'lose']();
+  // 한 회차를 마치면 이 기기의 명예의 전당에 남는다(같은 판은 두 번 남지 않는다).
+  // 화면을 다시 그릴 때도 처음에 남긴 안내를 그대로 보여 준다.
+  const sig = Hof.signatureOf(game);
+  if (!hofNote || hofNote.sig !== sig) {
+    const saved = Hof.record(game);
+    hofNote = {
+      sig,
+      text: saved && saved.ok
+        ? `🏛 명예의 전당에 이 회차를 남겼습니다. (${saved.count}번째 기록)`
+        : '🏛 이미 명예의 전당에 남아 있는 회차입니다.',
+    };
+  }
+  const hofLine = hofNote.text;
+  const st = c.stats;
   $('#end-wrap').innerHTML = `
-    <div class="end-mark">${win ? '천하' : '낙일'}</div>
-    <div class="end-title">${win ? '천하통일' : '낙일'}</div>
-    <p class="end-text">${g.text}</p>
-    <div class="end-stats">
-      <div class="end-stat"><i>치세</i><b>${game.year}년 ${game.month}월</b></div>
-      <div class="end-stat"><i>보유 성</i><b>${sum.cities} / 42</b></div>
-      <div class="end-stat"><i>총 병력</i><b>${fmt(sum.troops)}</b></div>
-      <div class="end-stat"><i>명성</i><b>${Math.round(game.factions[game.playerId].fame)}</b></div>
-      <div class="end-stat"><i>전투</i><b>${game.stats.battles}회 · ${game.stats.wins}승</b></div>
-      <div class="end-stat"><i>일기토</i><b>${game.stats.duels}회 · ${game.stats.duelWins}승</b></div>
+    <div class="end-mark">${esc(c.ending.mark)}</div>
+    <div class="end-scenario">${esc(c.scenario.name)} · ${esc(c.lord.ko)}군</div>
+    <div class="end-title">${win ? '천하통일' : esc(c.ending.ko)}</div>
+    <p class="end-text">${esc(c.headline)}</p>
+    <div class="ec-grade">
+      <b>${esc(c.grade.mark)} ${esc(c.grade.ko)}</b>
+      <span>평가 ${c.grade.score}점</span>
+      <small>${esc(c.grade.line)}</small>
     </div>
-    <button class="btn big" data-act="to-title" style="margin-bottom:8px">타이틀로</button>
+    <div class="end-stats">
+      <div class="end-stat"><i>걸린 턴</i><b>${st.turns}턴</b></div>
+      <div class="end-stat"><i>${win ? '통일' : '종막'} 연월</i><b>${st.year}년 ${st.month}월</b></div>
+      <div class="end-stat"><i>전투 승률</i><b>${st.winRate}% <small>${st.battles}전 ${st.wins}승</small></b></div>
+      <div class="end-stat"><i>명성 · 관직</i><b>${st.fame} · ${esc(st.office)}</b></div>
+      <div class="end-stat"><i>보유 성</i><b>${st.cities} / ${st.cityTotal}</b></div>
+      <div class="end-stat"><i>휘하 장수</i><b>${st.generals}명</b></div>
+    </div>
+    <div class="ec-head">휘하 명장 TOP 3</div>
+    ${topGeneralsHTML(c.topGenerals)}
+    <div class="ec-head">연표<span>${esc(c.span.label)} · ${c.span.turns}턴</span></div>
+    ${chronicleHTML(c)}
+    <p class="end-hof">${hofLine}</p>
+    <button class="btn big" data-act="hof-open" style="margin-bottom:8px">🏛 명예의 전당</button>
+    <button class="btn big ghost" data-act="to-title" style="margin-bottom:8px">타이틀로</button>
     <button class="btn big ghost" data-act="new">새 게임</button>
   `;
   show('scr-end');
@@ -5847,6 +5982,11 @@ function onClick(e) {
     case 'codex-gen': openCodexGeneral(el.dataset.gid); break;
     case 'codex-treasure': openCodexTreasure(el.dataset.tid); break;
     case 'codex-back': renderCodexSheet(); sfx.click(); break;
+    /* 명예의 전당 — 엔딩 기록과 연표 상세 */
+    case 'hof-open': cityCmdGroup = null; syncCmdPopover(); openHall(); break;
+    case 'hof-sort': hofSort = el.dataset.sort || Hof.HOF_DEFAULT_SORT; renderHall(); sfx.click(); break;
+    case 'hof-detail': renderHallDetail(el.dataset.id); sfx.click(); break;
+    case 'hof-back': renderHall(); sfx.click(); break;
     /* 영웅전 — 비동기 유저 군단 */
     case 'legion': cityCmdGroup = null; syncCmdPopover(); openLegionSheet('mine'); break;
     case 'legion-view': legionView = el.dataset.view || 'mine'; renderLegionSheet(); sfx.click(); if (legionView === 'expedition') loadLegionList(); break;
