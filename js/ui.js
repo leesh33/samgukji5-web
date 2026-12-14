@@ -13,6 +13,7 @@ import * as Cloud from './sync.js';
 import * as SamgukAds from './ads.js';
 import * as Legion from './legion.js';
 import * as LGC from './legion-core.js';
+import * as Brief from './briefing.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -869,7 +870,9 @@ function queueGameNotice() {
     if (game.pendingWander && !game.pendingWander.shown) { game.pendingWander.shown = true; openWanderChoice(); return; }
     if ((game.lastPromotions || []).some((p) => p.factionId === game.playerId)) { openPromotionSheet(); return; }
     if (game.pendingTournament && !game.pendingTournament.shown) { game.pendingTournament.shown = true; openTournamentSheet(); return; }
-    if (game.pendingEvent && !game.pendingEvent.shown) { game.pendingEvent.shown = true; openEventSheet(); }
+    if (game.pendingEvent && !game.pendingEvent.shown) { game.pendingEvent.shown = true; openEventSheet(); return; }
+    // 새 달 — 참모의 군사 브리핑을 한 번 띄워 준다(한 턴에 한 번만, 전투 중에는 띄우지 않는다)
+    if (!battle && Brief.briefingDue(game)) { openBriefingSheet(); return; }
   }, 280);
 }
 
@@ -1224,6 +1227,7 @@ function renderCityPanel(dir = 0) {
   panel.dataset.city = selectedCity;
   panel.style.transform = '';
   const deleg = mine ? E.delegationOf(game, selectedCity) : 'none';
+  const autoPolicy = mine ? E.autoDevPolicyOf(game, selectedCity) : 'off';
   const size = Number.isInteger(c.size) ? c.size : 0;
   const sizeKo = E.citySizeKoOf(game, selectedCity);
   const pop = E.cityPopOf(game, selectedCity);
@@ -1245,7 +1249,8 @@ function renderCityPanel(dir = 0) {
     ? `<div class="cs-deleg" role="group" aria-label="담당">
         <span class="dlg-label">담당</span>
         ${Object.entries(E.DELEGATIONS).map(([k, d]) => `<button class="dlg-chip ${deleg === k ? 'on' : ''}" data-act="deleg" data-mode="${k}" aria-pressed="${deleg === k}">${d.ko}</button>`).join('')}
-        <small>위임하면 턴이 바뀔 때 스스로 일합니다</small>
+        <button class="dlg-chip auto ${autoPolicy !== 'off' ? 'on' : ''}" data-act="autodev" data-city="${selectedCity}" aria-pressed="${autoPolicy !== 'off'}" title="자동 내정 — 턴이 바뀔 때 남은 행동력으로 이 성을 개발합니다">자동 ${autoPolicy === 'off' ? '끔' : E.autoDevPolicyShort(autoPolicy)}</button>
+        <small>위임은 턴이 바뀔 때 스스로, 자동 내정은 행동력을 써서 개발합니다</small>
       </div>`
     : '';
   panel.innerHTML = `
@@ -4323,6 +4328,167 @@ function doAdvisorPick(gid) {
   openAdvisorSheet();
 }
 
+/* ---------- 군사 브리핑 (참모의 한 달 보고) ----------
+   참모가 위험과 기회를 2~3줄로 짚고, 그 줄에서 바로 명령을 내릴 수 있게 잇는다. */
+function briefVerb(it) {
+  if (!it) return '실행';
+  if (it.kind === 'trade') return '교역';
+  if (it.kind === 'march') return '출진';
+  if (it.kind === 'special') return E.SPECIALS[it.action.special] ? E.SPECIALS[it.action.special].ko : '실행';
+  return E.COMMANDS[it.action.cmd] ? E.COMMANDS[it.action.cmd].ko : '실행';
+}
+
+function briefRowHTML(it) {
+  const lead = it.officerKo ? `${it.officerKo}에게 맡깁니다` : (it.lead || '');
+  return `<div class="bfr-row ${it.tone}">
+    <span class="bfr-ico" aria-hidden="true">${it.icon}</span>
+    <div class="bfr-main">
+      <p class="bfr-text">${esc(it.text)}</p>
+      <div class="bfr-meta">${lead ? `<span>${esc(lead)}</span>` : ''}${it.ready ? `<em>${esc(it.cost)}</em>` : `<em class="why">${esc(it.why)}</em>`}</div>
+    </div>
+    <button class="bfr-go" data-act="brief-go" data-id="${it.id}" ${it.ready ? '' : 'disabled'}>${briefVerb(it)}</button>
+  </div>`;
+}
+
+function openBriefingSheet() {
+  if (!game) return;
+  game.briefingTurn = game.turn;   // 이번 달 보고는 한 번만
+  renderBriefingSheet();
+  sfx.click();
+}
+
+function renderBriefingSheet() {
+  const b = Brief.militaryBriefing(game);
+  const sp = b.speaker;
+  const face = sp ? `<img src="${portraitURL(sp.id, gd(sp.id), 44, colorOf(game.playerId))}" alt="${esc(sp.ko)}" />` : '';
+  const role = sp ? (sp.isAdvisor ? `참모 · 지력 ${sp.int}` : '군주 · 참모 없음') : '참모 없음';
+  const ad = b.autoDev;
+  const autoBlock = `<div class="sp-block">
+      <div class="sp-block-head">자동 내정 <span>${E.autoDevCities(game).length}성 위임 중</span></div>
+      ${ad && ad.items.length ? `<div class="ad-mini">${ad.items.map((x) => `<span>${esc(x.ko)} <b>${esc(x.cmdKo)} +${fmt(x.gain)}</b></span>`).join('')}<em>${ad.turn === game.turn ? '이번 달' : `${ad.month}월`} · 행동력 ${ad.ap}</em></div>`
+      : `<p class="note">이번 달에는 자동 내정이 돌지 않았습니다.${E.autoDevCities(game).length ? '' : ' 방침을 정해 두면 턴이 바뀔 때 알아서 개발합니다.'}</p>`}
+      <button class="btn big ghost" data-act="autodev">자동 내정 설정·실행 ▶</button>
+    </div>`;
+  const rows = b.items.length
+    ? b.items.map(briefRowHTML).join('')
+    : '<p class="note">급한 곳도, 눈에 띄는 기회도 없습니다. 지금은 내정을 닦아 둘 때입니다.</p>';
+  openSheet('군사 브리핑', `
+    <div class="bfr-head">
+      ${face}
+      <div class="bfr-who"><b>${sp ? esc(sp.ko) : '군사'}</b><span>${role}</span></div>
+      <em class="bfr-date">${b.year}년 ${b.month}월</em>
+    </div>
+    <p class="bfr-line">${esc(b.line)}</p>
+    <div class="bfr-list">${rows}</div>
+    ${autoBlock}
+    <button class="btn big ghost" data-act="advisor" style="margin-top:8px">참모 임명·변경 ▶</button>`);
+}
+
+function doBriefAction(id) {
+  const it = Brief.briefingItemById(game, id);
+  if (!it) { sfx.fail(); toast('이미 해결되었거나 지금은 할 수 없는 일입니다.', 2400); return; }
+  if (it.kind === 'march') { closeSheet(); openMarchSheet(it.action.city, it.action.target); return; }
+  const res = Brief.runBriefingAction(game, it);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2800); return; }
+  sfx.ok();
+  toast(res.msg, 3200);
+  renderGame();
+  autoSave();
+  renderBriefingSheet();
+}
+
+/* ---------- 자동 내정 (방침 설정 · 실행) ---------- */
+function autoChipHTML(policy, act, cityId, current) {
+  const ko = policy === 'off' ? '끔' : E.autoDevPolicyShort(policy);
+  const full = policy === 'off' ? '자동 내정을 이 성에서 끕니다' : E.AUTO_DEV_POLICIES[policy].desc;
+  return `<button class="pick-chip ${current === policy ? 'on' : ''}" data-act="${act}" data-policy="${policy}"${cityId ? ` data-city="${cityId}"` : ''} title="${esc(full)}">${ko}</button>`;
+}
+
+let autoDevCity = null;   // 자동 내정 시트를 성에서 열었을 때 그 성
+
+function openAutoDevSheet(cityId = null) {
+  autoDevCity = cityId;
+  renderAutoDevSheet();
+  sfx.click();
+}
+
+function renderAutoDevSheet() {
+  E.ensureAutoDev(game);
+  const ad = game.autoDev;
+  const cities = E.factionCities(game, game.playerId);
+  const active = cities.filter((c) => E.autoDevPolicyOf(game, c.id) !== 'off').length;
+  const allChips = ['off', ...Object.keys(E.AUTO_DEV_POLICIES)].map((p) => autoChipHTML(p, 'autodev-all', null, ad.all)).join('');
+  const rows = cities.map((c) => {
+    const p = E.autoDevPolicyOf(game, c.id);
+    const own = Object.prototype.hasOwnProperty.call(ad.cities, c.id);
+    const choice = E.autoDevChoice(game, c.id);
+    return `<div class="ad-city ${p === 'off' ? 'off' : ''}">
+      <div class="ad-city-head"><b>${CITY_BY_ID[c.id].ko}</b><span>${p === 'off' ? '자동 내정 끔' : `${E.autoDevPolicyKo(p)}${own ? ' · 이 성만' : ''}`}${choice ? ` · 다음 ${choice.ko}` : ''}</span></div>
+      <div class="ad-chips">${['off', ...Object.keys(E.AUTO_DEV_POLICIES)].map((x) => autoChipHTML(x, 'autodev-city', c.id, p)).join('')}</div>
+    </div>`;
+  }).join('');
+  const last = ad.last;
+  const resultHTML = last && last.items.length
+    ? `<div class="ad-result">
+        <div class="ad-result-head">${last.year}년 ${last.month}월 결과 <span>행동력 ${last.ap}</span></div>
+        ${last.items.map((x) => `<div class="ad-item"><b>${esc(x.ko)}</b><span>${esc(x.cmdKo)} +${fmt(x.gain)}</span><em>${esc(x.who)}</em></div>`).join('')}
+        ${(last.blocked || []).length ? `<p class="note warn">${last.blocked.slice(0, 3).map((x) => esc(`${x.ko} — ${x.why}`)).join('<br>')}</p>` : ''}
+      </div>`
+    : '';
+  const recent = (ad.log || []).slice(0, 3).map((l) => `<div class="ad-log">${esc(l)}</div>`).join('');
+  openSheet('자동 내정', `
+    <p class="note">방침을 정해 두면 <b>턴이 바뀔 때 남은 행동력 안에서</b> 성마다 한 가지씩 알아서 개발합니다. 성의 금·식량은 비상금(금 ${fmt(E.AUTO_DEV.reserveGold)} · 식량 ${fmt(E.AUTO_DEV.reserveFood)}) 밑으로 쓰지 않고, 성마다 방침을 따로 정할 수도 있습니다.</p>
+    <div class="ad-all">
+      <div class="sp-block-head">세력 전체 방침 <span>${active}성 위임 중</span></div>
+      <div class="ad-chips">${allChips}</div>
+    </div>
+    <button class="btn big ${ad.turnEnd ? 'on' : 'ghost'}" data-act="autodev-turnend" style="margin-bottom:8px">${ad.turnEnd ? '턴 종료에 자동 실행 — 켜짐' : '턴 종료에 자동 실행 — 꺼짐'}</button>
+    <button class="btn big" data-act="autodev-run" style="margin-bottom:10px" ${active && game.actionPoints > 0 ? '' : 'disabled'}>지금 자동 내정 실행 · 행동력 ${game.actionPoints} · ${active}성</button>
+    ${resultHTML}
+    <div class="ad-cities">${rows || '<p class="note">성이 없습니다.</p>'}</div>
+    ${recent && !resultHTML ? `<div class="ad-recent"><div class="sp-block-head">최근 기록</div>${recent}</div>` : ''}
+    <p class="note">담당(내정 위임)은 행동력 없이 조금씩 올리고, 자동 내정은 행동력을 써서 장수를 붙여 올립니다. 둘을 함께 켜 두어도 됩니다.</p>`);
+}
+
+function doAutoDevRun() {
+  const res = E.runAutoDev(game, { manual: true });
+  renderGame();
+  autoSave();
+  if (!res.items.length) {
+    sfx.fail();
+    const why = (res.blocked || [])[0];
+    toast(why ? `${why.ko} — ${why.why}` : '지금은 자동으로 할 내정이 남아 있지 않습니다.', 2800);
+  } else {
+    sfx.ok();
+    toast(res.text, 3200);
+  }
+  renderAutoDevSheet();
+}
+
+function doAutoDevAll(policy) {
+  const res = E.setAutoDevAll(game, policy);
+  if (!res.ok) { sfx.fail(); toast(res.msg); return; }
+  sfx.ok(); toast(res.msg, 2200);
+  renderGame(); autoSave();
+  renderAutoDevSheet();
+}
+
+function doAutoDevCity(cityId, policy) {
+  const res = E.setAutoDevCity(game, cityId, policy);
+  if (!res.ok) { sfx.fail(); toast(res.msg); return; }
+  sfx.ok(); toast(res.msg, 2200);
+  renderGame(); autoSave();
+  renderAutoDevSheet();
+}
+
+function doAutoDevTurnEnd() {
+  const on = !game.autoDev.turnEnd;
+  const res = E.setAutoDevTurnEnd(game, on);
+  sfx.click(); toast(res.msg, 2200);
+  autoSave();
+  renderAutoDevSheet();
+}
+
 /* ---------- 정보 일람 ---------- */
 let infoTab = 'rank';
 let infoScope = 'mine';
@@ -5141,6 +5307,8 @@ function openMenu() {  openSheet('군의', `
     <button class="btn big" data-act="save-slot" data-slot="3" style="margin-bottom:8px">슬롯 3에 저장</button>
     <button class="btn big ghost" data-act="open-load" style="margin-bottom:8px">불러오기</button>
     <button class="btn big ghost" data-act="open-reports" style="margin-bottom:8px">군보</button>
+    <button class="btn big" data-act="briefing" style="margin-bottom:8px">군사 브리핑</button>
+    <button class="btn big ghost" data-act="autodev" style="margin-bottom:8px">자동 내정</button>
     <button class="btn big ghost" data-act="legion" style="margin-bottom:8px">⚔ 영웅전 · 원정</button>
     <button class="btn big ghost" data-act="diplomacy" style="margin-bottom:8px">외교 · 관직</button>
     ${game && game.pendingEvent ? '<button class="btn big ghost" data-act="open-event" style="margin-bottom:8px">달의 소식</button>' : ''}
@@ -5299,7 +5467,9 @@ function openHelp() {
     <b style="color:#e6d9b3">23. 공적·품관 임명</b> — 개발·상업·징병·훈련·등용·친교·계략·전투 승리로 장수마다 공적이 쌓입니다. 장수는 9품관(장군 직위 없음)으로 시작해 인사 → 품관 임명에서 9품관→8품관 비장군→7품관 편장군→6품관 아장군→5품관 중랑장→4품관 진북장군→3품관 정북장군→2품관 거기장군→1품관 대장군으로 오릅니다. 최대 지휘 병력(7,500→25,000)과 전투 보정(0→+18%)이 오르고 충성 +5. 행동력은 들지 않습니다.<br>
     <b style="color:#e6d9b3">24. 행동 연출</b> — 징병·훈련·개발·등용 같은 주요 명령을 실행하면 장수 초상화와 2초 도트 연출이 재생되고 저절로 닫힙니다.<br>
     <b style="color:#e6d9b3">25. 부대 편성</b> — 군사 → 부대 편성에서 성 총병력을 장수마다 나누어 맡기고(예: 하후돈 3,000 · 조인 2,000 · 나머지 예비병), 병종을 보병·기병·궁병으로 바꿉니다(금 100, 행동력 0). 병종은 서로 물고 물립니다 — <b>기병 &gt; 궁병 &gt; 보병 &gt; 기병</b>(수군은 중립). 상성에서 이기면 피해 +20%, 지면 -15%이며, 기병은 기동 +1, 궁병은 사거리 2(원거리 사격은 반격 없음), 보병은 받는 피해 -15%, 수군은 물길에서 공격·방어 +15%입니다. 균등 편성·상한 채우기·모두 해제로 한 번에 나누고, 저장한 편성 그대로 출진합니다. 성에 남긴 병력은 예비병이 되어 다음 출진·수비에 쓰입니다.<br>
-    <b style="color:#e6d9b3">26. 역사 연의</b> — 삼고초려·관도 대치·적벽의 화공·연환계·장판파·천자 봉영·손책의 강동 평정·황건의 잔당·형주 쟁탈·출사표처럼 큰 줄기의 일이 연도와 세력에 맞춰 새 달에 찾아옵니다. 선택에 따라 장수가 합류하고 충성·친밀·명성·금·식량·병력·외교가 실제로 달라집니다. 연의는 한 회차에 한 번뿐이며, 겪은 이야기는 정보 → 연의 기록에 남습니다.
+    <b style="color:#e6d9b3">26. 역사 연의</b> — 삼고초려·관도 대치·적벽의 화공·연환계·장판파·천자 봉영·손책의 강동 평정·황건의 잔당·형주 쟁탈·출사표처럼 큰 줄기의 일이 연도와 세력에 맞춰 새 달에 찾아옵니다. 선택에 따라 장수가 합류하고 충성·친밀·명성·금·식량·병력·외교가 실제로 달라집니다. 연의는 한 회차에 한 번뿐이며, 겪은 이야기는 정보 → 연의 기록에 남습니다.<br>
+    <b style="color:#e6d9b3">27. 군사 브리핑</b> — 새 달이 밝으면 참모가 위험과 기회를 두세 줄로 짚어 줍니다(☰ 군의 → 군사 브리핑에서 다시 열기). 군량·치안·국경 위험, 재야 명장·충성·수비 허술한 적 성을 짚고, 줄마다 붙은 버튼을 한 번 누르면 그 자리에서 징병·훈련·등용·포상·치안·교역·탐색이 실행됩니다. 참모가 없거나 행동력·금이 모자라면 왜 안 되는지 그 줄에 적힙니다.<br>
+    <b style="color:#e6d9b3">28. 자동 내정</b> — ☰ 군의 → 자동 내정에서 세력 전체 또는 성마다 방침(균형·금·식량·치안·징병)을 정해 둘 수 있습니다. 턴이 바뀔 때(또는 '지금 자동 내정 실행') 남은 행동력 안에서 성마다 한 가지씩 알아서 개발하고, 어느 성에서 무엇이 올랐는지 요약해 보여 줍니다. 성의 금 300·식량 500은 비상금으로 남겨 둡니다. 담당(내정 위임)은 행동력 없이 조금씩 올리는 것이라 함께 켜 두어도 됩니다.
     </p>`);
 }
 
@@ -5489,6 +5659,14 @@ function onClick(e) {
     case 'treasure-award': doTreasureAward(el.dataset.tid, el.dataset.gid); break;
     case 'treasure-revoke': doTreasureRevoke(el.dataset.tid); break;
     case 'advisor': cityCmdGroup = null; syncCmdPopover(); openAdvisorSheet(); break;
+    /* 군사 브리핑 · 자동 내정 */
+    case 'briefing': cityCmdGroup = null; syncCmdPopover(); openBriefingSheet(); break;
+    case 'brief-go': doBriefAction(el.dataset.id); break;
+    case 'autodev': cityCmdGroup = null; syncCmdPopover(); openAutoDevSheet(el.dataset.city || null); break;
+    case 'autodev-all': doAutoDevAll(el.dataset.policy); break;
+    case 'autodev-city': doAutoDevCity(el.dataset.city, el.dataset.policy); break;
+    case 'autodev-run': doAutoDevRun(); break;
+    case 'autodev-turnend': doAutoDevTurnEnd(); break;
     case 'promote-open': cityCmdGroup = null; syncCmdPopover(); openPromoteSheet(); break;
     case 'promote-do': doPromote(el.dataset.officer); break;
     case 'advisor-pick': doAdvisorPick(el.dataset.gid); break;
@@ -5629,6 +5807,8 @@ function onClick(e) {
       }
       // 미적 둔 습격 안내가 있으면 전투·시트를 닫은 김에 띄운다(습격 창을 스스로 닫았을 때는 띄우지 않는다)
       if (closedTitle !== '국경에 적이 나타났습니다') setTimeout(showPendingInvasion, 400);
+      // 시트를 닫으면 남은 달의 소식·브리핑이 있는지 다시 본다(이미 한 번 띄운 것은 플래그로 걸러진다)
+      setTimeout(queueGameNotice, 420);
       maybeDelegatedTurn();   // 시트를 닫았으면 위임 지휘를 이어 간다
       break;
     case 'diplo-open': {
@@ -5792,7 +5972,11 @@ export function boot() {
     placeCmdPopover();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeSheet(); }
+    if (e.key === 'Escape') {
+      closeSheet();
+      // ✕·배경으로 닫을 때와 같게 — 남은 달의 소식·브리핑이 있으면 이어서 띄운다(전투 중에는 두었다)
+      if (!battle) setTimeout(queueGameNotice, 420);
+    }
   });
   renderScenarios();
   show('scr-title');

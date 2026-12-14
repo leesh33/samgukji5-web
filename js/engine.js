@@ -135,6 +135,10 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
     advisorId: null,
     delegation: {},
     delegationLog: [],
+    // 자동 내정 — 방침('off'·균형·금·식량·치안·징병)과 턴 종료 실행 여부
+    autoDev: { all: 'off', cities: {}, turnEnd: true, last: null, log: [] },
+    // 군사 브리핑을 이번 달에 보여 주었는지(턴 번호로 기억한다)
+    briefingTurn: 0,
     ricePrice: RICE_BASE,
     stats: { battles: 0, wins: 0, duels: 0, duelWins: 0, captured: 0, recruited: 0, executed: 0, released: 0, trades: 0, treasureFound: 0 },
   };
@@ -1940,6 +1944,198 @@ export function runDelegations(state, rng = rngOf(state)) {
   }
   bumpRng(state, 2);
   return notes;
+}
+
+/* ---------- 자동 내정 (방침을 정해 두고 맡기는 개발) ----------
+ * 성이 늘면 매달 같은 내정을 손으로 반복하는 일이 번거롭다. 성마다, 또는 세력 전체에
+ * 방침(균형·금·식량·치안·징병)을 정해 두면 턴이 바뀔 때(또는 '자동 내정 실행') 남은
+ * 행동력 안에서 알아서 개발한다. 담당(내정 위임)이 행동력 없이 조금씩 올리는 것과 달리
+ * 자동 내정은 행동력을 써서 장수를 붙이므로, 한 달에 할 수 있는 만큼만 한다.
+ * 성의 금·식량은 비상금(금 300 · 식량 500) 밑으로 쓰지 않는다 — 급료·군량이 끊기지 않게. */
+export const AUTO_DEV_OFF = 'off';
+export const AUTO_DEV_POLICIES = {
+  balance: { ko: '균형', short: '균형', desc: '가장 뒤진 내정부터 고르게 올립니다.' },
+  gold: { ko: '금 우선', short: '금', desc: '상업을 먼저 올려 금 수입을 늘립니다.', order: ['comm', 'agri', 'water', 'order'] },
+  food: { ko: '식량 우선', short: '식량', desc: '농업과 수리를 먼저 올려 식량을 늘립니다.', order: ['agri', 'water', 'comm', 'order'] },
+  order: { ko: '치안·방어 우선', short: '치안', desc: '치안을 먼저 올려 방어와 민심을 지킵니다.', order: ['order', 'water', 'agri', 'comm'] },
+  draft: { ko: '징병 우선', short: '징병', desc: '병력이 모자라면 징병하고, 남는 힘은 훈련에 씁니다.', order: ['draft', 'train', 'agri', 'comm'] },
+};
+export const AUTO_DEV = {
+  reserveGold: 300,   // 성의 금이 이 밑으로 떨어지지 않는다(징병 값 250에 비상금을 더한 셈)
+  reserveFood: 500,
+  maxActions: 6,      // 한 번에 최대 6성까지만
+  draftRatio: 0.9,    // 주둔 상한의 90%까지는 징병한다
+  trainCap: 95,       // 훈련이 95 이상이면 더 훈련하지 않는다
+  minTroopRoom: 200,  // 병력이 이만큼은 모자라야 징병한다
+};
+const AUTO_DEV_DEV = ['agri', 'comm', 'water', 'order'];
+/* 옛 저장에 autoDev 칸이 없어도 열린다 — 없으면 '끔'으로 채운다.
+ * 이 함수는 상태의 같은 객체를 고쳐 쓴다(참조가 중간에 바뀌지 않게). */
+export function ensureAutoDev(state) {
+  const ad = state.autoDev && typeof state.autoDev === 'object' && !Array.isArray(state.autoDev)
+    ? state.autoDev
+    : (state.autoDev = {});
+  const valid = (p) => p === AUTO_DEV_OFF || !!AUTO_DEV_POLICIES[p];
+  if (typeof ad.all !== 'string' || !valid(ad.all)) ad.all = AUTO_DEV_OFF;
+  const cities = {};
+  if (ad.cities && typeof ad.cities === 'object') {
+    for (const [cid, p] of Object.entries(ad.cities)) {
+      if (!state.cities || !state.cities[cid]) continue;   // 사라진 성은 버린다
+      if (typeof p === 'string' && valid(p)) cities[cid] = p;
+    }
+  }
+  ad.cities = cities;
+  ad.turnEnd = ad.turnEnd !== false;
+  if (!ad.last || typeof ad.last !== 'object') ad.last = null;
+  if (!Array.isArray(ad.log)) ad.log = [];
+  else ad.log = ad.log.slice(0, 12);
+  return ad;
+}
+/* 이 성에 적용되는 방침 — 성별 지정이 있으면 그것, 없으면 세력 전체 방침 */
+export function autoDevPolicyOf(state, cityId) {
+  const ad = ensureAutoDev(state);
+  return Object.prototype.hasOwnProperty.call(ad.cities, cityId) ? ad.cities[cityId] : ad.all;
+}
+export function autoDevPolicyKo(policy) {
+  return AUTO_DEV_POLICIES[policy] ? AUTO_DEV_POLICIES[policy].ko : '끔';
+}
+export function autoDevPolicyShort(policy) {
+  return AUTO_DEV_POLICIES[policy] ? AUTO_DEV_POLICIES[policy].short : '끔';
+}
+/* 자동 내정이 도는 성 목록 — 켜진 성만 */
+export function autoDevCities(state) {
+  return factionCities(state, state.playerId).filter((c) => autoDevPolicyOf(state, c.id) !== AUTO_DEV_OFF);
+}
+export function setAutoDevAll(state, policy) {
+  if (policy !== AUTO_DEV_OFF && !AUTO_DEV_POLICIES[policy]) return { ok: false, msg: '알 수 없는 방침입니다.' };
+  const ad = ensureAutoDev(state);
+  ad.all = policy;
+  const msg = policy === AUTO_DEV_OFF
+    ? '자동 내정을 세력 전체에서 껐습니다.'
+    : `자동 내정 방침을 세력 전체 '${AUTO_DEV_POLICIES[policy].ko}'로 정했습니다.`;
+  log(state, msg);
+  return { ok: true, msg, policy };
+}
+export function setAutoDevCity(state, cityId, policy) {
+  const c = state.cities[cityId];
+  if (!c || c.owner !== state.playerId) return { ok: false, msg: '아군 성이 아닙니다.' };
+  if (policy !== AUTO_DEV_OFF && !AUTO_DEV_POLICIES[policy]) return { ok: false, msg: '알 수 없는 방침입니다.' };
+  const ad = ensureAutoDev(state);
+  ad.cities[cityId] = policy;
+  const msg = policy === AUTO_DEV_OFF
+    ? `${cityName(cityId)}은(는) 자동 내정에서 뺐습니다.`
+    : `${cityName(cityId)}의 자동 내정 방침을 '${AUTO_DEV_POLICIES[policy].ko}'로 정했습니다.`;
+  log(state, msg);
+  return { ok: true, msg, policy, cityId };
+}
+export function setAutoDevTurnEnd(state, on) {
+  const ad = ensureAutoDev(state);
+  ad.turnEnd = !!on;
+  const msg = on ? '턴이 바뀔 때 자동 내정을 실행합니다.' : '턴이 바뀌어도 자동 내정을 저절로 실행하지 않습니다(직접 실행만).';
+  log(state, msg);
+  return { ok: true, msg, turnEnd: ad.turnEnd };
+}
+/* 성의 내정 여유 — 상한까지 남은 자리 */
+function autoDevRoomOf(state, c) {
+  const cap = cityStatCap(state, c.id);
+  const ocap = cityStatCap(state, c.id, 'order');
+  return { agri: cap - c.agri, comm: cap - c.comm, water: cap - c.water, order: ocap - c.order };
+}
+/* 징병할 형편인가 — 병력이 상한에 가깝지 않고, 비상금을 남기고도 금·식량이 있는가 */
+function autoDevDraftReady(state, c) {
+  const capT = cityTroopsCap(state, c.id);
+  if (capT - c.troops < AUTO_DEV.minTroopRoom) return false;
+  if (c.troops >= Math.round(capT * AUTO_DEV.draftRatio)) return false;
+  if (c.gold < 250 + AUTO_DEV.reserveGold) return false;
+  if (c.food < 400 + AUTO_DEV.reserveFood) return false;
+  return true;
+}
+/* 이 성이 방침대로 지금 할 일 — 없으면 null */
+export function autoDevChoice(state, cityId) {
+  const c = state.cities[cityId];
+  if (!c || c.owner !== state.playerId) return null;
+  const policy = autoDevPolicyOf(state, cityId);
+  const p = AUTO_DEV_POLICIES[policy];
+  if (!p) return null;
+  const room = autoDevRoomOf(state, c);
+  const seq = p.order;
+  if (!seq) {
+    // 균형 — 상한까지 남은 자리가 가장 넓은(비율) 수치부터. 비율이 같으면 농업·상업·수리·치안 순
+    const cap = cityStatCap(state, c.id);
+    const ocap = cityStatCap(state, c.id, 'order');
+    let best = null;
+    for (const k of AUTO_DEV_DEV) {
+      if (room[k] <= 0) continue;
+      const ratio = room[k] / Math.max(1, k === 'order' ? ocap : cap);
+      if (!best || ratio > best.ratio + 1e-9) best = { k, ratio };
+    }
+    if (best) return { cmd: best.k, ko: COMMANDS[best.k].ko, room: room[best.k], policy };
+    if (c.train < AUTO_DEV.trainCap) return { cmd: 'train', ko: COMMANDS.train.ko, room: 0, policy };
+    return null;
+  }
+  for (const cmd of seq) {
+    if (cmd === 'draft') {
+      if (autoDevDraftReady(state, c)) return { cmd, ko: COMMANDS.draft.ko, room: 0, policy };
+      continue;
+    }
+    if (cmd === 'train') {
+      if (c.train < AUTO_DEV.trainCap) return { cmd, ko: COMMANDS.train.ko, room: 0, policy };
+      continue;
+    }
+    if (room[cmd] > 0) return { cmd, ko: COMMANDS[cmd].ko, room: room[cmd], policy };
+  }
+  return null;
+}
+/* 자동 내정 실행 — 남은 행동력 안에서, 비상금을 남기고, 성마다 한 가지씩 */
+export function runAutoDev(state, opts = {}) {
+  if (!state || !state.playerId) return { ok: false, items: [], text: '', ap: 0, blocked: [] };
+  const ad = ensureAutoDev(state);
+  const empty = { ok: true, items: [], text: '', ap: 0, blocked: [], turn: state.turn };
+  if (!opts.manual && !ad.turnEnd) return empty;   // 저절로 돌지 않게 해 둔 경우
+  const max = Math.max(1, Math.min(AUTO_DEV.maxActions, Number(opts.maxActions) || AUTO_DEV.maxActions));
+  const items = [];
+  const blocked = [];
+  let ap = 0;
+  const snap = (c) => ({ agri: c.agri, comm: c.comm, water: c.water, order: c.order, troops: c.troops, train: c.train });
+  for (const c of factionCities(state, state.playerId)) {
+    if (items.length >= max) break;
+    const choice = autoDevChoice(state, c.id);
+    if (!choice) continue;
+    const cost = commandCost(choice.cmd);
+    if (state.actionPoints < cost) {
+      blocked.push({ cityId: c.id, ko: cityName(c.id), why: `행동력이 모자랍니다(행동력 ${state.actionPoints})` });
+      continue;
+    }
+    const officer = bestOfficer(state, c.id, COMMANDS[choice.cmd].stat);
+    if (!officer) {
+      blocked.push({ cityId: c.id, ko: cityName(c.id), why: '이번 달에 움직일 수 있는 장수가 없습니다' });
+      continue;
+    }
+    const before = snap(c);
+    const res = runCommand(state, choice.cmd, { cityId: c.id, officerId: officer.id });
+    if (!res.ok) {
+      blocked.push({ cityId: c.id, ko: cityName(c.id), why: res.msg });
+      continue;
+    }
+    const after = snap(c);
+    const key = choice.cmd === 'draft' ? 'troops' : choice.cmd;
+    const gain = Math.max(0, after[key] - before[key]);
+    items.push({
+      cityId: c.id, ko: cityName(c.id), cmd: choice.cmd, cmdKo: COMMANDS[choice.cmd].ko,
+      who: officer.ko, gain, ap: cost, msg: res.msg,
+    });
+    ap += cost;
+  }
+  const text = items.length
+    ? `자동 내정 — ${items.map((it) => `${it.ko} ${it.cmdKo} +${fmtOr(it.gain)}`).join(' · ')} (${items.length}성 · 행동력 ${ap})`
+    : '';
+  const last = { turn: state.turn, year: state.year, month: state.month, items, text, ap, blocked, manual: !!opts.manual };
+  ad.last = last;
+  if (text) {
+    ad.log = [text, ...ad.log].slice(0, 12);
+    log(state, text);
+  }
+  return { ok: true, items, text, ap, blocked, turn: state.turn, last };
 }
 
 /* ---------- 정보 일람 ---------- */
@@ -5524,6 +5720,8 @@ export function announceNewAppearances(state) {
 export function endTurnPhase2(state) {
   // 위임한 성이 스스로 일한다(행동력을 쓰지 않는다)
   runDelegations(state, rngOf(state));
+  // 자동 내정 — 방침을 정해 둔 성은 남은 행동력 안에서 스스로 개발한다(위임과 달리 행동력을 쓴다)
+  runAutoDev(state, { reason: 'turnEnd' });
   // 다른 경로(AI·위임·이벤트)로 내정이 다 채워진 성도 규모가 오른다
   checkAllCitySizeUps(state);
   // 인구 — 치안·수리가 좋을수록 수용력(내정)을 향해 는다. 인구가 늘면 주둔 상한(30%)도 따라 오른다
@@ -6050,6 +6248,7 @@ export function deserialize(json) {
   ensureAffinity(s);
   ensureTreasures(s);
   ensureDelegation(s);
+  ensureAutoDev(s);
   ensureFormationLearning(s);
   ensureHistory(s);
   ensureCitySize(s);
@@ -6061,6 +6260,7 @@ export function deserialize(json) {
   s.capitalLog = Array.isArray(s.capitalLog) ? s.capitalLog : [];
   s.revivals = Array.isArray(s.revivals) ? s.revivals : [];
   s.delegationLog = Array.isArray(s.delegationLog) ? s.delegationLog : [];
+  s.briefingTurn = Number.isFinite(Number(s.briefingTurn)) ? Number(s.briefingTurn) : 0;
   ricePriceOf(s);
   autoAdvisor(s);
   syncOffices(s);

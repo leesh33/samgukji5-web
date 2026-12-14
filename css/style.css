@@ -1821,3 +1821,58 @@ body.sheet-open .toast {
   box-shadow: 0 0 10px rgba(255, 170, 80, 0.18), var(--bevel-sm);
   image-rendering: pixelated;
 }
+
+/* ---------- 군사 브리핑 (참모의 한 달 보고) ---------- */
+.bfr-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 7px 9px; border-radius: 4px;
+  background: var(--wood-grain), linear-gradient(180deg, #2b2216, #18110a); border: 1px solid #6b4b28;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 176, 0.12); }
+.bfr-head img { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 3px; border: 1px solid #6b4b28;
+  background: #120c07; image-rendering: pixelated; }
+.bfr-who { min-width: 0; flex: 1 1 auto; }
+.bfr-who b { display: block; font-family: var(--font-head); font-size: 13px; color: var(--gold-hi); letter-spacing: 1px; }
+.bfr-who span { font-size: 9.5px; color: #a2917a; letter-spacing: 0.2px; }
+.bfr-date { font-style: normal; font-size: 10px; color: #cbbf9d; flex: 0 0 auto; }
+.bfr-line { margin: 0 0 7px; font-size: 10.5px; color: #cbbf9d; line-height: 1.6; }
+.bfr-list { display: flex; flex-direction: column; gap: 6px; }
+.bfr-row { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border-radius: 3px;
+  background: linear-gradient(180deg, #271e14, #171009); border: 1px solid #3d2c1c; border-left: 2px solid #6b6b4a; }
+.bfr-row.warn { border-left-color: #c08a3e; }
+.bfr-row.bad { border-left-color: #b1553f; }
+.bfr-row.good { border-left-color: #6f8a52; }
+.bfr-ico { flex: 0 0 auto; font-size: 15px; line-height: 1; }
+.bfr-main { flex: 1 1 auto; min-width: 0; }
+.bfr-text { margin: 0; font-size: 11px; color: #f0e2c0; line-height: 1.5; letter-spacing: 0.1px; word-break: keep-all; }
+.bfr-meta { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-top: 2px; font-size: 9px; color: #9a8f70; }
+.bfr-meta em { font-style: normal; color: #cbbf9d; border: 1px solid #4a3a24; border-radius: 2px; padding: 0 4px; }
+.bfr-meta em.why { color: #d99a86; border-color: #5d3a2c; }
+.bfr-go { flex: 0 0 auto; align-self: stretch; min-width: 52px; padding: 0 9px; border-radius: 3px;
+  font-family: var(--font-head); font-size: 11px; letter-spacing: 0.8px; color: #ffe3b4;
+  background: linear-gradient(180deg, #43311c, #271d10); border: 1px solid #6b4b28; box-shadow: var(--bevel-sm); }
+.bfr-go:disabled { opacity: 0.4; color: #b9ab86; }
+
+/* ---------- 자동 내정 ---------- */
+.ad-all { margin: 6px 0 8px; padding: 8px 9px; border-radius: 3px;
+  background: linear-gradient(180deg, #221a11, #150f09); border: 1px solid #3d2c1c; }
+.ad-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ad-chips .pick-chip { padding: 5px 9px; font-size: 10.5px; }
+.ad-cities { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 8px; }
+.ad-city { padding: 7px 9px; border-radius: 3px;
+  background: linear-gradient(180deg, #241b12, #16100a); border: 1px solid #3d2c1c; border-left: 2px solid var(--gold); }
+.ad-city.off { border-left-color: #4a4030; opacity: 0.86; }
+.ad-city-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.ad-city-head b { font-size: 12px; color: #f3e6c4; letter-spacing: 0.6px; }
+.ad-city-head span { font-size: 9.5px; color: #a2917a; }
+.ad-result { margin: 4px 0 8px; padding: 8px 9px; border-radius: 3px;
+  background: linear-gradient(180deg, #2b2418, #16110a); border: 1px solid #6b4b28; }
+.ad-result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+  font-size: 11px; color: #e6d9b3; font-weight: 600; letter-spacing: 0.6px; margin-bottom: 4px; }
+.ad-result-head span { font-size: 9.5px; color: #a2917a; font-weight: 400; }
+.ad-item { display: flex; align-items: baseline; gap: 6px; font-size: 10.5px; color: #cbbf9d; padding: 2px 0; }
+.ad-item b { color: #ffe3b4; font-weight: 600; }
+.ad-item em { font-style: normal; margin-left: auto; font-size: 9px; color: #9a8f70; }
+.ad-mini { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+.ad-mini span { font-size: 9.5px; color: #cbbf9d; border: 1px solid #4a3a24; border-radius: 2px; padding: 1px 5px; background: rgba(60, 44, 22, 0.45); }
+.ad-mini span b { color: #ffe3b4; font-weight: 600; }
+.ad-mini em { font-style: normal; font-size: 9px; color: #9a8f70; align-self: center; }
+.ad-recent { margin-top: 4px; }
+.ad-log { font-size: 9.5px; color: #9a8f70; line-height: 1.6; }
