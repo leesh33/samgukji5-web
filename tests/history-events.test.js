@@ -267,8 +267,7 @@ test('연의는 달을 넘기다 보면 스스로 찾아온다 — 12개월 안�
   assert.ok(['samgo', 'jeokbyeok', 'jangpanpa', 'hyeongju'].includes(seen.id), seen.id);
 });
 
-/* 화면 — 달의 소식 창이 연의를 구분해 그리고, 군의·정보에서 연의 기록을 열 수 있다 */
-test('연의 화면 — 달의 소식 배지·연의 기록 탭·군의 버튼이 붙어 있다', () => {
+/* 화면 — 달의 소식 창이 연의를 구분해 그리고, 군의·정보에서 연의 기록을 열 수 있다 */test('연의 화면 — 달의 소식 배지·연의 기록 탭·군의 버튼이 붙어 있다', () => {
   const ui = read('js/ui.js');
   const css = read('css/style.css');
   const eng = read('js/engine.js');
@@ -281,4 +280,44 @@ test('연의 화면 — 달의 소식 배지·연의 기록 탭·군의 버튼�
   assert.match(css, /\.ev-box\.ev-history/);
   assert.match(css, /\.hi-row/);
   assert.match(css, /\.info-tabs\.t5/);
+});
+
+/* 10종 모두 — 조건을 채우는 시나리오·세력이 실제로 있고, 모든 선택지가 끝까지 돈다 */
+test('연의 10종 전부 — 조건을 채우는 판이 있고 모든 선택지가 정상 처리된다', () => {
+  const { SCENARIOS } = E;
+  const stateFor = (def) => {
+    for (const sc of SCENARIOS) {
+      for (const f of sc.factions) {
+        const s = E.createGame(sc.id, f.id, 9);
+        s.year = def.cond.years[0];
+        s.month = 3;
+        if (E.historyCondOk(s, def)) return { s, where: `${sc.id}/${f.id}` };
+      }
+    }
+    return null;
+  };
+  const results = [];
+  for (const def of HISTORY_EVENTS) {
+    const found = stateFor(def);
+    assert.ok(found, `${def.id} — 조건을 채우는 시나리오/세력이 없다`);
+    const ev = E.buildHistoryEvent(found.s, def.id);
+    assert.ok(ev, `${def.id} — 이벤트를 만들지 못했다`);
+    assert.equal(ev.options.length, def.options.length);
+    for (const opt of def.options) {
+      const s2 = JSON.parse(E.serialize(found.s));
+      const st = E.deserialize(JSON.stringify(s2));
+      st.pendingEvent = E.buildHistoryEvent(st, def.id);
+      const before = E.serialize(st);
+      const res = E.resolveEvent(st, opt.id);
+      assert.equal(res.ok, true, `${def.id}/${opt.id} — ${res.msg}`);
+      assert.equal(st.pendingEvent, null, `${def.id}/${opt.id} — 창이 비워져야 한다`);
+      assert.equal(E.historyFired(st, def.id), true, `${def.id}/${opt.id} — 기록`);
+      assert.ok(res.msg.length > 8, `${def.id}/${opt.id} — 결과 문구가 없다`);
+      const after = E.serialize(st);
+      assert.notEqual(before, after, `${def.id}/${opt.id} — 상태가 조금도 바뀌지 않았다`);
+      assert.equal(CJK.test(after), false, `${def.id}/${opt.id} — 저장에 한자`);
+      results.push(`${def.id}/${opt.id}`);
+    }
+  }
+  assert.equal(results.length, HISTORY_EVENTS.reduce((n, d) => n + d.options.length, 0));
 });

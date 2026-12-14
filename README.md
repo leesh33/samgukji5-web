@@ -15,7 +15,7 @@
 - **한 회차에 한 번** — 겪은 연의는 `firedHistoryEvents`(id·고른 길·해·달)에 남아 다시 오지 않습니다. 창을 닫아 둔 채 달이 지나면 **효과 없이** 물러나고(마지막 선택지를 임의로 적용하지 않음), 조건이 남아 있으면 다음 달에 다시 찾아옵니다.
 - **세이브 호환** — 이 칸이 없는 옛 저장은 빈 배열로 채워 열리고, 문자열로 남은 옛 기록도 받아 줍니다(v13 저장 포함).
 - **연의 기록** — 정보 시트의 다섯째 탭과 군의 메뉴에서 10종을 모두 보여 주고, 겪은 것은 `겪음` 배지·고른 길·겪은 해와 달로, 아직인 것은 `아직 오지 않은 이야기` / `이번 회차에서는 지나갔습니다`로 구분합니다.
-- 검사 — `tests/history-events.test.js`(13항목 — 조건·선택지·보상·중복 방지·세이브 호환·한자 0자·화면 연결), 전체 **596 통과** · 라이브 `python3 tests/verify_history.py https://dotsamguk.vercel.app live`(세이브는 `node tests/make_history_save.mjs`)
+- 검사 — `tests/history-events.test.js`(14항목 — 조건·선택지·보상·중복 방지·세이브 호환·한자 0자·화면 연결·10종 전수 스윕), 전체 **597 통과** · 라이브 `python3 tests/verify_history.py https://dotsamguk.vercel.app live`(세이브는 `node tests/make_history_save.mjs`)
 
 ## 🎬 1.0.1 iOS 앱 — 앱 평점 · 보상형 광고(AdMob)
 
