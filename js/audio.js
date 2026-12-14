@@ -357,7 +357,7 @@ export const bgm = {
     if (!THEMES[name]) return false;
     state.theme = name;
     if (!unlock()) return false;
-    if (settings.bgm <= 0 || settings.muted) { state.playing = true; return true; }
+    if (settings.bgm <= 0 || settings.muted) { state.playing = false; return true; }
     if (state.playing && timer) return true;
     state.playing = true;
     state.step = 0;
@@ -389,9 +389,23 @@ if (typeof window !== 'undefined') {
 export const sound = {
   settings: () => ({ ...settings }),
   theme: () => state.theme,
-  setMuted(v) { settings.muted = !!v; writeSoundSettings(store(), settings); applyVolumes(); if (!settings.muted) unlock(); return settings.muted; },
+  setMuted(v) {
+    settings.muted = !!v;
+    writeSoundSettings(store(), settings);
+    applyVolumes();
+    if (!settings.muted) { unlock(); if (state.theme && !state.playing) bgm.play(state.theme); }
+    return settings.muted;
+  },
   toggleMute() { return sound.setMuted(!settings.muted); },
-  setBgm(v) { settings.bgm = clamp01(v); writeSoundSettings(store(), settings); applyVolumes(); return settings.bgm; },
+  setBgm(v) {
+    settings.bgm = clamp01(v);
+    writeSoundSettings(store(), settings);
+    applyVolumes();
+    // 볼륨을 0에서 올리면 멈춰 있던 테마가 다시 흐른다
+    if (settings.bgm > 0 && !settings.muted && state.theme && !state.playing) bgm.play(state.theme);
+    if (settings.bgm <= 0 && state.playing) { state.playing = false; stopTicker(); }
+    return settings.bgm;
+  },
   setSfx(v) { settings.sfx = clamp01(v); writeSoundSettings(store(), settings); applyVolumes(); return settings.sfx; },
   unlock,
   isUnlocked: () => unlocked,
