@@ -1,5 +1,5 @@
 /* UI — 화면 전환 · 지도 · 내정 · 전술전투 · 일기토 */
-import { CITIES, CITY_BY_ID, CITY_SIZES, GENERAL_BY_ID, SCENARIOS, FORMATIONS, REGIONS, FACTION_COLORS, CUSTOM_COLORS, CUSTOM_MARKS, PORTRAIT_HATS, PORTRAIT_BEARDS, PORTRAIT_SKINS, SKILLS, FORMATION_GROUPS, CORE_FORMATIONS, formationGroup, formationRelation, formationCounterText } from './data.js';
+import { CITIES, CITY_BY_ID, CITY_SIZES, GENERAL_BY_ID, SCENARIOS, FORMATIONS, REGIONS, FACTION_COLORS, CUSTOM_COLORS, CUSTOM_MARKS, PORTRAIT_HATS, PORTRAIT_BEARDS, PORTRAIT_SKINS, SKILLS, SPECIALTIES, SPECIALTY_ROLES, specialtiesOf, specialtyKo, FORMATION_GROUPS, CORE_FORMATIONS, formationGroup, formationRelation, formationCounterText } from './data.js';
 import { formationSVG, drawFormation, DIR_KO } from './formation-art.js';
 import * as E from './engine.js';
 import * as B from './battle.js';
@@ -529,8 +529,9 @@ function renderCustomBody() {
     </div>
 
     <div class="cst-sec">
-      <label>특기</label>
+      <label>병법 성향</label>
       <div class="chip-row">${CUSTOM_SKILLS.map((k) => `<button class="pick-chip ${d.skill === k ? 'on' : ''}" data-act="cst-skill" data-v="${k}">${SKILLS[k].ko}</button>`).join('')}</div>
+      <p class="note">전장에서 즐겨 쓰는 병법입니다. 고유 특기는 능력치와 병과로 정해집니다.</p>
     </div>
 
     <div class="cst-sec">
@@ -1287,7 +1288,7 @@ function officerRowHTML(g, actionAct, extra = '', disabledHint = '') {
   return `<button class="officer-row ${done ? 'done' : ''}" data-act="${actionAct}" data-officer="${g.id}" ${done ? 'disabled' : ''}>
     <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
     <div class="or-main">
-      <div class="or-name">${t.ko} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+      <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
       <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>정<b>${t.pol}</b></span><span>매<b>${t.cha}</b></span><span>충<b>${g.loyalty}</b></span><span>친<b>${E.affinityOf(game, g.id)}</b></span></div>
       <div class="or-rankline">
         <span class="or-rank ${rk.canPromote ? 'up' : ''}">${rk.ko}</span>
@@ -1301,6 +1302,37 @@ function officerRowHTML(g, actionAct, extra = '', disabledHint = '') {
 function skillName(id) {
   const map = { hwagye: '화계', hollan: '혼란', gomu: '고무', chiryo: '치료', jeogyeok: '저격', dolgyeok: '돌격', cheolbyeok: '철벽', sujeon: '수전', sinsan: '신산', tongsol: '통솔', yongmaeng: '용맹', wieom: '위엄', indeok: '인덕', gyeonsu: '견수', hogwi: '호위', bigyeok: '비장', pokgyeok: '폭격' };
   return map[id] || id;
+}
+
+/* ---------- 고유 특기 칩 ----------
+ * 장수 카드·상세·전장에서 특기를 아이콘 + 한글 이름 + 짧은 설명(툴팁)으로 보여 준다.
+ * 390px 폭에서도 줄바꿈·넘침이 없게 칩은 한 줄 안에서 접히고, 이름은 두 글자로 짧다. */
+function specChipHTML(id, extra = '') {
+  const s = SPECIALTIES[id];
+  if (!s) return '';
+  return `<span class="sp-chip role-${s.role}${extra ? ' ' + extra : ''}" title="${s.ko} — ${s.desc}" aria-label="특기 ${s.ko} — ${s.desc}"><i aria-hidden="true">${s.icon}</i>${s.ko}</span>`;
+}
+
+function specChipsHTML(t, extra = '') {
+  if (!t) return '';
+  const ids = specialtiesOf(t);
+  if (!ids.length) return '';
+  return `<span class="sp-chips${extra ? ' ' + extra : ''}">${ids.map((id) => specChipHTML(id)).join('')}</span>`;
+}
+
+/* 장수 카드의 병과·특기 줄 — 병과 칩 뒤에 특기 칩을 붙인다 */
+function orTagHTML(t) {
+  return `<span class="or-tag">${t.arms}</span>${specChipsHTML(t, 'or-spec')}`;
+}
+
+/* 장수 상세의 특기 설명 한 줄 */
+function specDescHTML(t) {
+  const ids = specialtiesOf(t);
+  if (!ids.length) return '';
+  return `<div class="gd-specdesc">${ids.map((id) => {
+    const s = SPECIALTIES[id];
+    return `<div><b><i aria-hidden="true">${s.icon}</i> ${s.ko}</b><em>${SPECIALTY_ROLES[s.role] || ''}</em> ${s.desc}</div>`;
+  }).join('')}</div>`;
 }
 
 let sheetCommandType = null;
@@ -1330,7 +1362,7 @@ function openCommandSheet(type, cityId) {
       const bef = E.befriendCheck(game, g.id).ok;
       return `<div class="officer-row hire">
         <img src="${portraitURL(g.id, t, 40, '#444')}" alt="${t.ko}" />
-        <div class="or-main"><div class="or-name">${t.ko} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+        <div class="or-main"><div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>매<b>${t.cha}</b></span></div>
         <div class="or-stats"><span>친밀 <b>${aff}</b> ${E.affinityLabel(aff)}</span><span>등용 성공률 <b>${chance}%</b></span></div></div>
         <div class="pw-btns">
@@ -1397,7 +1429,7 @@ function openFocusSearchSheet(cityId) {
     const chance = Math.round(g.chance * 100);
     return `<div class="officer-row hire">
       <img src="${portraitURL(g.id, g, 40, '#444')}" alt="${g.ko}" />
-      <div class="or-main"><div class="or-name">${g.ko} <span class="or-tag">${g.arms}·${skillName(g.skill)}</span></div>
+      <div class="or-main"><div class="or-name">${g.ko} ${orTagHTML(g)}</div>
       <div class="or-stats"><span>통<b>${g.lead}</b></span><span>무<b>${g.war}</b></span><span>지<b>${g.int}</b></span><span>매<b>${g.cha}</b></span></div>
       <div class="or-stats"><span>${g.cityKo}<b>${g.ownerName}</b></span><span>친밀 <b>${g.affinity}</b></span><span>승낙 <b>${chance}%</b></span></div></div>
       <div class="pw-btns"><button class="pw-btn rec" data-act="focus-do" data-gid="${g.id}" data-city="${cityId}" ${blocked ? 'disabled' : ''}>초빙</button></div>
@@ -1460,7 +1492,7 @@ function renderFormationLearnSheet() {
     return `<button class="officer-row learn ${owns ? 'done' : ''}" data-act="learn-do" data-officer="${g.id}" ${blocked ? 'disabled' : ''}>
       <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
-        <div class="or-name">${t.ko} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+        <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>통솔<b>${t.lead}</b></span><span>지력<b>${t.int}</b></span><span>${owns ? '주력 진형' : '숙련도'}</span></div>
         <div class="learn-bar ${owns ? 'full' : ''}"><div class="learn-gauge"><i style="width:${Math.max(owns ? 100 : mastery, 3)}%"></i></div><em>${owns ? '익힘' : `${mastery}/100`}</em></div>
       </div>
@@ -1670,7 +1702,7 @@ function renderMoveSheet() {
     return `<button class="officer-row ${done ? 'done' : ''} ${on ? 'picked' : ''}" data-act="mv-gen" data-officer="${g.id}" ${done ? 'disabled' : ''}>
       <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
-        <div class="or-name">${t.ko}${g.id === lordId ? ' <i class="mv-lord">군주</i>' : ''} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+        <div class="or-name">${t.ko}${g.id === lordId ? ' <i class="mv-lord">군주</i>' : ''} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>충<b>${g.loyalty}</b></span></div>
       </div>
       <div class="or-go">${done ? '완료' : on ? '선택됨' : '선택'}</div>
@@ -1740,7 +1772,7 @@ function renderTalkSheet() {
     return `<button class="officer-row ${off ? 'done' : ''}" data-act="talk-go" data-officer="${g.id}" ${off ? 'disabled' : ''}>
       <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
-        <div class="or-name">${t.ko} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+        <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>매력 <b>${t.cha}</b></span><span>충성 <b>${g.loyalty}</b></span></div>
         <div class="or-loy"><div class="loy-bar"><i style="width:${g.loyalty}%"></i></div><span>${g.loyalty}/100</span></div>
       </div>
@@ -1769,7 +1801,7 @@ function renderTalkScene(gid, res) {
       <div class="talk-who">
         <img src="${portraitURL(gid, t, 64, colorOf(game.playerId))}" alt="${t.ko}" />
         <div style="flex:1">
-          <div class="talk-name">${t.ko} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+          <div class="talk-name">${t.ko} ${orTagHTML(t)}</div>
           <div class="talk-loy">충성 <b>${res.before}</b> → <b class="up">${res.after}</b><em>+${res.gain}</em></div>
           <div class="loy-bar"><i style="width:${res.after}%"></i></div>
         </div>
@@ -1853,7 +1885,7 @@ function renderArmySheet() {
     return `<div class="rg-card ${cur ? '' : 'empty'}" data-gid="${row.gid}">
       <div class="rg-head">
         <img src="${portraitURL(row.gid, t, 34, colorOf(game.playerId))}" alt="${row.ko}" />
-        <div class="rg-id"><b>${row.ko}</b><span>${row.rankKo} · 지휘 ${fmt(row.cap)}</span></div>
+        <div class="rg-id"><b>${row.ko}</b><span>${row.rankKo} · 지휘 ${fmt(row.cap)}</span>${specChipsHTML(t, 'rg-spec')}</div>
         <div class="rg-arms" role="group" aria-label="${row.ko} 병종">${armHTML}</div>
       </div>
       <input class="rg-slider" type="range" data-act="reorg-slide" data-gid="${row.gid}"
@@ -2535,6 +2567,7 @@ function unitInfoHTML(u) {
       <div class="bu-name"><b>${u.name}</b> <span>${fmt(u.troops)} · 사기 ${Math.round(u.morale)}</span>${u.acted ? ' <i class="bu-done">행동 완료</i>' : ''}${u.confused > 0 ? ' <i class="bu-chaos">혼란</i>' : ''}</div>
       <div class="bu-form">${f.ko} <em class="fg-${grp ? grp.id : 'none'}">${grp ? grp.ko + '진' : ''}</em> · 사거리 ${B.attackRange(u)} · ${dirKo}쪽을 바라봄</div>
       <div class="bu-arm"><b class="arm-${arm}">${arm}</b> ${B.armTraitText(arm)}</div>
+      ${B.skillsOf(u).length ? `<span class="sp-chips bu-spec">${B.skillsOf(u).map((id) => specChipHTML(id)).join('')}</span>` : ''}
       ${rk ? `<div class="bu-rank">품관 <b>${rk.ko}</b> · 지휘 상한 ${fmt(rk.cap)}</div>` : ''}
       <div class="bu-ct">${rel}</div>
     </div>
@@ -2659,7 +2692,11 @@ function battleTap(clientX, clientY) {
     if (u && u.side !== my) {
       const seed = Math.floor(Math.random() * 99999);
       const r = B.attack(battle, battleSel, u, seed);
-      if (r.ok) { sfx.hit(); battleMode = null; }
+      if (r.ok) {
+        sfx.hit(); battleMode = null;
+        // 고유 특기가 발동했으면 전장 로그 위에 한 줄로 띄운다
+        if (r.skillTags && r.skillTags.length) toast(r.skillTags.join(' '), 1600);
+      }
       renderBattle();
       checkBattleOver();
     }
@@ -2670,7 +2707,12 @@ function battleTap(clientX, clientY) {
     if (u) {
       const seed = Math.floor(Math.random() * 99999);
       const r = B.tactic(battle, battleSel, u, kind, seed);
-      if (r.ok) { sfx.tactic(); battleMode = null; toast(r.lines && r.lines[0] ? r.lines[0] : '계략', 1500); }
+      if (r.ok) {
+        sfx.tactic(); battleMode = null;
+        const line = r.lines && r.lines[0] ? r.lines[0] : '계략';
+        const m = r.success ? line.match(/\[특기 발동![^\]]*\]/) : null;
+        toast(m ? m[0] : line, m ? 1700 : 1500);
+      }
     }
     renderBattle();
     checkBattleOver();
@@ -3355,7 +3397,7 @@ function renderPlotSheet() {
     return `<button class="officer-row ${on ? 'picked' : ''} ${g.acted ? 'done' : ''}" data-act="plot-gen" data-officer="${g.id}" ${g.acted ? 'disabled' : ''}>
       <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
-        <div class="or-name">${t.ko} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+        <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>지 <b>${t.int}</b></span><span>충 <b>${g.loyalty}</b></span><span>성공률 <b>${chance}%</b></span></div>
       </div>
       <div class="or-go">${g.acted ? '완료' : on ? '파견' : '선택'}</div>
@@ -3593,7 +3635,7 @@ function openAdvisorSheet() {
     <button class="officer-row ${g.id === cur ? 'picked' : ''}" data-act="advisor-pick" data-gid="${g.id}">
       <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
-        <div class="or-name">${t.ko} ${g.id === cur ? '<i class="mv-lord">참모</i>' : ''} <span class="or-tag">${t.arms}·${skillName(t.skill)}</span></div>
+        <div class="or-name">${t.ko} ${g.id === cur ? '<i class="mv-lord">참모</i>' : ''} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>지력 <b>${t.int}</b></span><span>정치 <b>${t.pol}</b></span><span>충성 <b>${g.loyalty}</b></span></div>
       </div>
       <div class="or-go">${g.id === cur ? '재임 중' : `+${Math.max(2, Math.min(8, Math.round((t.int - 55) / 6)))}%`}</div>
@@ -4250,7 +4292,7 @@ function openGeneralDetail(gid) {
       <div class="gd-id">
         <div class="gd-name">${t.ko}</div>
         <div class="gd-sub"><b style="color:${fac ? fac.color : '#9a8f7a'}">${fac ? fac.name + '군' : '재야'}</b>${city ? ` · ${city.ko} 주둔` : ''}</div>
-        <div class="gd-tags"><span${arm !== baseArm ? ' class="chg"' : ''}>${arm}</span><span>${skillName(t.skill)}</span></div>
+        <div class="gd-tags"><span${arm !== baseArm ? ' class="chg"' : ''}>${arm}</span>${specChipsHTML(t, 'gd-specs')}</div>
         <div class="gd-status ${statusCls}">${status}</div>
       </div>
     </div>
@@ -4266,6 +4308,8 @@ function openGeneralDetail(gid) {
       <div class="gd-row"><span>병종</span><b>${arm}${arm !== baseArm ? ` <em>원래 ${baseArm}</em>` : ''}</b></div>
       ${isMine ? `<div class="gd-row"><span>편성 병력</span><b>${own ? `${fmt(own)}명` : '없음'} <em>예비 ${fmt(reserve)}</em></b></div>` : ''}
       <div class="gd-row"><span>보유 보물</span><b class="gd-treasures">${trList.length ? trList.map((x) => `${x.ko} <em>${E.treasureBonusText(x)}</em>`).join('<br>') : '없음'}</b></div>
+      <div class="gd-row"><span>특기</span><b class="gd-spec-line">${specialtiesOf(t).map((id) => specChipHTML(id, 'big')).join('') || '없음'}</b></div>
+      ${specDescHTML(t)}
       <div class="gd-row"><span>주력 진형</span><b class="gd-forms">${formHTML || '어린'}</b></div>
     </div>
     ${canUp.ok ? `<button class="btn big promote" data-act="promote-do" data-officer="${gid}" style="margin-top:10px">${E.withJosa(rk.next.ko, '로')} 임명</button>` : ''}

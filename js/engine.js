@@ -1,10 +1,15 @@
 /* 삼국 한 턴 — 게임 엔진 (DOM 비의존, node 테스트 가능) */
-import { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_OWNERS, TREASURE_STAT_KO, CITY_SIZES, CITY_SIZE_MAX, CITY_SIZE_SEED, citySize, citySizeKo, sizeCap, statCap, ORDER_CAP, sizeDraftMul, sizeIncomeMul, sizeTroopCap, sizePopCap, popTroopCap, cityTroopCapOf, cityPopCeilOf, seedCityPop, TROOP_POP_RATIO } from './data.js';
+import { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, SPECIALTIES, specialtiesOf, specialtyKo, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_OWNERS, TREASURE_STAT_KO, CITY_SIZES, CITY_SIZE_MAX, CITY_SIZE_SEED, citySize, citySizeKo, sizeCap, statCap, ORDER_CAP, sizeDraftMul, sizeIncomeMul, sizeTroopCap, sizePopCap, popTroopCap, cityTroopCapOf, cityPopCeilOf, seedCityPop, TROOP_POP_RATIO } from './data.js';
 import { pickTalkLine, talkStyleOf } from './talk.js';
 
 export const SAVE_VERSION = 14;
 export const MAX_ARMY = 5;
 export const MAX_OFFICERS_PER_CITY = 12;
+
+/* 장수가 고유 특기를 가졌는가 — 내정·등용·계략이 전투와 같은 판정을 쓴다 */
+function hasSp(g, id) {
+  return !!g && specialtiesOf(g).includes(id);
+}
 
 /* ---------- 장수 조회 (정적 + 신군주가 만든 장수) ---------- */
 export function generalOf(state, gid) {
@@ -2227,11 +2232,15 @@ export function plotChance(state, fromCityId, toCityId, kind, gid) {
   const theirs = cityBestInt(state, toCityId);
   let c = 0.42 + (myInt - theirs) / 190;
   if (t && t.skill === 'sinsan') c += 0.12;
+  if (hasSp(t, 'sp_sinsan')) c += 0.06;    // 신산 — 모략을 다루는 장수
+  if (hasSp(t, 'sp_cheokbo')) c += 0.06;   // 첩보 — 발이 빠른 사람
   if (kind === 'scout') c += 0.1;
   if (kind === 'rumor') c += 0.04;
   c += advisorBonus(state); // 참모의 조언
   const best = generalsInCity(state, toCityId).map((g) => generalOf(state, g.id)).find((x) => x && x.skill === 'sinsan');
   if (best) c -= 0.08;
+  const defSp = generalsInCity(state, toCityId).some((g) => hasSp(generalOf(state, g.id), 'sp_sinsan'));
+  if (defSp) c -= 0.05;                    // 적 성에 신산이 앉아 있으면 계략이 덜 먹힌다
   return clamp(c, 0.15, 0.95);
 }
 
@@ -2775,6 +2784,8 @@ export function hireChance(state, cityId, gid, officerGid) {
   }
   if (lord && lord.skill === 'indeok') c += 0.05;
   if (t.skill === 'indeok') c += 0.02;
+  if (officer && hasSp(officer, 'sp_induk')) c += 0.05;   // 인덕 특기를 가진 사자
+  if (hasSp(t, 'sp_induk')) c += 0.03;                     // 대상도 인덕이면 마음이 열린다
   // 인덕 보정까지 더해도 재야 낯섦(친밀 40 미만) 구간은 12%를 넘지 않는다
   if (isFree && aff < 40) c = Math.min(c, 0.12);
   return clamp(c, 0.01, isFree ? 0.9 : 0.6);
@@ -2968,9 +2979,10 @@ export function runCommand(state, type, opts) {
       const before = c.agri;
       gain = 2 + Math.floor(t.pol / 26) + randInt(rng, 0, 2);
       if (t.skill === 'indeok') gain += 1;
+      if (hasSp(t, 'sp_naejeong')) gain = Math.round(gain * 1.15);
       c.agri = clamp(c.agri + Math.min(gain, Math.max(0, cap - c.agri)), 0, cap);
       gain = c.agri - before;
-      msg = `${withJosa(t.ko, '이')} ${cityName(c.id)}의 농업을 ${gain} 올렸습니다. (농업 ${c.agri})`;
+      msg = `${withJosa(t.ko, '이')} ${cityName(c.id)}의 농업을 ${gain} 올렸습니다. (농업 ${c.agri})${hasSp(t, 'sp_naejeong') ? ' [특기 발동! 내정]' : ''}`;
       fxLine = `${withJosa(t.ko, '이')} ${cityName(c.id)}의 논밭을 일궜습니다!`;
       fxDelta = `농업 +${gain}`;
       break;
@@ -2978,20 +2990,23 @@ export function runCommand(state, type, opts) {
     case 'comm': {
       const before = c.comm;
       gain = 2 + Math.floor(t.pol / 26) + randInt(rng, 0, 2);
+      if (hasSp(t, 'sp_naejeong')) gain = Math.round(gain * 1.15);
       c.comm = clamp(c.comm + Math.min(gain, Math.max(0, cap - c.comm)), 0, cap);
       gain = c.comm - before;
-      msg = `${withJosa(t.ko, '이')} ${cityName(c.id)}의 상업을 ${gain} 올렸습니다. (상업 ${c.comm})`;
+      msg = `${withJosa(t.ko, '이')} ${cityName(c.id)}의 상업을 ${gain} 올렸습니다. (상업 ${c.comm})${hasSp(t, 'sp_naejeong') ? ' [특기 발동! 내정]' : ''}`;
       fxLine = `${withJosa(t.ko, '이')} ${cityName(c.id)}의 저잣거리를 열었습니다!`;
       fxDelta = `상업 +${gain}`;
       break;
     }
     case 'order': {
       const before = c.order;
+      const govern = hasSp(t, 'sp_tongchi');
       gain = 3 + Math.floor(t.pol / 22) + randInt(rng, 0, 2);
+      if (govern) gain = Math.round(gain * 1.15);
       c.order = clamp(c.order + Math.min(gain, Math.max(0, orderCap - c.order)), 0, orderCap);
       gain = c.order - before;
-      c.def = clamp(c.def + 1, 20, 99);
-      msg = `${withJosa(t.ko, '이')} 치안을 ${gain} 올렸습니다. (치안 ${c.order})`;
+      c.def = clamp(c.def + (govern ? 2 : 1), 20, 99);
+      msg = `${withJosa(t.ko, '이')} 치안을 ${gain} 올렸습니다. (치안 ${c.order})${govern ? ' [특기 발동! 통치]' : ''}`;
       fxLine = `${withJosa(t.ko, '이')} 성 안팎을 순찰해 민심을 다독였습니다.`;
       fxDelta = `치안 +${gain}`;
       break;
@@ -2999,9 +3014,10 @@ export function runCommand(state, type, opts) {
     case 'water': {
       const before = c.water;
       gain = 3 + Math.floor(t.int / 22) + randInt(rng, 0, 2);
+      if (hasSp(t, 'sp_naejeong')) gain = Math.round(gain * 1.15);
       c.water = clamp(c.water + Math.min(gain, Math.max(0, cap - c.water)), 0, cap);
       gain = c.water - before;
-      msg = `${withJosa(t.ko, '이')} 수리 시설을 정비했습니다. (수리 ${c.water})`;
+      msg = `${withJosa(t.ko, '이')} 수리 시설을 정비했습니다. (수리 ${c.water})${hasSp(t, 'sp_naejeong') ? ' [특기 발동! 내정]' : ''}`;
       fxLine = `${withJosa(t.ko, '이')} 물길과 둑을 손봤습니다!`;
       fxDelta = `수리 +${gain}`;
       break;
@@ -3011,9 +3027,11 @@ export function runCommand(state, type, opts) {
       const want = Math.round((900 + Math.floor(t.lead * 4)) * sizeDraftMul(c.size));
       const add = Math.min(want, Math.max(0, cityTroopsCap(state, c.id) - c.troops));
       if (add <= 0) return { ok: false, msg: troopCapWhy(state, c.id) };
-      c.gold -= 250; c.food -= 400;
-      c.troops += add; c.order = clamp(c.order - 3, 0, orderCap); c.train = clamp(c.train - 6, 10, 100);
-      msg = `${withJosa(t.ko, '이')} 병사 ${add.toLocaleString()}명을 모았습니다. (병력 ${c.troops.toLocaleString()}${sizeDraftMul(c.size) > 1 ? ` · ${citySize(c.size).ko} 보정` : ''})`;
+      // 징병 특기 — 적게 들이고 성을 덜 어지럽힌다(모병 효율)
+      const recruiter = hasSp(t, 'sp_jibyeong');
+      c.gold -= recruiter ? 200 : 250; c.food -= recruiter ? 320 : 400;
+      c.troops += add; c.order = clamp(c.order - (recruiter ? 2 : 3), 0, orderCap); c.train = clamp(c.train - (recruiter ? 3 : 6), 10, 100);
+      msg = `${withJosa(t.ko, '이')} 병사 ${add.toLocaleString()}명을 모았습니다. (병력 ${c.troops.toLocaleString()}${sizeDraftMul(c.size) > 1 ? ` · ${citySize(c.size).ko} 보정` : ''})${recruiter ? ' [특기 발동! 징병] 금·식량·치안 부담이 줄었습니다.' : ''}`;
       fxLine = `${withJosa(t.ko, '이')} 병사 ${add.toLocaleString()}명을 모았습니다!`;
       fxDelta = `병력 +${add.toLocaleString()}`;
       break;
@@ -3029,7 +3047,8 @@ export function runCommand(state, type, opts) {
       break;
     }
     case 'search': {
-      const tr = findTreasure(state, c.id, 0.12, rng);
+      const spy = hasSp(t, 'sp_cheokbo');
+      const tr = findTreasure(state, c.id, spy ? 0.18 : 0.12, rng);
       const r = rng();
       if (tr) {
         msg = `${t.ko}의 탐색으로 ${withJosa(tr.treasure.ko, '을')} 찾았습니다! (${treasureBonusText(tr.treasure)}) — 특수에서 수여할 수 있습니다.`;
@@ -3083,7 +3102,7 @@ export function runCommand(state, type, opts) {
       const before = target.loyalty || 0;
       if (before >= 100) return { ok: false, msg: `${generalOf(state, target.id).ko}의 충성도가 이미 최대(100)입니다.` };
       c.gold -= 120;
-      const inc = 8 + Math.floor(t.cha / 10) + randInt(rng, 0, 5);
+      const inc = 8 + Math.floor(t.cha / 10) + randInt(rng, 0, 5) + (hasSp(t, 'sp_induk') ? 3 : 0);
       target.loyalty = clamp(before + inc, 0, 100);
       const gained = target.loyalty - before;   // 100에서 멈춘 만큼은 빼고 알린다
       const aff = bumpAffinity(state, target.id, 5);
@@ -4042,6 +4061,8 @@ export function recruitChance(state, gid) {
   if (isLord) c -= 0.18;
   if (lord && lord.skill === 'indeok') c += 0.05;
   if (t.skill === 'indeok') c += 0.02;
+  if (lord && hasSp(lord, 'sp_induk')) c += 0.05;
+  if (hasSp(t, 'sp_induk')) c += 0.02;
   return clamp(c, 0.01, 0.9);
 }
 
@@ -4843,4 +4864,4 @@ export function trainFormation(state, cityId, studentGid, formId, teacherGid = n
 export function formationOptions(gid, state = null) {
   return formationsOf(state, gid).map((fid) => FORMATIONS[fid]).filter(Boolean);
 }
-export { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_STAT_KO };
+export { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, SPECIALTIES, specialtiesOf, specialtyKo, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_STAT_KO };

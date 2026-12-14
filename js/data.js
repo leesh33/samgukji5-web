@@ -216,6 +216,190 @@ export const SKILLS = {
   singan: { ko: '신산', desc: '계략 성공률 +30%, 계략 피해 +20%.' },
 };
 
+/* ---------- 고유 특기(스킬) ----------
+ * 384명 장수 전원이 1~2개씩 가진다. 능력치(통솔·무력·지력·정치·매력)와 병과,
+ * 그리고 역사적 캐릭터성으로 결정론적으로 배정한다 — 같은 장수는 언제나 같은 특기를 갖는다.
+ *   · 주요 명장은 SIGNATURE 표에 시그니처 조합을 직접 적는다.
+ *   · 나머지는 능력치·병과로 점수를 내어 1~2개를 고른다(derivedSpecialties).
+ * 위의 SKILLS는 병법 성향(전술 선호·기동 보정 등 엔진 내부 값)이고,
+ * SPECIALTIES는 장수 카드·상세에 칩으로 보이는 고유 특기로, 전투와 내정의 실제 수치에 걸린다.
+ * 이름·설명은 모두 순한글이다(한자 0자 규칙). */
+export const SPECIALTY_ROLES = { combat: '전투', strat: '계략', admin: '내정', support: '지원' };
+
+export const SPECIALTIES = {
+  sp_hwagong: { id: 'sp_hwagong', ko: '화공', role: 'strat', icon: '🔥', desc: '화계·수계 성공률 +12%, 화계 피해 +25% · 수계 피해 +20%.' },
+  sp_sinsan: { id: 'sp_sinsan', ko: '신산', role: 'strat', icon: '🌀', desc: '계략 성공률 +10%, 계략 피해 +12%. 적의 계략도 15% 덜 먹힌다.' },
+  sp_maebok: { id: 'sp_maebok', ko: '매복', role: 'combat', icon: '🌲', desc: '숲·산에 선 적을 치면 피해 +10%, 옆·뒤에서 기습하면 +5%.' },
+  sp_dolgyeok: { id: 'sp_dolgyeok', ko: '돌격', role: 'combat', icon: '🐎', desc: '기병이나 돌격진으로 밀어붙이면 피해 +8%.' },
+  sp_cheolbyeok: { id: 'sp_cheolbyeok', ko: '철벽', role: 'combat', icon: '🛡', desc: '받는 피해 -6%, 성 안에서는 -10%. 반격으로 받는 피해도 줄어든다.' },
+  sp_ilgito: { id: 'sp_ilgito', ko: '일기토', role: 'combat', icon: '⚔', desc: '일기토에서 체력 +12, 주는 피해 +12%.' },
+  sp_mussang: { id: 'sp_mussang', ko: '무쌍', role: 'combat', icon: '💥', desc: '둘 이상에게 둘러싸이면 공격 +8%, 반격으로 받는 피해 -12%.' },
+  sp_gungsin: { id: 'sp_gungsin', ko: '궁신', role: 'combat', icon: '🏹', desc: '궁병이 두 칸 밖에서 쏘면 피해 +12% — 반격을 받지 않는다.' },
+  sp_sujeon: { id: 'sp_sujeon', ko: '수전', role: 'combat', icon: '🌊', desc: '물 위에서 치면 피해 +8%, 물 위에서 맞으면 받는 피해 -6%.' },
+  sp_sokjeon: { id: 'sp_sokjeon', ko: '속전', role: 'combat', icon: '🌪', desc: '아직 이번 차례에 움직이지 않은 적을 치면 피해 +4% — 선수를 친다.' },
+  sp_yongmaeng: { id: 'sp_yongmaeng', ko: '용맹', role: 'combat', icon: '💪', desc: '병력이 절반 이하로 줄어도 공격 +8% — 끝까지 물러서지 않는다.' },
+  sp_sagi: { id: 'sp_sagi', ko: '사기', role: 'support', icon: '📣', desc: '아군 부대 사기 +2/턴, 고무 효과 +2.' },
+  sp_wiapp: { id: 'sp_wiapp', ko: '위압', role: 'support', icon: '👁', desc: '맞선 적 부대의 사기를 -2/턴 깎는다.' },
+  sp_induk: { id: 'sp_induk', ko: '인덕', role: 'support', icon: '🤝', desc: '등용 확률 +5%, 포로 등용 +7%, 포상으로 오르는 충성 +3.' },
+  sp_myeongui: { id: 'sp_myeongui', ko: '명의', role: 'support', icon: '💊', desc: '전장의 치료 효과 +50% — 부대를 크게 되살린다.' },
+  sp_jibyeong: { id: 'sp_jibyeong', ko: '징병', role: 'admin', icon: '👥', desc: '징병 비용 금 250→200 · 식량 400→320, 치안·훈련 손실도 줄어든다.' },
+  sp_naejeong: { id: 'sp_naejeong', ko: '내정', role: 'admin', icon: '🌾', desc: '농업·상업·수리 개발 효과 +15%.' },
+  sp_tongchi: { id: 'sp_tongchi', ko: '통치', role: 'admin', icon: '🏰', desc: '치안 올리는 효과 +15%, 성 방어가 2 오른다.' },
+  sp_cheokbo: { id: 'sp_cheokbo', ko: '첩보', role: 'admin', icon: '🔍', desc: '탐색으로 보물을 찾을 확률 12%→18%, 모략·혼란 성공률 +6%.' },
+};
+
+export const SPECIALTY_IDS = Object.keys(SPECIALTIES);
+export const SPECIALTY_LIST = SPECIALTY_IDS.map((id) => SPECIALTIES[id]);
+
+export function specialtyKo(id) {
+  const s = SPECIALTIES[id];
+  return s ? s.ko : '';
+}
+
+export function specialtyChip(id) {
+  const s = SPECIALTIES[id];
+  return s ? `${s.icon} ${s.ko}` : '';
+}
+
+/* 주요 명장의 시그니처 특기 — 역사적 캐릭터(적벽의 화공, 장판교의 호통, 합비의 습격 등)를 따른다. */
+export const SIGNATURE_SPECIALTIES = {
+  cao_cao: ['sp_tongchi', 'sp_induk'],
+  sima_yi: ['sp_sinsan', 'sp_cheolbyeok'],
+  zhou_yu: ['sp_hwagong', 'sp_sujeon'],
+  guan_yu: ['sp_mussang', 'sp_ilgito'],
+  zhao_yun: ['sp_dolgyeok', 'sp_mussang'],
+  zhang_fei: ['sp_ilgito', 'sp_wiapp'],
+  lu_bu: ['sp_mussang', 'sp_dolgyeok'],
+  zhuge_liang: ['sp_sinsan', 'sp_hwagong'],
+  liu_bei: ['sp_induk', 'sp_sagi'],
+  sun_quan: ['sp_tongchi', 'sp_cheolbyeok'],
+  sun_jian: ['sp_dolgyeok', 'sp_sokjeon'],
+  sun_ce: ['sp_dolgyeok', 'sp_ilgito'],
+  lu_xun: ['sp_hwagong', 'sp_sinsan'],
+  lu_meng: ['sp_sujeon', 'sp_cheokbo'],
+  lu_su: ['sp_sagi', 'sp_sujeon'],
+  gan_ning: ['sp_sujeon', 'sp_mussang'],
+  taishi_ci: ['sp_gungsin', 'sp_ilgito'],
+  huang_zhong: ['sp_gungsin', 'sp_maebok'],
+  huang_gai: ['sp_hwagong', 'sp_sujeon'],
+  zhang_liao: ['sp_dolgyeok', 'sp_maebok'],
+  xiahou_dun: ['sp_dolgyeok', 'sp_sokjeon'],
+  xiahou_yuan: ['sp_sokjeon', 'sp_gungsin'],
+  cao_ren: ['sp_cheolbyeok', 'sp_tongchi'],
+  xu_huang: ['sp_cheolbyeok', 'sp_dolgyeok'],
+  zhang_he: ['sp_sokjeon', 'sp_cheolbyeok'],
+  dian_wei: ['sp_yongmaeng', 'sp_mussang'],
+  xu_chu: ['sp_yongmaeng', 'sp_ilgito'],
+  ma_chao: ['sp_dolgyeok', 'sp_ilgito'],
+  ma_teng: ['sp_dolgyeok', 'sp_sokjeon'],
+  dong_zhuo: ['sp_wiapp', 'sp_cheolbyeok'],
+  yuan_shao: ['sp_tongchi', 'sp_sagi'],
+  jiang_wei: ['sp_dolgyeok', 'sp_sinsan'],
+  deng_ai: ['sp_cheokbo', 'sp_maebok'],
+  yang_hu: ['sp_sagi', 'sp_tongchi'],
+  du_yu: ['sp_sujeon', 'sp_sinsan'],
+  lu_kang: ['sp_cheolbyeok', 'sp_sinsan'],
+  xun_yu: ['sp_naejeong', 'sp_induk'],
+  xun_you: ['sp_hwagong', 'sp_sinsan'],
+  guo_jia: ['sp_sinsan', 'sp_sokjeon'],
+  cheng_yu: ['sp_sinsan', 'sp_cheolbyeok'],
+  jia_xu: ['sp_sinsan', 'sp_wiapp'],
+  sima_shi: ['sp_sinsan', 'sp_cheolbyeok'],
+  sima_zhao: ['sp_sinsan', 'sp_wiapp'],
+  hua_tuo: ['sp_myeongui', 'sp_induk'],
+  zhang_jue: ['sp_myeongui', 'sp_wiapp'],
+  chen_gong: ['sp_sinsan', 'sp_maebok'],
+  gao_shun: ['sp_dolgyeok', 'sp_cheolbyeok'],
+  yan_liang: ['sp_mussang', 'sp_ilgito'],
+  wen_chu: ['sp_mussang', 'sp_ilgito'],
+  hua_xiong: ['sp_mussang', 'sp_wiapp'],
+  pang_tong: ['sp_cheokbo', 'sp_sinsan'],
+  fa_zheng: ['sp_sinsan', 'sp_sagi'],
+  xu_shu: ['sp_maebok', 'sp_sagi'],
+  liu_biao: ['sp_tongchi', 'sp_sagi'],
+  li_dian: ['sp_cheolbyeok', 'sp_maebok'],
+  yue_jin: ['sp_dolgyeok', 'sp_cheolbyeok'],
+  wen_pin: ['sp_sujeon', 'sp_sokjeon'],
+  zhu_ran: ['sp_sujeon', 'sp_sagi'],
+  zhang_ren: ['sp_gungsin', 'sp_cheolbyeok'],
+  wei_yan: ['sp_maebok', 'sp_yongmaeng'],
+  meng_huo: ['sp_yongmaeng', 'sp_cheolbyeok'],
+};
+
+/* 능력치·병과로 특기 점수를 낸다 — 결정론적(같은 입력이면 언제나 같은 순서). */
+function hashOf(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 1000;
+}
+
+function num(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+export function derivedSpecialtyScores(g) {
+  const war = num(g.war), int = num(g.int), lead = num(g.lead), pol = num(g.pol), cha = num(g.cha);
+  const arm = g.arms || '보병';
+  const raw = [
+    ['sp_hwagong', 0.92 * int + (int >= 80 ? 7 : 0)],
+    ['sp_sinsan', 0.95 * int + (int >= 85 ? 9 : 0)],
+    ['sp_maebok', 0.5 * war + 0.45 * int + (arm === '보병' ? 8 : 2) + (int >= 70 && war >= 70 ? 8 : 0)],
+    ['sp_dolgyeok', 0.9 * war + (arm === '기병' ? 22 : 0)],
+    ['sp_cheolbyeok', 0.85 * lead + 0.2 * war],
+    ['sp_ilgito', 0.88 * war + (war >= 90 ? 14 : 0) + (war >= 95 ? 8 : 0)],
+    ['sp_mussang', 0.86 * war + (arm === '보병' ? 14 : 0)],
+    ['sp_gungsin', 0.5 * war + 0.3 * int + (arm === '궁병' ? 34 : 0)],
+    ['sp_sujeon', 0.5 * lead + 0.2 * war + (arm === '수군' ? 48 : 0)],
+    ['sp_sokjeon', 0.62 * lead + (arm === '기병' ? 12 : 0) + (lead >= 80 ? 8 : 0)],
+    ['sp_yongmaeng', 0.86 * war - 8 + (war >= 82 ? 8 : 0) + (war >= 90 && lead < 80 ? 8 : 0)],
+    ['sp_sagi', 0.75 * cha + 0.2 * lead],
+    ['sp_wiapp', 0.45 * cha + 0.35 * lead + 0.15 * war],
+    ['sp_induk', 0.85 * cha + 0.2 * pol],
+    ['sp_myeongui', 0.48 * int + 0.48 * cha - 12],
+    ['sp_jibyeong', 0.5 * lead + 0.4 * pol + (lead >= 82 ? 6 : 0)],
+    ['sp_naejeong', 0.95 * pol],
+    ['sp_tongchi', 0.66 * pol + 0.34 * lead],
+    ['sp_cheokbo', 0.62 * int + 0.35 * pol],
+  ];
+  return raw.map(([id, score]) => ({ id, score: score + hashOf(`${g.id || 'g'}|${id}`) / 100 }));
+}
+
+export function derivedSpecialties(g) {
+  const scored = derivedSpecialtyScores(g).sort((a, c) => (c.score - a.score) || (a.id < c.id ? -1 : 1));
+  const first = scored[0];
+  if (!first) return [];
+  const out = [first.id];
+  // 두 번째는 다른 역할에서 고른다 — 한 장수가 전투만 둘 붙는 것보다 역할이 갈리는 편이 읽기 쉽다
+  const role = SPECIALTIES[first.id].role;
+  const alt = scored.find((x) => x.id !== first.id && SPECIALTIES[x.id].role !== role && x.score >= first.score * 0.82);
+  if (alt) out.push(alt.id);
+  return out;
+}
+
+const SPEC_CACHE = new Map();
+
+/* 장수의 고유 특기 1~2개 — 저장·전투·내정이 모두 이 한 곳을 본다.
+ * 장수 정의에 skills 배열이 있으면 그것을 존중하고(신군주 등), 없으면 배정 규칙으로 만든다.
+ * 기존 세이브에는 특기 칸이 없지만 장수 id·능력치로 다시 계산되므로 그대로 이어진다. */
+export function specialtiesOf(g) {
+  if (!g) return [];
+  // 장수 정의에 skills 칸이 있으면 그것을 그대로 존중한다(빈 배열이면 특기 없음 — 시험·특수 장수용)
+  if (Array.isArray(g.skills)) return Object.freeze(g.skills.filter((id) => SPECIALTIES[id]).slice(0, 2));
+  const key = `${g.id || ''}|${num(g.lead)}|${num(g.war)}|${num(g.int)}|${num(g.pol)}|${num(g.cha)}|${g.arms || ''}`;
+  const hit = SPEC_CACHE.get(key);
+  if (hit) return hit;
+  const sig = SIGNATURE_SPECIALTIES[g.id];
+  const out = sig && sig.length ? sig.filter((id) => SPECIALTIES[id]).slice(0, 2) : derivedSpecialties(g);
+  const frozen = Object.freeze(out);
+  SPEC_CACHE.set(key, frozen);
+  return frozen;
+}
+
+export function hasSpecialty(g, id) {
+  return specialtiesOf(g).includes(id);
+}
+
 /* 장수: id, 한글 이름, 통솔, 무력, 지력, 정치, 매력, 병과, 특기, 보유진형 */
 const FORM_BY_KO = Object.fromEntries(Object.values(FORMATIONS).map((f) => [f.ko, f.id]));
 function G(id, ko, lead, war, int, pol, cha, arms, skill, forms) {

@@ -1,5 +1,6 @@
 /* 일기토(무장 1:1 대결) — 순수 로직 */
 import { mulberry32, randInt, clamp } from './engine.js';
+import { specialtiesOf } from './data.js';
 
 export const DUEL_ACTIONS = [
   { id: 'strong', ko: '강공', desc: '빠른 일격. 안정적인 피해.' },
@@ -8,11 +9,23 @@ export const DUEL_ACTIONS = [
   { id: 'dodge', ko: '회피', desc: '공격을 흘리고 반격한다.' },
 ];
 
+/* 일기토에서의 고유 특기 — 일기토는 체력·피해, 철벽·무쌍은 받는 피해 */
+export const DUEL_SKILL = {
+  ilgitoHp: 12,        // 일기토 — 체력 +12
+  ilgitoDeal: 1.12,   // 일기토 — 주는 피해 +12%
+  cheolbyeok: 0.92,    // 철벽 — 받는 피해 -8%
+  mussang: 0.95,       // 무쌍 — 받는 피해 -5%
+};
+
 export function createDuel(gA, gB, seed = 1, labels = {}) {
-  const mk = (g) => ({
-    gid: g.id, name: g.ko, war: g.war, hp: 100 + Math.round(g.war * 0.55), maxHp: 100 + Math.round(g.war * 0.55),
-    ki: 3, guard: false,
-  });
+  const mk = (g) => {
+    const skills = specialtiesOf(g);
+    const hp = 100 + Math.round(g.war * 0.55) + (skills.includes('sp_ilgito') ? DUEL_SKILL.ilgitoHp : 0);
+    return {
+      gid: g.id, name: g.ko, war: g.war, hp, maxHp: hp, skills,
+      ki: 3, guard: false,
+    };
+  };
   return {
     a: mk(gA), b: mk(gB),
     labelA: labels.a || '공격측', labelB: labels.b || '수비측',
@@ -42,6 +55,11 @@ function dmg(d, attacker, defender, action, rng) {
   else if (action === 'guard') { mul = 0.45; acc = 0.8; }
   else if (action === 'dodge') { mul = 0.55; acc = 0.7; }
   let value = base * mul * (0.6 + ratio * 0.5) * (0.85 + rng() * 0.3);
+  const atkSk = Array.isArray(attacker.skills) ? attacker.skills : [];
+  const defSk = Array.isArray(defender.skills) ? defender.skills : [];
+  if (atkSk.includes('sp_ilgito')) value *= DUEL_SKILL.ilgitoDeal;
+  if (defSk.includes('sp_cheolbyeok')) value *= DUEL_SKILL.cheolbyeok;
+  if (defSk.includes('sp_mussang')) value *= DUEL_SKILL.mussang;
   if (defender.guard) value *= 0.45;
   if (rng() > acc) return { hit: false, value: 0 };
   return { hit: true, value: Math.max(2, Math.round(value)) };

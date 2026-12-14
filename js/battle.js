@@ -1,5 +1,5 @@
 /* 전술 전투 — 격자 전장 · 진형 · 방향 · 계략 (순수 로직, DOM 비의존) */
-import { GENERAL_BY_ID, FORMATIONS, CITIES, CITY_BY_ID, formationRelation } from './data.js';
+import { GENERAL_BY_ID, FORMATIONS, CITIES, CITY_BY_ID, formationRelation, specialtiesOf, specialtyKo } from './data.js';
 import { mulberry32, randInt, clamp, withJosa } from './engine.js';
 
 /* ---------- 방향(정면·측면·배후) ---------- */
@@ -27,6 +27,35 @@ export const ARM_TRAIT = {
 };
 export const ARM_CYCLE_KO = '기병 > 궁병 > 보병 > 기병';
 export const ARM_WEAK_KO = { 기병: '보병', 궁병: '기병', 보병: '궁병', 수군: '' };   // 이 병종에게 약하다
+
+/* ---------- 고유 특기(스킬) — 부대가 가진 특기를 한 곳에서 읽는다 ----------
+ * 부대를 만들 때 spec.skills 에 넣어 두고, 옛 세이브·원군처럼 그 칸이 없는 부대는
+ * 장수 정의(능력치·병과·id)에서 그 자리에서 다시 계산한다(배정이 결정론적이라 안전하다). */
+export function skillsOf(u) {
+  if (!u) return [];
+  if (Array.isArray(u.skills)) return u.skills;
+  const spec = unitSpec(u);
+  return spec ? specialtiesOf(spec) : [];
+}
+
+export function hasSkill(u, id) {
+  return skillsOf(u).includes(id);
+}
+
+export function skillNamesOf(u) {
+  return skillsOf(u).map((id) => specialtyKo(id)).filter(Boolean);
+}
+
+/* 특기 이름을 전투 로그 모양으로 — '[특기 발동! 화공]' */
+export function skillTag(id) {
+  const ko = specialtyKo(id);
+  return ko ? `[특기 발동! ${ko}]` : '';
+}
+
+/* 둘레에 붙어 있는 적의 수 — 무쌍 판정 */
+export function adjacentFoeCount(b, u) {
+  return b.units.filter((o) => o.alive && o.side !== u.side && dist(o, u) === 1).length;
+}
 
 /* a → b 로 향하는 주된 방향 (격자 기준) */
 export function dirBetween(a, b) {
@@ -97,6 +126,11 @@ export function tacticRate(b, u, kind) {
   if (kind === 'rally') rate += g.cha / 400;
   if (kind === 'heal') rate += g.cha / 500;
   if (kind === 'flood' || kind === 'rock') rate -= 0.12; // 큰 피해를 주는 만큼 어렵다
+  // 고유 특기 — 계략을 다루는 장수
+  const sk = skillsOf(u);
+  if (sk.includes('sp_sinsan')) rate += 0.1;
+  if (sk.includes('sp_hwagong') && (kind === 'fire' || kind === 'flood')) rate += 0.12;
+  if (sk.includes('sp_cheokbo') && kind === 'confuse') rate += 0.06;
   return clamp(rate, 0.12, 0.95);
 }
 /* 대상 부대가 계략 지형에 닿아 있는가 — 발밑과 상하좌우를 본다 */
@@ -212,7 +246,9 @@ export function createBattle(opts) {
         side, gid, name: g.ko,
         rankBonus: (rankBonus && rankBonus[gid]) || 0,
         spec: { id: g.id, ko: g.ko, lead: g.lead, war: g.war, int: g.int, pol: g.pol, cha: g.cha, arms: g.arms, skill: g.skill, formations: g.formations || ['eorin'] },
+        skills: specialtiesOf(g),
         troops,
+        startTroops: troops,
         morale: clamp(58 + Math.round(g.lead / 4) + (isCastleDef ? 6 : 0), 40, 100),
         formation: formId,
         x: clamp(x, 0, BW - 1), y,
@@ -255,8 +291,10 @@ export function addReinforcement(b, side, r) {
     id: `${side}-${r.gid}-re`,
     side, gid: r.gid, name: spec.ko,
     spec: { id: spec.id || r.gid, ko: spec.ko, lead: spec.lead, war: spec.war, int: spec.int, pol: spec.pol, cha: spec.cha, arms: spec.arms, skill: spec.skill, formations: spec.formations || ['eorin'] },
+    skills: Array.isArray(spec.skills) ? spec.skills : specialtiesOf(spec),
     rankBonus: r.rankBonus || 0,
     troops: Math.max(300, Math.round(r.troops)),
+    startTroops: Math.max(300, Math.round(r.troops)),
     morale: clamp(62 + Math.round((spec.lead || 50) / 5), 45, 100),
     formation: (spec.formations && spec.formations[0]) || 'eorin',
     x: pos.x, y: pos.y,
@@ -454,8 +492,9 @@ export function resolveAttack(b, u, t, rng) {
   t.morale = clamp(t.morale - moraleLoss, 0, 100);
 
   const tags = [...edge.tags, ...f.arm.tags];
+  const spTags = (f.skills || []).map(skillTag).filter(Boolean);
   const mult = edge.mult * f.arm.mult;
-  const tag = tags.length ? ' ' + tags.join(' ') : '';
+  const tag = tags.length || spTags.length ? ' ' + [...spTags, ...tags].join(' ') : '';
   const multKo = mult !== 1 ? ` (×${mult.toFixed(2)})` : '';
   const lines = [`${u.name}의 공격!${tag} ${t.name}에게 ${dmg.toLocaleString()} 피해.${multKo}`];
   // 반격(근접, 생존 시) — 반격에도 방향·진형·병종 상성이 걸린다. 원거리 사격에는 반격이 없다.
@@ -482,7 +521,26 @@ export function resolveAttack(b, u, t, rng) {
     side: edge.side, relation: edge.relation, sideMult: edge.sideMult, formMult: edge.formMult,
     mult, arm: f.arm.relation, armMult: f.arm.mult, guard: f.guard,
     atkArm: f.arm.atkArm, defArm: f.arm.defArm, distance: dist(u, t), tags,
+    skills: f.skills || [], skillTags: spTags,
   };
+}
+
+/* 공격 한 번에 걸린 고유 특기 — 수치와 로그가 같은 판정을 쓰게 한다 */
+export function appliedAttackSkills(b, u, t, edge = null) {
+  const sk = skillsOf(u);
+  if (!sk.length) return [];
+  const side = edge ? edge.side : attackSide(u, t);
+  const targetTile = tileAt(b, t.x, t.y);
+  const out = [];
+  if (sk.includes('sp_dolgyeok') && (armOf(u) === '기병' || ['eorin', 'bongsi', 'chuhaeng', 'jangsa'].includes(u.formation))) out.push('sp_dolgyeok');
+  if (sk.includes('sp_maebok') && (targetTile.t === 'forest' || targetTile.t === 'hill')) out.push('sp_maebok');
+  if (sk.includes('sp_gungsin') && dist(u, t) > 1) out.push('sp_gungsin');
+  if (sk.includes('sp_sujeon') && tileAt(b, u.x, u.y).t === 'water') out.push('sp_sujeon');
+  if (sk.includes('sp_mussang') && adjacentFoeCount(b, u) >= 2) out.push('sp_mussang');
+  if (sk.includes('sp_yongmaeng') && u.troops <= (u.startTroops || u.troops) * 0.5) out.push('sp_yongmaeng');
+  if (sk.includes('sp_sokjeon') && !t.acted) out.push('sp_sokjeon');
+  if (sk.includes('sp_maebok') && side !== 'front' && !out.includes('sp_maebok')) out.push('sp_maebok');
+  return out;
 }
 
 /* 한 번의 공격에 걸리는 배율 — 미리보기와 실제 피해가 같은 식을 쓴다 */
@@ -492,6 +550,8 @@ export function hitFactors(b, u, t) {
   const ter = TERRAIN[tileAt(b, t.x, t.y).t];
   const edge = attackEdge(u, t);
   const arm = armEdge(b, u, t);
+  const sa = appliedAttackSkills(b, u, t, edge);
+  const sd = skillsOf(t);
   let atk = u.troops * 0.16 * (1 + ga.war / 140) * fa.atk * (0.65 + u.morale / 160) * (0.9 + ga.lead / 600);
   atk *= 1 + (u.rankBonus || 0);            // 장군 직위 보정 — 공격
   if (ga.skill === 'dolgyeok') atk *= 1.2;
@@ -500,6 +560,14 @@ export function hitFactors(b, u, t) {
   if (ga.skill === 'pokgyeok') atk *= 1.15;
   if (ga.skill === 'yongmaeng') atk *= 1.08;
   if (ga.skill === 'bigyeok') atk *= 1.1;
+  // 고유 특기 — 공격
+  if (sa.includes('sp_dolgyeok')) atk *= 1.08;
+  if (sa.includes('sp_maebok')) atk *= (tileAt(b, t.x, t.y).t === 'forest' || tileAt(b, t.x, t.y).t === 'hill') ? 1.1 : 1.05;
+  if (sa.includes('sp_gungsin')) atk *= 1.12;
+  if (sa.includes('sp_sujeon')) atk *= 1.08;
+  if (sa.includes('sp_mussang')) atk *= 1.08;
+  if (sa.includes('sp_yongmaeng')) atk *= 1.08;
+  if (sa.includes('sp_sokjeon')) atk *= 1.04;
   atk *= edge.mult;                       // 정면 1.0 · 측면 1.25 · 배후 1.5 × 진형 상성
   atk *= arm.mult;                        // 병종 상성 × 수군 물길 보정
   let def = (1 + (gd.lead + gd.war) / 420) * fd.def * ter.def * (1 + (t.rankBonus || 0));
@@ -507,7 +575,11 @@ export function hitFactors(b, u, t) {
   if (gd.skill === 'gyeonsu') def *= 1.1;
   if (t.defDown > 0) def *= 0.85;   // 혼란·낙석으로 방어진이 흐트러진 상태
   def *= wallGuard(b, t);           // 성 방어 수치 — 수비측이 성벽에 기대어 받는다
-  return { atk, def, edge, arm, guard: arm.guard, wall: wallGuard(b, t) };
+  // 고유 특기 — 방어(받는 피해 경감은 guard 로 곱한다)
+  let guard = arm.guard;
+  if (sd.includes('sp_cheolbyeok')) guard *= tileAt(b, t.x, t.y).t === 'castle' ? 0.9 : 0.94;
+  if (sd.includes('sp_sujeon') && tileAt(b, t.x, t.y).t === 'water') guard *= 0.94;
+  return { atk, def, edge, arm, guard, wall: wallGuard(b, t), skills: sa };
 }
 
 /* 반격 배율 — t가 u를 친다 */
@@ -516,14 +588,19 @@ export function counterFactors(b, u, t) {
   const fa = formOf(u), fd = formOf(t);
   const edge = attackEdge(t, u);
   const arm = armEdge(b, t, u);
+  const su = skillsOf(u);
   let atk = t.troops * 0.1 * (1 + gd.war / 160) * fd.atk * (0.55 + t.morale / 180) * (edge.mult > 1 ? 1 + (edge.mult - 1) * 0.5 : edge.mult);
+  // 무쌍 — 반격으로 받는 피해를 줄인다
+  if (su.includes('sp_mussang')) atk *= 0.88;
   let def = (1 + (ga.lead + ga.war) / 420) * fa.def * TERRAIN[tileAt(b, u.x, u.y).t].def;
   if (ga.skill === 'cheolbyeok') def *= 1.2;
   atk *= 1 + (t.rankBonus || 0);     // 직위 보정 — 반격
   atk *= arm.mult;                   // 병종 상성 — 반격에도 적용
   def *= 1 + (u.rankBonus || 0);
   def *= wallGuard(b, u);            // 성 방어 수치 — 반격을 받는 수비측에도 걸린다
-  return { atk, def, edge, arm, guard: arm.guard, wall: wallGuard(b, u) };
+  let guard = arm.guard;
+  if (su.includes('sp_cheolbyeok')) guard *= 0.94;
+  return { atk, def, edge, arm, guard, wall: wallGuard(b, u) };
 }
 
 /* 공격 미리보기 — 실제 피해와 같은 식에 난수만 기대값(1.0)으로 넣는다 */
@@ -567,6 +644,11 @@ export function tactic(b, u, t, kind, rngSeed = 1) {
   const ok = rng() < rate;
   const lines = [];
   const chance = Math.round(rate * 100);
+  const uk = skillsOf(u);
+  const tk = skillsOf(t);
+  const fireMul = (uk.includes('sp_hwagong') ? 1.25 : 1) * (uk.includes('sp_sinsan') ? 1.12 : 1) * (tk.includes('sp_sinsan') ? 0.85 : 1);
+  const floodMul = (uk.includes('sp_hwagong') ? 1.2 : 1) * (uk.includes('sp_sinsan') ? 1.12 : 1) * (tk.includes('sp_sinsan') ? 0.85 : 1);
+  const tagFor = (list) => list.map(skillTag).filter(Boolean).join(' ');
   if (!ok) {
     lines.push(`${u.name}의 ${tc.ko}가 실패했습니다. (성공률 ${chance}%)`);
     u.acted = true; u.moved = true;
@@ -576,31 +658,31 @@ export function tactic(b, u, t, kind, rngSeed = 1) {
   let dmg = 0;
   if (kind === 'fire') {
     const woody = tileAt(b, t.x, t.y).t === 'forest' ? 1.25 : 1; // 숲에서는 불이 크게 번진다
-    dmg = Math.round(t.troops * (0.06 + g.int / 1600) * (g.skill === 'sinsan' ? 1.2 : 1) * woody * (0.8 + rng() * 0.4));
+    dmg = Math.round(t.troops * (0.06 + g.int / 1600) * (g.skill === 'sinsan' ? 1.2 : 1) * fireMul * woody * (0.8 + rng() * 0.4));
     t.troops -= dmg;
     t.morale = clamp(t.morale - 14, 0, 100);
-    lines.push(`${u.name}의 화계! ${t.name} 부대에 불길이 번져 ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
+    lines.push(`${u.name}의 화계!${tagFor(uk.filter((x) => x === 'sp_hwagong' || x === 'sp_sinsan'))} ${t.name} 부대에 불길이 번져 ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
   } else if (kind === 'confuse') {
     dmg = Math.round(t.troops * 0.03);
     t.troops -= dmg;
     t.morale = clamp(t.morale - 12, 0, 100);
     t.confused = Math.max(t.confused || 0, 1);   // 다음 자기 차례를 거른다
     t.defDown = Math.max(t.defDown || 0, 2);     // 방어가 흐트러진다
-    lines.push(`${u.name}의 혼란! ${t.name} 부대가 진형을 잃었습니다. 다음 차례에 움직이지 못하고 방어가 흔들립니다. (성공률 ${chance}%)`);
+    lines.push(`${u.name}의 혼란!${tagFor(uk.filter((x) => x === 'sp_sinsan' || x === 'sp_cheokbo'))} ${t.name} 부대가 진형을 잃었습니다. 다음 차례에 움직이지 못하고 방어가 흔들립니다. (성공률 ${chance}%)`);
   } else if (kind === 'rally') {
-    const up = 15 + Math.round(rng() * 5);       // +15~20
+    const up = 15 + Math.round(rng() * 5) + (uk.includes('sp_sagi') ? 2 : 0);       // +15~20 (+사기 특기 +2)
     t.morale = clamp(t.morale + up, 0, 100);
     t.confused = 0;
-    lines.push(`${u.name}의 고무! ${t.name} 부대의 사기가 ${up} 올랐습니다. (사기 ${Math.round(t.morale)})`);
+    lines.push(`${u.name}의 고무!${tagFor(uk.filter((x) => x === 'sp_sagi'))} ${t.name} 부대의 사기가 ${up} 올랐습니다. (사기 ${Math.round(t.morale)})`);
   } else if (kind === 'heal') {
-    const heal = Math.round(t.troops * 0.05 + 200);
+    const heal = Math.round((t.troops * 0.05 + 200) * (uk.includes('sp_myeongui') ? 1.5 : 1));
     t.troops += heal;
-    lines.push(`${u.name}의 치료! ${t.name} 부대가 ${heal.toLocaleString()}명을 되찾았습니다.`);
+    lines.push(`${u.name}의 치료!${tagFor(uk.filter((x) => x === 'sp_myeongui'))} ${t.name} 부대가 ${heal.toLocaleString()}명을 되찾았습니다.`);
   } else if (kind === 'flood') {
-    dmg = Math.round(t.troops * (0.12 + g.int / 1400) * (g.skill === 'sinsan' ? 1.2 : 1) * (0.9 + rng() * 0.3));
+    dmg = Math.round(t.troops * (0.12 + g.int / 1400) * (g.skill === 'sinsan' ? 1.2 : 1) * floodMul * (0.9 + rng() * 0.3));
     t.troops -= dmg;
     t.morale = clamp(t.morale - 16, 0, 100);
-    lines.push(`${u.name}의 수계! 강물이 ${t.name} 부대를 덮쳤습니다. ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
+    lines.push(`${u.name}의 수계!${tagFor(uk.filter((x) => x === 'sp_hwagong' || x === 'sp_sinsan'))} 강물이 ${t.name} 부대를 덮쳤습니다. ${dmg.toLocaleString()} 피해, 사기 급락. (성공률 ${chance}%)`);
   } else if (kind === 'rock') {
     dmg = Math.round(t.troops * (0.14 + g.int / 1400) * (0.9 + rng() * 0.3));
     t.troops -= dmg;
@@ -616,7 +698,7 @@ export function tactic(b, u, t, kind, rngSeed = 1) {
   }
   u.acted = true; u.moved = true;
   b.log.push(...lines);
-  return { ok: true, success: true, chance, damage: dmg, lines };
+  return { ok: true, success: true, chance, damage: dmg, lines, skills: uk };
 }
 
 export function endUnit(u) { u.acted = true; u.moved = true; }
@@ -626,6 +708,32 @@ export function sideDone(b, side) {
 }
 
 /* 한 쪽의 차례를 열어 준다 — 혼란에 빠진 부대는 이번 차례를 거른다 */
+/* 특기 알림 — 한 전투에 같은 특기는 한 번만 크게 알린다(로그가 특기로 가득하지 않게) */
+function spAnnounce(b, key, text) {
+  b.spSeen = b.spSeen || {};
+  if (b.spSeen[key]) return false;
+  b.spSeen[key] = true;
+  b.log.push(text);
+  return true;
+}
+
+/* 차례가 열릴 때 우는 고유 특기 — 사기(아군 사기 회복) · 위압(맞선 적 사기 감하) */
+function sideTurnSkills(b, side) {
+  const mine = unitsOf(b, side);
+  if (!mine.length) return;
+  const sagi = mine.find((u) => hasSkill(u, 'sp_sagi'));
+  if (sagi) {
+    for (const u of mine) u.morale = clamp(u.morale + 2, 0, 100);
+    spAnnounce(b, 'sp_sagi', `[특기 발동! 사기] ${withJosa(sagi.name, '이')} 병사들을 독려해 아군 사기가 오릅니다. (사기 +2)`);
+  }
+  const foe = side === 'atk' ? 'def' : 'atk';
+  const wiapp = unitsOf(b, foe).find((u) => hasSkill(u, 'sp_wiapp'));
+  if (wiapp) {
+    for (const u of mine) u.morale = clamp(u.morale - 2, 0, 100);
+    spAnnounce(b, 'sp_wiapp', `[특기 발동! 위압] ${withJosa(wiapp.name, '의')} 기세에 눌려 아군 사기가 꺾입니다. (사기 -2)`);
+  }
+}
+
 function startSide(b, side) {
   for (const u of unitsOf(b, side)) {
     u.acted = false;
@@ -638,6 +746,7 @@ function startSide(b, side) {
     }
     if (u.defDown > 0) u.defDown -= 1;
   }
+  sideTurnSkills(b, side);
 }
 
 export function nextPhase(b) {
