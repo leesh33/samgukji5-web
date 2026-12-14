@@ -773,6 +773,9 @@ body.sheet-open .toast {
 .officer-row.done { opacity: 0.45; }
 .officer-row .or-tag { font-size: 9px; color: #8f7d63; }
 
+/* 전장 로그 — [특기 발동! ...] 줄은 금빛으로 한 번 더 드러낸다 */
+#bt-log .sp { color: #ffe0a0; text-shadow: 0 0 6px rgba(255, 190, 100, 0.35); }
+
 /* ---------- 고유 특기 칩 ----------
  * 아이콘 + 두 글자 특기 이름. 390px 폭에서 카드 한 줄에 병과와 함께 들어가고,
  * 넘치면 카드 안에서만 다음 줄로 접힌다(가로 스크롤 없음). */

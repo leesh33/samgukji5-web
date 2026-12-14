@@ -2640,7 +2640,8 @@ function renderBattle() {
   $('#bt-guide').classList.toggle('collapsed', !battleGuideOpen);
 
   $('#bt-log').innerHTML = battle.log.slice(-40).map((l) => {
-    const cls = /\[원군 도착!\]|\[야습 성공\]|\[화공 성공\]|\[내응\]|\[동요\]/.test(l) ? 'rein'
+    const cls = /\[특기 발동!/.test(l) ? 'hi sp'
+      : /\[원군 도착!\]|\[야습 성공\]|\[화공 성공\]|\[내응\]|\[동요\]/.test(l) ? 'rein'
       : /\[야습 실패\]|\[화공 실패\]|\[일기토 도발\]|\[도발 거절\]/.test(l) ? 'bad'
       : /\[배후 기습!\]|\[측면 공격!\]|\[진형 유리!\]|\[상성 우위\]|\[일기토 승낙\]/.test(l) ? 'hi'
       : /\[진형 불리\]|\[상성 열세\]|궤멸/.test(l) ? 'bad' : '';

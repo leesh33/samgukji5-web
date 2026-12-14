@@ -148,8 +148,6 @@ with sync_playwright() as p:
     step("전장 진입", inbattle)
     if inbattle:
         shot(page, "04a-battle-enter")
-        print("DEBUG bt-select", page.locator('[data-act="bt-select"]').count(),
-              "bt-all", page.locator('[data-act="bt-all"]').count(), flush=True)
         if page.locator('[data-act="bt-all"]').count():
             page.locator('[data-act="bt-all"]').first.click()
             page.wait_for_timeout(500)
