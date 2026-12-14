@@ -8,7 +8,7 @@ import { portraitURL } from './portrait.js';
 import { playActionFx } from './actionfx.js';
 import { openLegal } from './legal.js';
 import { createMapView } from './mapview.js';
-import { sfx } from './audio.js';
+import { sfx, bgm, sound, THEMES } from './audio.js';
 import * as Cloud from './sync.js';
 import * as SamgukAds from './ads.js';
 import * as Legion from './legion.js';
@@ -2480,6 +2480,7 @@ function beginBattle(setup, playerSide) {
   battleSel = firstReadyUnit();   // 진입하자마자 내 첫 부대를 집어 준다 — 명령 버튼이 왜 잠겼는지 헤매지 않게
   renderBattle();
   sfx.battle();
+  bgm.play('battle');
   if (battle.phase !== battle.playerSide) enemyPhase();
   else maybeDelegatedTurn();
 }
@@ -3148,7 +3149,9 @@ function battleTap(clientX, clientY) {
       const seed = Math.floor(Math.random() * 99999);
       const r = B.attack(battle, battleSel, u, seed);
       if (r.ok) {
-        sfx.hit(); battleMode = null;
+        // 궁병은 화살, 나머지는 검격
+        if ((E.armOf && E.armOf(game, battleSel.gid)) === '궁병') sfx.arrow(); else sfx.hit();
+        battleMode = null;
         // 고유 특기가 발동했으면 전장 로그 위에 한 줄로 띄운다
         if (r.skillTags && r.skillTags.length) toast(r.skillTags.join(' '), btMs(1600));
       }
@@ -3437,7 +3440,11 @@ function finishBattle() {
   const summary = iAmAttacker
     ? `아군 손실 ${fmt(res.atkLoss)} · 적 손실 ${fmt(res.defLoss)}`
     : `아군 손실 ${fmt(res.defLoss)} · 적 손실 ${fmt(res.atkLoss)}`;
-  if (win) sfx.win(); else sfx.lose();
+  if (win) {
+    sfx.win();
+    bgm.play('victory');
+    if (res.winner === 'attacker' && battle.playerSide === 'atk') setTimeout(() => sfx.castle(), 620);
+  } else { sfx.lose(); bgm.play('peace'); }
 
   // 명성 변화 — 퇴각·패배는 병력 손실 0이어도 명성이 깎인다. 결과 화면에 함께 보여 준다.
   const fameBefore = game.factions[game.playerId] ? Number(game.factions[game.playerId].fame) || 0 : 0;
@@ -3466,6 +3473,7 @@ function finishBattle() {
 }
 
 function closeBattle() {
+  bgm.play('peace');
   closeSheet();
   lastBattleResult = null;
   battle = null; battleSel = null; battleMode = null; battleBusy = false;
@@ -4694,6 +4702,7 @@ function beginLegionBattle(setup, playerSide) {
   battleSel = firstReadyUnit();
   renderBattle();
   sfx.battle();
+  bgm.play('battle');
   toast(ctx.kind === 'invasion'
     ? `${ctx.foe.nickname} 님의 군단이 성에 닿았습니다 — 막아내세요!`
     : `${ctx.foe.nickname} 님의 군단과 겨룹니다 — 지휘로 이기세요!`, 2600);
@@ -4850,7 +4859,7 @@ function openEventSheet() {
       <div class="ev-title">${ev.title}</div>
       <p class="ev-text">${ev.text}</p>
     </div>${opts || '<button class="btn big" data-act="sheet-close">닫기</button>'}${foot}`);
-  sfx.select();
+  if (ev.history) sfx.promote(); else sfx.select();
 }
 
 function doEvent(choiceId) {
@@ -5043,7 +5052,7 @@ function doPromote(gid) {
   const res = E.promoteGeneral(game, gid);
   if (!res.ok) { sfx.fail(); toast(res.msg, 2600); return; }
   closeSheet();
-  sfx.win();
+  sfx.promote();
   renderGame();
   autoSave();
   const t = gd(gid);
@@ -5136,6 +5145,7 @@ function openMenu() {  openSheet('군의', `
     <button class="btn big ghost" data-act="open-rank" style="margin-bottom:8px">세력 순위</button>
     <button class="btn big ghost" data-act="history-record" style="margin-bottom:8px">연의 기록</button>
     <button class="btn big ghost" data-act="open-help" style="margin-bottom:8px">게임 방법</button>
+    <button class="btn big ghost" data-act="sound" style="margin-bottom:8px">소리 설정</button>
     <div class="menu-legal">
       <button class="btn big ghost" data-act="legal-privacy" style="margin-bottom:8px">개인정보처리방침</button>
       <button class="btn big ghost" data-act="legal-terms" style="margin-bottom:8px">이용약관</button>
@@ -5144,6 +5154,53 @@ function openMenu() {  openSheet('군의', `
     ${adminLinkHTML()}
   `);
   Cloud.mount($('#menu-account'));
+}
+
+function syncMuteIcons() {
+  const m = sound.settings().muted;
+  $$('[data-act="mute"]').forEach((b) => { b.textContent = m ? '✕' : '♪'; b.setAttribute('aria-label', m ? '소리 꺼짐' : '소리 켜짐'); });
+  $$('[data-act="sound"]').forEach((b) => { b.textContent = m ? '✕' : '♪'; b.setAttribute('aria-label', m ? '소리 꺼짐' : '소리 켜짐'); });
+}
+
+/* 소리 설정 — 음소거 · 배경 음악 · 효과음 · 테마 미리듣기 */
+function openSoundSheet() {
+  const st = sound.settings();
+  const cur = bgm.current();
+  const themeBtn = (id) => `<button class="pick-chip ${cur === id ? 'on' : ''}" data-act="snd-theme" data-theme="${id}">${THEMES[id].ko}</button>`;
+  openSheet('소리', `
+    <p class="note">처음 한 번 화면을 누르면 소리가 켜집니다. 화면을 벗어나면 저절로 멈춥니다.</p>
+    <button class="btn big ${st.muted ? '' : 'on'}" data-act="snd-mute" style="margin-bottom:10px">
+      ${st.muted ? '소리 꺼짐 — 눌러서 켜기' : '소리 켜짐 — 눌러서 끄기'}
+    </button>
+    <div class="snd-row">
+      <label for="snd-bgm">배경 음악 <b id="snd-bgm-val">${Math.round(st.bgm * 100)}</b></label>
+      <input id="snd-bgm" class="snd-slider" type="range" min="0" max="100" step="5" value="${Math.round(st.bgm * 100)}" data-act="snd-bgm" aria-label="배경 음악 볼륨" />
+    </div>
+    <div class="snd-row">
+      <label for="snd-fx">효과음 <b id="snd-fx-val">${Math.round(st.sfx * 100)}</b></label>
+      <input id="snd-fx" class="snd-slider" type="range" min="0" max="100" step="5" value="${Math.round(st.sfx * 100)}" data-act="snd-fx" aria-label="효과음 볼륨" />
+    </div>
+    <div class="snd-themes">
+      <span class="snd-label">테마 미리듣기</span>
+      ${themeBtn('peace')}${themeBtn('battle')}${themeBtn('victory')}
+    </div>
+    <p class="note">배경 음악은 내정·전투·승리에 맞춰 바뀌고, 효과음은 버튼·턴 종료·출진·타격·함락·승급마다 다르게 납니다. 두 볼륨 모두 이 기기에 기억됩니다.</p>
+  `);
+  sound.unlock();
+}
+
+function onSoundInput(e) {
+  const el = e.target;
+  if (!el || !el.dataset) return;
+  if (el.dataset.act === 'snd-bgm') {
+    const v = Number(el.value) / 100;
+    sound.setBgm(v);
+    const b = $('#snd-bgm-val'); if (b) b.textContent = String(Math.round(v * 100));
+  } else if (el.dataset.act === 'snd-fx') {
+    const v = Number(el.value) / 100;
+    sound.setSfx(v);
+    const b = $('#snd-fx-val'); if (b) b.textContent = String(Math.round(v * 100));
+  }
 }
 
 function openLoad() {
@@ -5284,8 +5341,24 @@ function onClick(e) {
     }
     case 'load': openLoad(); break;
     case 'mute': {
-      sfx.mute(!sfx.isMuted());
-      $$('[data-act="mute"]').forEach((b) => { b.textContent = sfx.isMuted() ? '✕' : '♪'; });
+      sound.toggleMute();
+      syncMuteIcons();
+      if (!sound.settings().muted && !bgm.isPlaying()) bgm.play('peace');
+      break;
+    }
+    case 'sound': openSoundSheet(); break;
+    case 'snd-mute': {
+      sound.toggleMute();
+      syncMuteIcons();
+      if (!sound.settings().muted && !bgm.isPlaying()) bgm.play('peace');
+      openSoundSheet();
+      break;
+    }
+    case 'snd-theme': {
+      const name = el.dataset.theme;
+      if (sound.settings().muted) { sound.setMuted(false); syncMuteIcons(); }
+      bgm.play(name);
+      openSoundSheet();
       break;
     }
     case 'back-title': refreshContinue(); show('scr-title'); drawTitleArt(); break;
@@ -5683,7 +5756,17 @@ function doTransport(officerId) {
 
 /* ---------- 부트 ---------- */
 export function boot() {
-  $$('[data-act="mute"]').forEach((b) => { b.textContent = sfx.isMuted() ? '✕' : '♪'; });
+  syncMuteIcons();
+  // 첫 손가락 접촉에서 오디오를 열고 평시 테마를 시작한다(iOS 정책)
+  const startMusic = () => {
+    sound.unlock();
+    if (!sound.settings().muted && !bgm.isPlaying()) bgm.play('peace');
+    document.removeEventListener('pointerdown', startMusic, true);
+    document.removeEventListener('keydown', startMusic, true);
+  };
+  document.addEventListener('pointerdown', startMusic, true);
+  document.addEventListener('keydown', startMusic, true);
+  document.addEventListener('input', onSoundInput);
   // 전투 배속·위임 성향은 지난번 설정을 그대로 이어 받는다
   battleSpeed = B.loadBattleSpeed(battleStore());
   const savedDelegate = B.loadDelegate(battleStore());

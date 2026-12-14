@@ -1781,3 +1781,35 @@ body.sheet-open .toast {
 .front-name small { color: #8f7d63; font-size: 9.5px; margin-left: 6px; }
 .front-foes { font-size: 9.5px; color: #a2917a; margin-top: 3px; }
 .front-go { font-size: 10px; color: var(--gold); border: 1px solid #5c4227; border-radius: 2px; padding: 5px 8px; letter-spacing: 0.5px; }
+
+/* ---------- 소리 설정 ---------- */
+.snd-row { display: block; margin: 12px 0 14px; }
+.snd-row label { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; color: #cfbe9c; letter-spacing: 0.4px; margin-bottom: 7px; }
+.snd-row label b { font-family: var(--font-head); font-size: 14px; color: var(--gold-hi); font-weight: 600; min-width: 28px; text-align: right; }
+.snd-slider {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 0;
+}
+.snd-slider::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, #6d4a24 0%, #3a2a18 100%);
+  border: 1px solid #4a3623; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.snd-slider::-moz-range-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, #6d4a24 0%, #3a2a18 100%);
+  border: 1px solid #4a3623;
+}
+.snd-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; margin-top: -7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe3b0, #c98f45 60%, #7d5828 100%);
+  border: 1px solid #2a1c0e; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 180, 90, 0.25);
+}
+.snd-slider::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe3b0, #c98f45 60%, #7d5828 100%);
+  border: 1px solid #2a1c0e;
+}
+.snd-themes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.snd-label { font-size: 11.5px; color: #a2917a; letter-spacing: 0.4px; margin-right: 2px; }
+.btn.big.on { border-color: var(--gold); color: #ffe9c6; background: linear-gradient(180deg, #4a3720, #2a1e12); box-shadow: 0 0 14px rgba(232, 148, 60, 0.25), var(--bevel-sm); }

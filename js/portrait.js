@@ -1,10 +1,19 @@
-/* 장수 초상화 — HD-2D 픽셀 아트
-   64×64 격자에 다층 음영·림라이트·눈빛·머리카락·갑옷 결을 그려 SVG로 내보낸다.
-   장수 id에서 결정론적으로 생성하므로 같은 장수는 언제나 같은 얼굴이 나온다. */
+/* 장수 초상화 — HD-2D 스타일
+   도트로 그린 인물 위에 매끈한 배경 조명과 금빛 액자를 얹는다.
+   장수 id에서 결정론적으로 만들어 같은 장수는 언제나 같은 얼굴이 나온다.
 
-const W = 64, H = 64;
+   · 96칸 격자에 이목구비를 한 칸 단위로 새긴다 — 384명 전원을 덮는다.
+   · 병과·특기·능력치·나이에서 인상을 뽑고, 이름난 장수는 SIGN 표에
+     손으로 정한 이목구비·쓰개·갑주를 쓴다.
+   · 그림 파일이 없다. SVG를 그때그때 만들어 넣으므로 배포 용량은 늘지 않고,
+     색을 8단계로 끊어 path 수를 줄여 data URL도 가볍다.
+   · 한자 0자 — 그림 안에는 글자를 넣지 않는다. */
+
+const GW = 96, GH = 96;
 const cache = new Map();
+const MAX_CACHE = 600;
 
+/* ---------- 씨앗 · 색 ---------- */
 function hash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -30,459 +39,882 @@ function mix(a, b, t) {
 }
 function light(c, amt) { return amt >= 0 ? mix(c, '#fff4e2', amt) : mix(c, '#0a0805', -amt); }
 
-const SKINS = [
-  { hi: '#f8ddb6', mid: '#e7bf92', base: '#d3a273', sh: '#a97449', deep: '#7c5030' },
-  { hi: '#f4d2a8', mid: '#dcae80', base: '#c69263', sh: '#9a673f', deep: '#6e472a' },
-  { hi: '#edc79c', mid: '#cda071', base: '#b08357', sh: '#865a36', deep: '#5c3b22' },
-  { hi: '#faddba', mid: '#ecc79c', base: '#d6ab80', sh: '#ab7e56', deep: '#7f5637' },
-];
-const HAIRS = ['#1a1116', '#1e1512', '#241a12', '#150f0c'];
-
+/* 색 단차 — 도트 팔레트. 8단계로 끊으면 이웃 픽셀이 같은 색으로 붙어 path가 짧아진다. */
+const QS = 8;
+function q(c) {
+  const p = rgb(c);
+  return hex(Math.round(p.r / QS) * QS, Math.round(p.g / QS) * QS, Math.round(p.b / QS) * QS);
+}
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 
-/* ---------- 얼굴 조명: 타원 표면의 법선으로 4단 피부색 ---------- */
-function skinShade(skin, nx, ny, nz, x, y) {
-  // 빛은 좌상단에서
-  const d = nx * -0.44 + ny * -0.55 + nz * 0.71;
-  const t = clamp01((d + 0.28) / 1.16);
-  let idx;
-  if (t > 0.74) idx = 0; else if (t > 0.56) idx = 1; else if (t > 0.38) idx = 2; else idx = 3;
-  // 경계에 디더 — 도트 특유의 부드러운 단차
-  const edge = [0.74, 0.56, 0.38][idx === 0 ? 0 : idx === 1 ? 1 : 2];
-  if (Math.abs(t - edge) < 0.035 && ((x + y) & 1)) idx = Math.min(3, idx + 1);
-  return [skin.hi, skin.mid, skin.base, skin.sh][idx];
+/* ---------- 살색 램프 (hi → dp 6단) ---------- */
+function skinRamp(hi, lt, md, bs, sh, dp) { return { hi, lt, md, bs, sh, dp }; }
+const SKINS = {
+  pale: skinRamp('#fbecd4', '#efd8b8', '#dfc39c', '#c8a780', '#a3815d', '#75543a'),
+  light: skinRamp('#f7e2ba', '#eccfa4', '#dab88b', '#c19c70', '#9a7650', '#6d5033'),
+  tan: skinRamp('#f0cd97', '#e3ba84', '#d0a26c', '#b3834f', '#8c6236', '#5f4222'),
+  bronze: skinRamp('#e5be86', '#d5a973', '#c08f5b', '#a27644', '#7c562e', '#54371b'),
+  dark: skinRamp('#c99a66', '#b98c58', '#a47644', '#885c31', '#634022', '#412915'),
+  ruddy: skinRamp('#f9cda4', '#eeb98a', '#dd9f6b', '#c17b4d', '#9a5b35', '#6d3c20'),
+  bronze2: skinRamp('#d9b078', '#c89e69', '#b38855', '#956c40', '#6f4d2b', '#4a331b'),
+};
+
+/* ---------- 머리카락 ---------- */
+const HAIRS = {
+  black: { base: '#241a17', hi: '#48342a', lash: '#150f0c' },
+  brown: { base: '#2d1f15', hi: '#573d25', lash: '#1a110b' },
+  salt: { base: '#5e564d', hi: '#948a7b', lash: '#3a352f' },
+  white: { base: '#aca49a', hi: '#ded7cc', lash: '#6a645c' },
+};
+
+/* ---------- 갑주 ---------- */
+const ARMOR = {
+  plate: { lt: '#7c8d9c', md: '#55636f', dk: '#2b343d', line: '#161c22', rivet: '#d7b06a' },
+  scale: { lt: '#7b6047', md: '#57432f', dk: '#2e2318', line: '#1a1310', rivet: '#dfb169' },
+  leather: { lt: '#7f6440', md: '#58432b', dk: '#2f2417', line: '#19120c', rivet: '#cb9a51' },
+  robe: { lt: '#586480', md: '#3b4559', dk: '#20263a', line: '#131722', rivet: '#c9a45c' },
+};
+
+/* ---------- 이름난 장수의 얼굴 — 손으로 정한 값 ----------
+   hat: helm cap band topknot jeonrip crown scholar
+   beard: none mustache jaw long
+   eye: sharp calm fierce big narrow   brow: thick arch slant long
+   armor: plate scale leather robe   acc: fan plume scar tattoo none */
+const SIGN = {
+  cao_cao: { hat: 'cap', beard: 'mustache', skin: 'light', eye: 'sharp', brow: 'slant', hair: 'black', armor: 'plate', acc: 'none', bg: 'banner' },
+  xiahou_dun: { hat: 'helm', beard: 'long', skin: 'bronze', eye: 'fierce', brow: 'thick', hair: 'black', armor: 'plate', acc: 'scar', bg: 'mount' },
+  zhang_liao: { hat: 'helm', beard: 'jaw', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', acc: 'plume', bg: 'mount' },
+  dian_wei: { hat: 'band', beard: 'long', skin: 'dark', eye: 'fierce', brow: 'thick', hair: 'black', armor: 'plate', acc: 'tattoo', bg: 'gate' },
+  xu_chu: { hat: 'band', beard: 'jaw', skin: 'bronze', eye: 'big', brow: 'thick', hair: 'black', armor: 'plate', acc: 'scar', bg: 'gate' },
+  sima_yi: { hat: 'cap', beard: 'long', skin: 'pale', eye: 'narrow', brow: 'long', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  guo_jia: { hat: 'scholar', beard: 'none', skin: 'pale', eye: 'calm', brow: 'arch', hair: 'black', armor: 'robe', acc: 'fan', bg: 'cloud' },
+  xun_yu: { hat: 'cap', beard: 'mustache', skin: 'pale', eye: 'calm', brow: 'long', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  guan_yu: { hat: 'band', beard: 'long', skin: 'ruddy', eye: 'sharp', brow: 'thick', hair: 'black', armor: 'scale', cloak: '#1d4a32', acc: 'none', bg: 'cloud' },
+  zhang_fei: { hat: 'helm', beard: 'long', skin: 'dark', eye: 'fierce', brow: 'thick', hair: 'black', armor: 'plate', acc: 'none', bg: 'gate' },
+  zhao_yun: { hat: 'helm', beard: 'none', skin: 'light', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', cloak: '#c8ccd4', acc: 'plume', bg: 'mount' },
+  zhuge_liang: { hat: 'scholar', beard: 'mustache', skin: 'pale', eye: 'calm', brow: 'long', hair: 'black', armor: 'robe', acc: 'fan', bg: 'cloud' },
+  liu_bei: { hat: 'cap', beard: 'jaw', skin: 'light', eye: 'calm', brow: 'arch', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  sun_quan: { hat: 'crown', beard: 'mustache', skin: 'light', eye: 'calm', brow: 'arch', hair: 'brown', armor: 'robe', acc: 'none', bg: 'banner' },
+  sun_jian: { hat: 'helm', beard: 'jaw', skin: 'tan', eye: 'sharp', brow: 'slant', hair: 'black', armor: 'plate', acc: 'plume', bg: 'banner' },
+  sun_ce: { hat: 'helm', beard: 'none', skin: 'light', eye: 'sharp', brow: 'slant', hair: 'black', armor: 'plate', cloak: '#a83232', acc: 'plume', bg: 'mount' },
+  zhou_yu: { hat: 'cap', beard: 'none', skin: 'pale', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  lu_bu: { hat: 'crown', beard: 'none', skin: 'light', eye: 'fierce', brow: 'slant', hair: 'black', armor: 'plate', cloak: '#8c2f24', acc: 'plume', bg: 'mount' },
+  ma_chao: { hat: 'helm', beard: 'none', skin: 'light', eye: 'fierce', brow: 'slant', hair: 'black', armor: 'scale', cloak: '#c8ccd4', acc: 'plume', bg: 'mount' },
+  huang_zhong: { hat: 'helm', beard: 'long', skin: 'tan', eye: 'sharp', brow: 'long', hair: 'salt', armor: 'scale', acc: 'none', bg: 'mount' },
+  wei_yan: { hat: 'helm', beard: 'jaw', skin: 'bronze', eye: 'fierce', brow: 'slant', hair: 'black', armor: 'plate', acc: 'scar', bg: 'mount' },
+  pang_tong: { hat: 'scholar', beard: 'long', skin: 'bronze2', eye: 'narrow', brow: 'long', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  jiang_wei: { hat: 'helm', beard: 'none', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', acc: 'plume', bg: 'mount' },
+  deng_ai: { hat: 'cap', beard: 'jaw', skin: 'bronze', eye: 'narrow', brow: 'long', hair: 'salt', armor: 'plate', acc: 'none', bg: 'mount' },
+  dong_zhuo: { hat: 'crown', beard: 'long', skin: 'bronze', eye: 'narrow', brow: 'thick', hair: 'black', armor: 'robe', acc: 'none', bg: 'gate' },
+  taishi_ci: { hat: 'helm', beard: 'jaw', skin: 'tan', eye: 'sharp', brow: 'thick', hair: 'black', armor: 'plate', acc: 'scar', bg: 'mount' },
+  gan_ning: { hat: 'band', beard: 'mustache', skin: 'bronze', eye: 'fierce', brow: 'slant', hair: 'black', armor: 'leather', acc: 'none', bg: 'cloud' },
+  zhou_tai: { hat: 'band', beard: 'jaw', skin: 'dark', eye: 'big', brow: 'thick', hair: 'black', armor: 'scale', acc: 'scar', bg: 'cloud' },
+  lu_meng: { hat: 'helm', beard: 'mustache', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', acc: 'none', bg: 'banner' },
+  lu_xun: { hat: 'scholar', beard: 'none', skin: 'pale', eye: 'calm', brow: 'arch', hair: 'black', armor: 'robe', acc: 'fan', bg: 'cloud' },
+  yan_liang: { hat: 'helm', beard: 'jaw', skin: 'bronze', eye: 'fierce', brow: 'thick', hair: 'black', armor: 'plate', acc: 'plume', bg: 'mount' },
+  wen_chu: { hat: 'helm', beard: 'jaw', skin: 'dark', eye: 'fierce', brow: 'thick', hair: 'black', armor: 'plate', acc: 'plume', bg: 'mount' },
+  hua_xiong: { hat: 'helm', beard: 'long', skin: 'bronze', eye: 'fierce', brow: 'slant', hair: 'black', armor: 'plate', acc: 'none', bg: 'mount' },
+  gao_shun: { hat: 'helm', beard: 'none', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', acc: 'plume', bg: 'mount' },
+  zhang_he: { hat: 'helm', beard: 'jaw', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', acc: 'none', bg: 'mount' },
+  xu_huang: { hat: 'helm', beard: 'jaw', skin: 'bronze', eye: 'sharp', brow: 'thick', hair: 'black', armor: 'plate', acc: 'none', bg: 'mount' },
+  cao_ren: { hat: 'helm', beard: 'jaw', skin: 'tan', eye: 'calm', brow: 'thick', hair: 'black', armor: 'plate', acc: 'none', bg: 'gate' },
+  xiahou_yuan: { hat: 'helm', beard: 'mustache', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'plate', acc: 'none', bg: 'mount' },
+  jia_xu: { hat: 'cap', beard: 'long', skin: 'bronze2', eye: 'narrow', brow: 'long', hair: 'salt', armor: 'robe', acc: 'none', bg: 'cloud' },
+  fa_zheng: { hat: 'cap', beard: 'mustache', skin: 'tan', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  chen_gong: { hat: 'cap', beard: 'mustache', skin: 'light', eye: 'calm', brow: 'long', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  ju_shou: { hat: 'cap', beard: 'long', skin: 'tan', eye: 'sharp', brow: 'thick', hair: 'salt', armor: 'robe', acc: 'none', bg: 'cloud' },
+  tian_feng: { hat: 'cap', beard: 'jaw', skin: 'light', eye: 'narrow', brow: 'slant', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  yue_jin: { hat: 'helm', beard: 'jaw', skin: 'light', eye: 'calm', brow: 'arch', hair: 'black', armor: 'plate', acc: 'none', bg: 'mount' },
+  wutugu: { hat: 'band', beard: 'long', skin: 'dark', eye: 'big', brow: 'thick', hair: 'black', armor: 'leather', acc: 'tattoo', bg: 'mount' },
+  wen_yang: { hat: 'helm', beard: 'none', skin: 'light', eye: 'fierce', brow: 'slant', hair: 'black', armor: 'scale', acc: 'plume', bg: 'mount' },
+  lu_kang: { hat: 'scholar', beard: 'none', skin: 'pale', eye: 'calm', brow: 'arch', hair: 'black', armor: 'robe', acc: 'none', bg: 'cloud' },
+  huangfu_song: { hat: 'helm', beard: 'long', skin: 'tan', eye: 'sharp', brow: 'long', hair: 'salt', armor: 'plate', acc: 'none', bg: 'mount' },
+  zhu_jun: { hat: 'helm', beard: 'mustache', skin: 'tan', eye: 'calm', brow: 'arch', hair: 'black', armor: 'plate', acc: 'none', bg: 'gate' },
+  lu_zhi: { hat: 'scholar', beard: 'long', skin: 'pale', eye: 'calm', brow: 'long', hair: 'white', armor: 'robe', acc: 'none', bg: 'cloud' },
+  cheng_yu: { hat: 'cap', beard: 'mustache', skin: 'light', eye: 'narrow', brow: 'long', hair: 'black', armor: 'robe', acc: 'none', bg: 'gate' },
+  li_ru: { hat: 'cap', beard: 'mustache', skin: 'bronze2', eye: 'narrow', brow: 'slant', hair: 'black', armor: 'robe', acc: 'none', bg: 'gate' },
+  zhong_hui: { hat: 'crown', beard: 'none', skin: 'pale', eye: 'sharp', brow: 'arch', hair: 'black', armor: 'robe', acc: 'none', bg: 'banner' },
+  pang_de: { hat: 'helm', beard: 'jaw', skin: 'bronze', eye: 'fierce', brow: 'thick', hair: 'black', armor: 'plate', acc: 'none', bg: 'mount' },
+};
+
+const HAT_KEYS = ['helm', 'cap', 'band', 'topknot', 'jeonrip'];
+const BEARD_KEYS = ['none', 'mustache', 'jaw', 'long'];
+
+/* ---------- 인상 뽑기 ----------
+   쓰개·수염·살색처럼 손으로 고른 값(SIGN)이 있으면 그것을 쓰고,
+   나머지 384명은 병과·특기·능력치·나이대에서 뽑는다. */
+export function portraitFeatures(gid, general, style) {
+  const g = general || {};
+  const seed = hash(String(gid || 'x'));
+  const r = (i) => rnd(seed % 9973, i);
+  const war = num(g.war, 60), lead = num(g.lead, 60), int = num(g.int, 60);
+  const pol = num(g.pol, 60), cha = num(g.cha, 60);
+  const arms = g.arms || '보병';
+  const year = num(g.appearYear, 220);
+  const st = style || {};
+  const sg = SIGN[String(gid)] || {};
+
+  const veteran = year <= 190 && war >= 80 && r(30) < 0.5;
+  const scholar = int >= 88 || (int >= 84 && war < 70);
+  const brute = war >= 92;
+
+  let hat = sg.hat;
+  if (st.hat != null) hat = HAT_KEYS[Math.max(0, Math.min(4, Math.floor(st.hat)))] || 'helm';
+  if (!hat) {
+    if (scholar) hat = r(3) < 0.45 ? 'scholar' : 'cap';
+    else if (arms === '궁병') hat = r(4) < 0.45 ? 'jeonrip' : 'band';
+    else if (arms === '수군') hat = r(5) < 0.6 ? 'band' : 'helm';
+    else if (arms === '기병') hat = r(6) < 0.72 ? 'helm' : 'band';
+    else hat = r(6) < 0.55 ? 'helm' : r(7) < 0.55 ? 'band' : 'topknot';
+    if (cha >= 92 && r(8) < 0.25) hat = 'crown';
+  }
+
+  let beard = sg.beard;
+  if (st.beard != null) beard = BEARD_KEYS[Math.max(0, Math.min(3, Math.floor(st.beard)))] || 'none';
+  if (!beard) {
+    if (veteran) beard = r(9) < 0.55 ? 'long' : 'jaw';
+    else if (scholar) beard = r(10) < 0.5 ? 'mustache' : 'long';
+    else if (brute) beard = r(11) < 0.4 ? 'jaw' : r(12) < 0.4 ? 'long' : 'none';
+    else beard = r(11) < 0.34 ? 'none' : r(12) < 0.5 ? 'mustache' : r(13) < 0.5 ? 'jaw' : 'long';
+  }
+
+  let skin = sg.skin;
+  if (st.skin != null) skin = ['pale', 'light', 'tan', 'dark'][Math.max(0, Math.min(3, Math.floor(st.skin)))] || 'light';
+  if (!skin) skin = r(14) < 0.3 ? 'pale' : r(15) < 0.55 ? 'light' : r(16) < 0.6 ? 'tan' : 'bronze';
+  if (!sg.skin && st.skin == null && brute && r(17) < 0.35) skin = 'bronze2';
+
+  const eye = sg.eye || (brute ? 'fierce' : int >= 90 ? (r(18) < 0.5 ? 'narrow' : 'calm') : war >= 85 ? 'sharp' : r(19) < 0.4 ? 'calm' : 'sharp');
+  const brow = sg.brow || (brute ? 'thick' : int >= 90 ? 'long' : war >= 85 ? 'slant' : r(20) < 0.45 ? 'arch' : 'long');
+  const hair = sg.hair || (veteran ? (r(21) < 0.5 ? 'salt' : 'white') : r(22) < 0.72 ? 'black' : 'brown');
+  const armor = sg.armor || (scholar ? 'robe' : arms === '궁병' ? 'leather' : arms === '수군' ? 'scale' : arms === '기병' ? 'plate' : r(23) < 0.6 ? 'plate' : 'scale');
+  const acc = sg.acc || (brute && r(24) < 0.35 ? 'scar' : scholar && r(25) < 0.4 ? 'fan' : 'none');
+  const bg = sg.bg || (arms === '수군' ? 'cloud' : arms === '기병' ? 'mount' : arms === '궁병' ? 'banner' : r(26) < 0.5 ? 'mount' : 'cloud');
+  const cloak = sg.cloak || null;
+
+  return {
+    hat, beard, skin, eye, brow, hair, armor, acc, bg, cloak,
+    war, lead, int, pol, cha, veteran, scholar, brute,
+    ageMark: veteran || r(27) < 0.25,
+    scar: acc === 'scar' || r(28) < 0.08,
+    heavy: war >= 80 && cha < 80,
+    seed,
+    r,
+  };
 }
 
-function build(gid, general, factionColor, style) {
-  const seed = hash(gid || 'x');
-  const r = (i) => rnd(seed % 9973, i);
-  const war = general && general.war != null ? general.war : 60;
-  const lead = general && general.lead != null ? general.lead : 60;
-  const fac = factionColor || '#3b4f6b';
-  const st = style || {};
+/* ---------- 얼굴 조명: 타원 표면의 법선 → 5단 피부색 ---------- */
+function skinShade(skin, nx, ny, nz, x, y) {
+  const d = nx * -0.46 + ny * -0.5 + nz * 0.73;
+  const t = clamp01((d + 0.2) / 1.05);
+  let idx;
+  if (t > 0.94) idx = 0; else if (t > 0.82) idx = 1; else if (t > 0.56) idx = 2; else if (t > 0.32) idx = 3; else idx = 4;
+  const edge = [0.94, 0.82, 0.56, 0.32][Math.max(0, Math.min(3, idx))];
+  if (Math.abs(t - edge) < 0.022 && ((x + y) & 1)) idx = Math.min(4, idx + 1);
+  return [skin.hi, skin.lt, skin.md, skin.bs, skin.sh][idx];
+}
 
-  const hat = st.hat != null ? Math.max(0, Math.min(4, Math.floor(st.hat))) : (lead > 88 ? 1 : Math.floor(r(8) * 5));
-  const beard = st.beard != null ? Math.max(0, Math.min(3, Math.floor(st.beard))) : (r(4) < 0.34 ? 0 : r(5) < 0.55 ? 1 : r(6) < 0.62 ? 2 : 3);
-  const skin = SKINS[st.skin != null ? Math.max(0, Math.min(3, Math.floor(st.skin))) : Math.floor(r(1) * 4)];
-  const hairC = HAIRS[Math.floor(r(9) * HAIRS.length)];
-  const hairHi = mix(hairC, '#a8834f', 0.52);
-  const scar = r(12) < 0.2;
-  const scarf = mix(fac, '#1a120c', 0.4);
-  const scarfHi = mix(fac, '#ffe0b4', 0.36);
-  const lash = mix(hairC, '#1a0f08', 0.4);
-  const irisC = mix('#6b4526', '#2c1a0e', 0.45 + r(24) * 0.3);
+/* ---------- 그리기 ---------- */
+function build(gid, general, fac, style) {
+  const f = portraitFeatures(gid, general, style);
+  const skin = SKINS[f.skin] || SKINS.light;
+  const hairC = HAIRS[f.hair] || HAIRS.black;
+  const ar = ARMOR[f.armor] || ARMOR.plate;
+  const gold = '#d9ab63', goldHi = '#f4dda9', goldDk = '#8a6532';
+  const cloth = mix(fac, '#1a130d', 0.42);
+  const clothHi = mix(fac, '#ffdcaa', 0.34);
+  const clothDk = mix(fac, '#0b0806', 0.62);
+  const r = f.r;
 
-  const grid = new Array(W * H).fill(null);
+  const grid = new Array(GW * GH).fill(null);
   const set = (x, y, c) => {
     x = Math.round(x); y = Math.round(y);
-    if (x < 0 || y < 0 || x >= W || y >= H || !c) return;
-    grid[y * W + x] = c;
+    if (x < 0 || y < 0 || x >= GW || y >= GH || !c) return;
+    grid[y * GW + x] = q(c);
   };
-  const get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : grid[y * W + x]);
-  const fillEllipse = (cx, cy, rx, ry, color) => {
-    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-        const dx = (x - cx) / rx, dy = (y - cy) / ry;
-        if (dx * dx + dy * dy <= 1) set(x, y, color);
+  const get = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH ? null : grid[y * GW + x]);
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c); };
+  const hline = (x0, x1, y, c) => { for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) set(x, y, c); };
+  const vline = (x, y0, y1, c) => { for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) set(x, y, c); };
+  const ellipse = (eax, eay, erx, ery, c) => {
+    for (let y = Math.floor(eay - ery); y <= Math.ceil(eay + ery); y++) {
+      for (let x = Math.floor(eax - erx); x <= Math.ceil(eax + erx); x++) {
+        const dx = (x - eax) / erx, dy = (y - eay) / ery;
+        if (dx * dx + dy * dy <= 1) set(x, y, c);
       }
     }
   };
-  const rect = (x, y, w, h, color) => {
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, color);
-  };
 
-  const cx = 32, cy = 27.5;
-  const rx = 9.8 + r(20) * 0.8;
-  const ry = 13.6;
-  const eyeY = 28 + (r(22) > 0.78 ? 1 : 0);
-  const eyeDx = 4.6 + r(23) * 0.5;
-  const mouthY = 36;
+  /* ---- 흉상 비율 ----
+     두상 11~53, 얼굴 21~56, 어깨선 60, 가슴 96까지.
+     눈은 얼굴 위에서 54%, 코끝 75%, 입 89% (얼굴 21.5~55.5 기준) */
+  const cx = 48;
+  const skullTop = 11, skullCy = 32, skullRx = 16.4, skullRy = 21;
+  const faceTop = 21.5, chin = 55.5, cy = (faceTop + chin) / 2, ry = (chin - faceTop) / 2;
+  const rx = 12.6 + (f.cha - 60) / 420;
+  const eyeY = 40, browY = 35.6, noseY = 46.6, mouthY = 50.6;
+  const eyeDx = 6.5;
+  const jaw = 0.3 + (1 - clamp01((f.cha - 40) / 90)) * 0.18;
 
-  /* ---------- 몸통·갑옷 ---------- */
-  const bodyHalf = (y) => {
-    const t = clamp01((y - 46) / (H - 46));
-    return 8.6 + Math.pow(t, 0.5) * 19.5;
-  };
-  for (let y = 46; y < H; y++) {
-    const half = bodyHalf(y);
-    for (let x = Math.round(32 - half); x <= Math.round(32 + half); x++) {
-      const nx = (x - 32) / half;
-      let c = mix('#241b13', '#4a3927', 0.35 + (1 - Math.abs(nx)) * 0.3);
-      if (nx < -0.55) c = light(c, 0.2);
-      else if (nx > 0.5) c = light(c, -0.26);
-      set(x, y, c);
-    }
-  }
-  // 가슴 찰갑 띠와 못
-  for (let y = 53; y < H; y += 4) {
-    for (let x = 8; x < 57; x++) {
-      const c = get(x, y);
-      if (!c) continue;
-      set(x, y, light(c, 0.16));
-      set(x, y + 1, light(c, -0.3));
-    }
-    for (let x = 12; x < 54; x += 5) {
-      const c = get(x, y - 1);
-      if (c) set(x, y - 1, '#d8a866');
-    }
-  }
-  // 어깨 판금 — 몸통 곡선을 따라 겹친 판
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      const yy = 48 + k * 3;
-      const half = bodyHalf(yy) - 0.6;
-      const w = 10 - k * 2;
-      const x0 = side < 0 ? Math.round(32 - half) : Math.round(32 + half - w + 1);
-      for (let i = 0; i < w; i++) {
-        const t = i / Math.max(1, w - 1);
-        const base = mix('#3f4a54', '#101519', 0.3);
-        let c = side < 0 ? light(base, 0.26 - t * 0.18) : light(base, 0.04 - t * 0.2);
-        if (k === 0) c = light(c, 0.12);
-        set(x0 + i, yy, c);
-        set(x0 + i, yy + 1, light(c, -0.44));
-      }
-      set(side < 0 ? x0 + w - 1 : x0, yy, '#e8bc7c');
-      set(side < 0 ? x0 : x0 + w - 1, yy, '#b8863e');
-    }
-  }
-  // 가슴 중앙의 금빛 고리
-  set(32, 54, '#f0cc86');
-  set(32, 55, '#c8944e');
-  set(31, 55, '#8a5f28');
-  set(33, 55, '#8a5f28');
-
-  // 목깃 — 세력색 옷깃
-  for (let y = 43; y <= 49; y++) {
-    const half = 5.2 + (y - 43) * 1.55;
-    for (let x = Math.round(32 - half); x <= Math.round(32 + half); x++) {
-      const nx = (x - 32) / half;
-      let c = nx < -0.2 ? scarfHi : scarf;
-      if (y === 43) c = light(c, 0.22);
-      if (nx > 0.55) c = light(c, -0.22);
-      set(x, y, c);
-    }
+  /* --- 배경 먼지 (인물 뒤) --- */
+  for (let i = 0; i < 6; i++) {
+    const mx = 9 + Math.floor(r(70 + i) * (GW - 18));
+    const my = 10 + Math.floor(r(80 + i) * 44);
+    if (Math.abs(mx - cx) < 28) continue;
+    set(mx, my, mix(fac, '#ffe6bc', 0.3));
   }
 
-  /* ---------- 목 (턱 그늘 포함) ---------- */
-  for (let y = 38; y <= 47; y++) {
-    for (let x = 29; x <= 35; x++) {
-      const nx = (x - 32) / 4, ny = (y - 42) / 6;
-      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-      let c = skinShade(skin, nx * 0.55, ny, nz, x, y);
-      if (y < 42) c = light(c, -0.3);
-      if (x > 34) c = light(c, -0.12);
-      set(x, y, c);
-    }
-  }
-
-  /* ---------- 얼굴 ---------- */
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-    const vy = (y - cy) / ry;
-    let rrx = rx;
-    if (vy > 0.24) rrx = rx * (1 - Math.pow((vy - 0.24) / 0.9, 1.45) * 0.5);
-    if (vy < -0.5) rrx *= 0.95;
-    for (let x = Math.round(cx - rrx); x <= Math.round(cx + rrx); x++) {
-      const nx = (x - cx) / rrx;
-      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - vy * vy));
-      let c = skinShade(skin, nx, vy, nz, x, y);
-      // 광대·턱의 면
-      if (nx > 0.52 && vy > -0.1 && vy < 0.55) c = light(c, -0.06);
-      if (vy > 0.6) c = light(c, -0.1);
-      if (nx < -0.62 && vy > 0.1) c = light(c, 0.05);
-      set(x, y, c);
-    }
-  }
-  // 턱 밑 그늘 — 목과 분리
-  for (let x = Math.round(cx - rx * 0.55); x <= Math.round(cx + rx * 0.55); x++) {
-    set(x, Math.round(cy + ry * 0.94), light(skin.deep, -0.16));
-  }
-  // 귀
-  for (const side of [-1, 1]) {
-    const ex = Math.round(cx + side * (rx - 0.2));
-    for (let y = eyeY - 3; y <= eyeY + 2; y++) {
-      set(ex, y, side < 0 ? light(skin.base, 0.04) : light(skin.sh, 0.02));
-    }
-    set(ex + side, eyeY - 1, light(skin.sh, -0.06));
-  }
-
-  /* ---------- 눈 ---------- */
-  for (const side of [-1, 1]) {
-    const ex = Math.round(cx + side * eyeDx);
-    // 눈두덩 그늘
-    for (let x = ex - 2; x <= ex + 2; x++) set(x, eyeY - 2, light(skin.base, -0.02));
-    // 눈: 바깥→안쪽
-    const inner = -side; // 코 쪽
-    set(ex + inner * 2, eyeY, '#ded0b8');
-    set(ex + inner, eyeY, irisC);
-    set(ex, eyeY, mix(irisC, '#0d0805', 0.55));
-    set(ex - inner, eyeY, '#ecdfc9');
-    set(ex - inner * 2, eyeY, light(skin.sh, 0.02));
-    // 위 눈꺼풀선
-    for (let x = ex - 2; x <= ex + 1; x++) set(x, eyeY - 1, lash);
-    // 안광 — 눈동자 위 한 점
-    set(ex + inner, eyeY - 1, '#ffe9b8');
-    // 아래 눈꺼풀
-    set(ex - 1, eyeY + 1, light(skin.sh, 0.06));
-    set(ex, eyeY + 1, light(skin.sh, 0.02));
-    set(ex + 1, eyeY + 1, light(skin.sh, -0.04));
-
-  }
-  // 눈썹
-  const steep = war >= 85 || r(25) > 0.7;
-  const browC = mix(hairC, '#4a3722', 0.45);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const bx = Math.round(cx + side * (eyeDx - 2.4 + i * 0.9));
-      const lift = steep ? Math.round((i > 3 ? (i - 3) : 0) * 0.5) : 0;
-      set(bx, eyeY - 4 - lift, i === 0 ? light(browC, -0.1) : browC);
-    }
-    set(Math.round(cx + side * (eyeDx + 2.6)), eyeY - 4, light(browC, 0.06));
-  }
-
-  /* ---------- 코 ---------- */
-  set(cx - 1, eyeY + 2, light(skin.mid, 0.16));
-  set(cx - 1, eyeY + 3, light(skin.mid, 0.2));
-  set(cx + 1, eyeY + 2, light(skin.sh, -0.04));
-  set(cx + 1, eyeY + 3, light(skin.sh, -0.06));
-  set(cx, eyeY + 4, light(skin.sh, -0.02));
-  set(cx - 1, eyeY + 4, light(skin.deep, 0.06));
-  set(cx + 1, eyeY + 4, light(skin.deep, 0.06));
-  // 콧방울 그늘
-  set(cx - 2, eyeY + 4, light(skin.sh, -0.04));
-  set(cx + 2, eyeY + 4, light(skin.sh, -0.1));
-
-  /* ---------- 입 ---------- */
-  const lipC = mix('#a8604a', skin.base, 0.4);
-  for (let x = cx - 1; x <= cx + 2; x++) set(x, mouthY, lipC);
-  set(cx - 1, mouthY, light(lipC, -0.1));
-  set(cx + 2, mouthY, light(lipC, -0.16));
-  set(cx, mouthY + 1, light(skin.mid, 0.16));
-
-  /* ---------- 수염 ---------- */
-  const beardC = mix(hairC, '#4e3a26', 0.42);
-  if (beard >= 1) {
-    for (let x = cx - 2; x <= cx + 2; x++) set(x, mouthY - 1, x === cx ? beardC : light(beardC, -0.08));
-  }
-  if (beard === 1) { // 짧은 턱수염
-    for (let x = cx - 2; x <= cx + 2; x++) set(x, mouthY + 2, light(beardC, 0.04));
-    set(cx - 1, mouthY + 2, light(beardC, 0.12));
-  } else if (beard === 2) { // 구레나룻 + 턱수염
-    for (const side of [-1, 1]) {
-      for (let y = eyeY - 1; y <= mouthY + 2; y++) {
-        const bx = Math.round(cx + side * (rx - 0.8 + (y - eyeY) * 0.04));
-        set(bx, y, side < 0 ? light(beardC, 0.1) : beardC);
-      }
-    }
-    for (let x = cx - 1; x <= cx + 1; x++) set(x, mouthY + 2, beardC);
-    rect(cx - 1, mouthY + 3, 3, 2, light(beardC, -0.04));
-    set(cx, mouthY + 4, light(beardC, 0.12));
-  } else if (beard === 3) { // 장수염 — 가슴까지
-    for (const side of [-1, 1]) {
-      for (let y = eyeY; y <= mouthY + 1; y++) {
-        const bx = Math.round(cx + side * (rx - 0.9));
-        set(bx, y, hairC);
-      }
-    }
-    for (let y = mouthY + 2; y <= mouthY + 10; y++) {
-      const w = Math.max(1, 3 - Math.floor((y - mouthY) / 3));
-      for (let x = cx - w; x <= cx + w; x++) {
-        set(x, y, x < cx ? light(beardC, 0.12) : beardC);
-      }
-    }
-    set(cx, mouthY + 6, light(beardC, 0.3));
-    set(cx - 1, mouthY + 4, light(beardC, 0.18));
-  }
-
-  /* ---------- 흉터 ---------- */
-  if (scar) {
-    for (let i = 0; i < 4; i++) set(cx + 5 + (i % 2), eyeY - 3 + i, light(skin.sh, -0.3));
-  }
-
-  /* ---------- 머리카락 ---------- */
-  const hairTop = 13.2 + r(26) * 0.7;
-  const hairR = rx + 1.5;
-  for (let y = Math.floor(hairTop); y <= Math.round(cy + 4); y++) {
-    const vy = (y - (cy - 2.2)) / (ry + 3);
-    let hrx = hairR;
-    if (vy > 0.3) hrx = hairR * (1 - Math.pow((vy - 0.3) / 0.85, 1.3) * 0.62);
-    for (let x = Math.round(cx - hrx); x <= Math.round(cx + hrx); x++) {
-      const nx = (x - cx) / hrx;
-      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - vy * vy));
-      const insideFace = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-      // 이마를 덮는 앞머리 — 눈썹 위까지
-      const fringe = y < hairTop + 3.4
-        + Math.sin((x - 18) * 0.62) * 1.1
-        + Math.sin((x - 18) * 1.9) * 0.7
-        + rnd(x + 17, 31) * 1.5;
-      if (insideFace && !fringe) continue;
-      // 귀는 살린다
-      if (insideFace && y > eyeY - 4 && Math.abs(x - cx) < rx - 2.5) continue;
-      let c = mix(hairC, hairHi, clamp01(nz * 0.75) * 0.45);
-      if (nx < -0.35) c = light(c, 0.1);
-      if (nx > 0.5) c = light(c, -0.2);
-      set(x, y, c);
-    }
-  }
-  // 윤기 가닥
-  for (let i = 0; i < 3; i++) {
-    for (let k = 0; k < 4; k++) {
-      set(25 - i + k * 0.4, Math.round(hairTop) + 1 + i * 2 + Math.round(k * 0.4), mix(hairHi, '#d8b070', 0.32));
-    }
-  }
-
-  /* ---------- 쓰개 ---------- */
-  if (hat === 1) {
-    const capTop = Math.round(hairTop) - 7;
-    for (let y = capTop; y <= Math.round(hairTop) + 2; y++) {
-      const half = 6.2 + (y - capTop) * 0.5;
+  /* --- 망토 (몸 뒤 실루엣) --- */
+  if (f.cloak) {
+    for (let y = 56; y < GH; y++) {
+      const t = clamp01((y - 56) / 40);
+      const half = 22 + t * 22;
       for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
         const nx = (x - cx) / half;
-        set(x, y, nx < -0.3 ? '#2d2b34' : nx > 0.4 ? '#141319' : '#1f1e26');
-      }
-    }
-    for (let x = Math.round(cx - 8); x <= Math.round(cx + 8); x++) set(x, Math.round(hairTop) + 2, '#d9a95e');
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 8; i++) {
-        const yy = Math.round(hairTop) + 1 + Math.round(i * 0.2);
-        set(cx + side * (9 + i), yy, i % 2 ? '#33313a' : '#1b1a21');
-        set(cx + side * (9 + i), yy + 1, '#141319');
-        if (i < 5) set(cx + side * (9 + i), yy - 1, '#8a6532');
-      }
-    }
-    set(cx, capTop - 1, '#e8c078');
-  } else if (hat === 0) {
-    const helmTop = Math.round(hairTop) - 5;
-    for (let y = helmTop; y <= Math.round(hairTop) + 1; y++) {
-      const vy = (y - (helmTop + 3)) / 4.6;
-      const half = 10 * Math.sqrt(Math.max(0.03, 1 - vy * vy * 0.7));
-      for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
-        const nx = (x - cx) / half;
-        let c = nx < -0.25 ? '#5f6d78' : nx > 0.4 ? '#1b222a' : '#333d46';
-        if (vy < -0.35) c = light(c, 0.2);
+        let c = mix(f.cloak, '#0b0806', 0.34 + Math.abs(nx) * 0.3);
+        if (nx < -0.55) c = light(c, 0.18);
+        if (nx > 0.64) c = light(c, -0.24);
         set(x, y, c);
       }
     }
-    for (let x = Math.round(cx - 9); x <= Math.round(cx + 9); x++) set(x, Math.round(hairTop) + 1, '#e0b070');
+  }
+
+  /* --- 몸통: 어깨가 둥글게 떨어지는 흉상 --- */
+  const bodyHalf = (y) => {
+    if (y < 60) return 6.8;
+    if (y < 67) return 13.5 + (y - 60) * 1.7;      // 13.5 → 25.4
+    if (y < 74) return 25.4 + (y - 67) * 0.95;     // 25.4 → 32
+    return 32 + (y - 74) * 0.17;                   // → 35.7
+  };
+  for (let y = 52; y < GH; y++) {
+    const half = bodyHalf(y);
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+      const nx = (x - cx) / half;
+      // 옷깃 아래 가슴은 천, 어깨는 갑주
+      const armor = f.armor !== 'robe' && (y < 70 || Math.abs(nx) > 0.62);
+      let c;
+      if (armor) {
+        c = mix(ar.line, ar.md, 0.42 + (1 - Math.abs(nx)) * 0.32);
+      } else {
+        c = mix(clothDk, cloth, 0.48 + (1 - Math.abs(nx)) * 0.42);
+        const fold = Math.sin((x - cx) * 0.36 + y * 0.26);
+        if (fold > 0.9) c = light(c, -0.12);
+      }
+      if (nx < -0.62) c = light(c, 0.16);
+      else if (nx > 0.58) c = light(c, -0.26);
+      set(x, y, c);
+    }
+  }
+  // 어깨 마감선 — 판금 위쪽에만 금실을 얹는다
+  for (const side of [-1, 1]) {
+    for (let y = 59; y <= 61; y++) {
+      const half = bodyHalf(y);
+      set(Math.round(cx + side * (half - 0.8)), y, gold);
+    }
+  }
+
+  // 어깨 판금 — 두 겹만, 어깨 끝을 감싸며 둥글게
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 2; k++) {
+      const yy = 59 + k * 4;
+      const inner = Math.round(bodyHalf(yy) * 0.42);
+      const outer = bodyHalf(yy) + 1.5;
+      const x0 = side < 0 ? Math.round(cx - outer) : Math.round(cx + inner);
+      const w = Math.round(outer - inner);
+      for (let i = 0; i < w; i++) {
+        const t = i / Math.max(1, w - 1);
+        const base = mix(ar.lt, ar.dk, 0.32);
+        let c = side < 0 ? light(base, 0.3 - t * 0.2) : light(base, 0.14 - t * 0.32);
+        set(x0 + i, yy, c);
+        set(x0 + i, yy + 1, c);
+        set(x0 + i, yy + 2, light(c, -0.34));
+      }
+      set(side < 0 ? x0 : x0 + w - 1, yy, goldHi);
+      set(side < 0 ? x0 + 1 : x0 + w - 2, yy, gold);
+    }
+  }
+
+  // 가슴 찰갑 — 아래쪽 절반에만 판을 얹는다
+  if (f.armor !== 'robe') {
+    for (let y = 74; y < GH; y += 4) {
+      const half = bodyHalf(y) * 0.82;
+      for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+        const c = get(x, y);
+        if (!c) continue;
+        set(x, y, light(c, 0.16));
+        set(x, y + 1, light(c, -0.28));
+      }
+      for (let x = Math.round(cx - half) + 5; x <= Math.round(cx + half) - 4; x += 8) {
+        const c = get(x, y - 1);
+        if (c) set(x, y - 1, ar.rivet);
+      }
+    }
+  }
+
+  // 가슴 장식 — 금빛 고리
+  const chestY = 66;
+  set(cx, chestY, goldHi); set(cx, chestY + 1, gold); set(cx, chestY + 2, gold);
+  set(cx, chestY + 3, goldDk);
+  set(cx - 1, chestY + 1, gold); set(cx + 1, chestY + 1, gold);
+  set(cx - 2, chestY + 2, goldDk); set(cx + 2, chestY + 2, goldDk);
+  set(cx - 3, chestY + 1, mix(ar.dk, goldDk, 0.4)); set(cx + 3, chestY + 1, mix(ar.dk, goldDk, 0.4));
+
+  /* --- 옷깃 · 목 --- */
+  for (let y = 56; y <= 66; y++) {
+    const half = 4.6 + (y - 56) * 1.6;
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+      const nx = (x - cx) / half;
+      let c = nx < -0.1 ? clothHi : cloth;
+      if (y <= 57) c = light(c, 0.22);
+      if (nx > 0.5) c = light(c, -0.26);
+      set(x, y, c);
+    }
+  }
+  for (let y = 57; y <= 64; y++) {
+    set(cx - 4, y, light(clothHi, 0.3));
+    set(cx - 3, y, light(clothHi, 0.12));
+    set(cx + 4, y, light(cloth, -0.2));
+  }
+
+  // 목
+  for (let y = 50; y <= 64; y++) {
+    for (let x = cx - 6; x <= cx + 6; x++) {
+      const nx = (x - cx) / 6.6, ny = (y - 55) / 8.5;
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      let c = skinShade(skin, nx * 0.6, ny, nz, x, y);
+      if (y < 56) c = light(c, -0.36);
+      if (x > cx + 3) c = light(c, -0.14);
+      set(x, y, c);
+    }
+  }
+
+  /* --- 머리카락: 두상 덩어리 (얼굴 뒤) --- */
+  const hairTone = (nx, ny) => {
+    let c = mix(hairC.base, hairC.hi, clamp01(1 - Math.abs(nx + 0.35) * 0.9) * 0.5);
+    if (nx > 0.45) c = light(c, -0.26);
+    if (ny < -0.4) c = light(c, 0.08);
+    return c;
+  };
+  for (let y = skullTop; y <= Math.round(skullCy + skullRy); y++) {
+    const vy = (y - skullCy) / skullRy;
+    const hw = skullRx * Math.sqrt(Math.max(0, 1 - vy * vy));
+    for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) {
+      const nx = (x - cx) / Math.max(1, hw);
+      set(x, y, hairTone(nx, vy));
+    }
+  }
+
+  /* --- 얼굴 --- */
+  const faceColor = (x, y, nx, vy) => {
+    let c = skin.md;
+    if (nx < -0.34) c = skin.lt;
+    if (nx < -0.78) c = skin.hi;
+    if (nx > 0.2) c = skin.bs;
+    if (nx > 0.68) c = skin.sh;
+    // 톤 경계는 체커로 섞어 도트 특유의 부드러운 단차를 만든다
+    const odd = ((x + y) & 1) === 0;
+    if (odd) {
+      if (Math.abs(nx + 0.34) < 0.06) c = skin.md;
+      else if (Math.abs(nx - 0.2) < 0.06) c = skin.md;
+      else if (Math.abs(nx + 0.78) < 0.06) c = skin.lt;
+      else if (Math.abs(nx - 0.68) < 0.06) c = skin.bs;
+    }
+    if (vy > 0.5) c = mix(c, skin.sh, 0.34);
+    if (vy > 0.84) c = mix(c, skin.sh, 0.44);
+    if (vy < -0.62) c = mix(c, skin.lt, 0.3);
+    // 볼 붉은기
+    if (vy > 0.12 && vy < 0.42 && nx > -0.55 && nx < 0.1) c = mix(c, '#c0705a', 0.16);
+    // 광대 아래 그늘
+    if (vy > 0.02 && vy < 0.4 && nx > 0.05 && nx < 0.55) c = mix(c, skin.sh, 0.18);
+    return c;
+  };
+  for (let y = Math.floor(faceTop); y <= Math.ceil(chin); y++) {
+    const vy = (y - cy) / ry;
+    let rrx = rx;
+    if (vy > 0.22) rrx = rx * (1 - Math.pow((vy - 0.22) / 0.78, 1.6) * jaw);
+    if (vy < -0.62) rrx *= 0.92;
+    for (let x = Math.round(cx - rrx); x <= Math.round(cx + rrx); x++) {
+      const nx = (x - cx) / rrx;
+      let c = faceColor(x, y, nx, vy);
+      if (rrx - Math.abs(x - cx) < 1.1) c = mix(c, skin.sh, 0.5);
+      set(x, y, c);
+    }
+  }
+  // 턱 밑 그늘
+  for (let x = Math.round(cx - rx * 0.44); x <= Math.round(cx + rx * 0.44); x++) {
+    set(x, Math.round(chin), light(skin.dp, 0.1));
+  }
+  // 귀
+  for (const side of [-1, 1]) {
+    const ex = Math.round(cx + side * (rx + 0.2));
+    for (let y = eyeY - 2; y <= eyeY + 5; y++) {
+      set(ex, y, side < 0 ? skin.md : light(skin.bs, -0.08));
+      set(ex + side, y, side < 0 ? light(skin.bs, 0.1) : light(skin.sh, -0.06));
+    }
+    set(ex, eyeY + 2, light(skin.md, -0.12));
+    set(ex + side, eyeY + 2, light(skin.dp, 0));
+  }
+
+  /* --- 눈썹 --- */
+  const browC = mix(hairC.base, '#4a3722', 0.28);
+  for (const side of [-1, 1]) {
+    const bw = f.brow === 'thick' ? 9 : f.brow === 'long' ? 10 : 8;
+    const x0 = Math.round(cx + side * (eyeDx - 4));
+    for (let i = 0; i < bw; i++) {
+      const x = x0 + side * i;
+      const p = i / (bw - 1);
+      let lift = 0;
+      if (f.brow === 'arch') lift = -Math.round(Math.sin(p * Math.PI) * 2);
+      if (f.brow === 'slant') lift = -Math.round(p * 2.4);
+      if (f.brow === 'long') lift = -Math.round(Math.sin(p * Math.PI) * 1.4);
+      const yy = Math.round(browY + lift);
+      const c = i === 0 ? light(browC, 0.2) : i >= bw - 2 ? light(browC, -0.2) : browC;
+      set(x, yy, c);
+      if (f.brow === 'thick' && p > 0.15 && p < 0.85) set(x, yy + 1, light(browC, -0.16));
+    }
+  }
+
+  /* --- 눈 --- */
+  const lash = hairC.lash;
+  const sclera = mix('#f6ecd8', skin.lt, 0.34);
+  const irisC = mix('#7d552d', '#301d0d', 0.32 + r(31) * 0.3);
+  for (const side of [-1, 1]) {
+    const ex = Math.round(cx + side * eyeDx);
+    const out = side;
+    for (let i = -2; i <= 2; i++) set(ex + i, eyeY - 2, mix(skin.bs, skin.sh, 0.3));
+    for (let i = -3; i <= 2; i++) set(ex + i, eyeY - 1, i < -2 ? light(lash, 0.2) : lash);
+    set(ex - 2, eyeY, sclera);
+    set(ex - 1, eyeY, irisC);
+    set(ex, eyeY, mix(irisC, '#140c07', 0.6));
+    set(ex + 1, eyeY, irisC);
+    set(ex + 2, eyeY, sclera);
+    set(ex - 1, eyeY - 1, '#fff8dc');
+    set(ex - 2, eyeY + 1, light(skin.sh, 0.22));
+    set(ex - 1, eyeY + 1, light(skin.sh, 0.16));
+    set(ex, eyeY + 1, light(skin.sh, 0.1));
+    set(ex + 1, eyeY + 1, light(skin.sh, 0.04));
+    if (f.eye === 'sharp' || f.eye === 'fierce') {
+      set(ex + out * 3, eyeY - 1, lash);
+      set(ex + out * 3, eyeY, mix(skin.bs, lash, 0.4));
+    }
+    if (f.eye === 'calm') set(ex + out * 3, eyeY, light(skin.bs, -0.04));
+    if (f.eye === 'fierce') { set(ex + out * 2, eyeY - 2, light(lash, 0.26)); set(ex + out * 3, eyeY - 2, mix(skin.bs, lash, 0.35)); }
+    if (f.eye === 'big') { set(ex - 2, eyeY + 1, light(skin.sh, 0.26)); set(ex + 2, eyeY + 1, light(skin.sh, 0.14)); }
+    if (f.eye === 'narrow') set(ex - 3, eyeY - 1, mix(skin.bs, lash, 0.4));
+  }
+
+  /* --- 코 --- */
+  for (let y = eyeY + 2; y <= noseY - 2; y++) {
+    set(cx - 1, y, light(skin.hi, 0.08));
+    set(cx + 1, y, light(skin.sh, -0.06));
+  }
+  set(cx, noseY, light(skin.lt, 0.2));
+  set(cx - 1, noseY, light(skin.lt, 0.12));
+  set(cx - 2, noseY, light(skin.sh, 0.0));
+  set(cx + 1, noseY, light(skin.sh, -0.12));
+  set(cx + 2, noseY, light(skin.sh, -0.16));
+  set(cx, noseY + 1, light(skin.dp, 0.14));
+  set(cx - 1, noseY + 1, light(skin.dp, 0.06));
+  set(cx + 1, noseY + 1, light(skin.dp, -0.04));
+  set(cx - 2, noseY + 1, light(skin.dp, -0.08));
+  set(cx + 2, noseY + 1, light(skin.dp, -0.12));
+
+  /* --- 입 --- */
+  const lipC = mix('#a95c44', skin.bs, 0.34);
+  hline(cx - 3, cx + 3, mouthY, lipC);
+  set(cx - 3, mouthY, light(lipC, -0.18));
+  set(cx + 3, mouthY, light(lipC, -0.22));
+  set(cx - 4, mouthY - 1, light(skin.sh, -0.02));
+  set(cx + 4, mouthY - 1, light(skin.sh, -0.06));
+  set(cx - 2, mouthY + 1, light(skin.lt, 0.2));
+  set(cx - 1, mouthY + 1, light(skin.lt, 0.16));
+  set(cx, mouthY + 1, light(skin.lt, 0.06));
+  set(cx + 1, mouthY + 1, light(skin.md, 0.04));
+  set(cx + 2, mouthY + 1, light(skin.md, -0.04));
+  if (f.eye === 'fierce' || f.brute) { set(cx - 2, mouthY - 1, light(skin.dp, 0.06)); set(cx + 2, mouthY - 1, light(skin.dp, 0.02)); }
+
+  /* --- 수염 --- */
+  const beardC = mix(hairC.base, '#4e3a26', 0.26);
+  const beardHi = mix(hairC.hi, '#c9a46a', 0.16);
+  if (f.beard !== 'none') {
+    for (let x = cx - 5; x <= cx + 5; x++) {
+      const d = Math.abs(x - cx);
+      const yy = mouthY - 2 + (d > 3 ? 1 : 0);
+      set(x, yy, x < cx ? light(beardC, 0.14) : beardC);
+      if (d <= 4) set(x, yy + 1, x < cx ? beardC : light(beardC, -0.1));
+      if (d === 5) set(x, yy + 1, light(beardC, -0.16));
+    }
+  }
+  if (f.beard === 'jaw' || f.beard === 'long') {
     for (const side of [-1, 1]) {
-      for (let y = Math.round(hairTop) + 1; y <= eyeY + 5; y++) {
-        const bx = Math.round(cx + side * (rx - 0.4));
-        set(bx, y, side < 0 ? '#414c55' : '#232a31');
-        set(bx + side, y, '#1a2127');
+      for (let y = eyeY + 3; y <= mouthY + 3; y++) {
+        const t = (y - eyeY) / (mouthY + 3 - eyeY);
+        const bx = Math.round(cx + side * (rx - 0.4 - t * 1.1));
+        set(bx, y, side < 0 ? light(beardC, 0.14) : beardC);
+        if (t < 0.6 && t > 0.1) set(bx + side, y, side < 0 ? light(beardC, -0.04) : light(beardC, -0.14));
       }
     }
-    for (let i = 0; i < 7; i++) {
-      set(cx - 1 + Math.round(Math.sin(i * 0.8) * 1.5), helmTop - 2 - i, i > 4 ? '#c8563e' : '#9c3a2a');
-      set(cx + Math.round(Math.sin(i * 0.8) * 1.5), helmTop - 2 - i, '#7a2a1e');
+    for (let x = cx - 6; x <= cx + 6; x++) {
+      const d = Math.abs(x - cx);
+      const yy = mouthY + 2 + Math.round(d * 0.2);
+      set(x, yy, x < cx ? light(beardC, 0.12) : beardC);
+      set(x, yy + 1, light(beardC, -0.02));
+      if (d < 4) set(x, yy + 2, light(beardC, -0.12));
     }
-  } else if (hat === 2) {
-    for (let y = Math.round(hairTop) + 1; y <= Math.round(hairTop) + 4; y++) {
-      for (let x = Math.round(cx - rx - 1); x <= Math.round(cx + rx + 1); x++) {
-        const inside = ((x - cx) / (rx + 1.3)) ** 2 + ((y - cy) / ry) ** 2 <= 1.14;
-        if (!inside) continue;
-        const nx = (x - cx) / rx;
-        set(x, y, nx < -0.2 ? '#4c3b45' : nx > 0.4 ? '#221a20' : '#342731');
+  }
+  if (f.beard === 'long') {
+    const len = 18 + Math.round(r(32) * 6) + (f.veteran ? 6 : 0);
+    for (let y = mouthY + 1; y <= mouthY + 1 + len; y++) {
+      const t = (y - (mouthY + 1)) / len;
+      const w = Math.max(1, Math.round(5.8 - t * 4.4));
+      for (let x = cx - w; x <= cx + w; x++) {
+        let c = x < cx ? light(beardC, 0.14 - t * 0.08) : beardC;
+        if (x === cx - w) c = light(c, -0.14);
+        if (t > 0.8) c = light(c, -0.1);
+        set(x, y, c);
       }
+      if (y % 4 === 0) set(cx - 1, y, beardHi);
+      if (t < 0.18) { set(cx - w - 1, y, light(beardC, -0.12)); set(cx + w + 1, y, light(beardC, -0.14)); }
     }
-    for (let i = 0; i < 8; i++) {
-      set(Math.round(cx - rx - 1 - i * 0.45), Math.round(hairTop) + 3 + i, i % 2 ? '#2e2229' : '#43333b');
-      if (i % 3 === 0) set(Math.round(cx - rx - 2 - i * 0.45), Math.round(hairTop) + 3 + i, '#57424c');
+  }
+
+  /* --- 흉터 · 문신 · 나이 자국 --- */
+  if (f.scar) for (let i = 0; i < 5; i++) set(cx + 7 + (i % 2), eyeY - 3 + i, light(skin.dp, -0.14));
+  if (f.acc === 'tattoo') for (let i = 0; i < 6; i++) set(cx - 9 - (i % 2), eyeY + 1 + i, mix('#35507a', skin.dp, 0.45));
+  if (f.ageMark) {
+    set(cx - 8, eyeY - 5, light(skin.bs, -0.1));
+    set(cx - 7, eyeY - 5, light(skin.bs, -0.04));
+    set(cx + 7, eyeY - 5, light(skin.bs, -0.06));
+    set(cx + 8, eyeY - 5, light(skin.bs, -0.12));
+  }
+
+  /* --- 앞머리 (얼굴 위) --- */
+  for (let x = Math.round(cx - skullRx); x <= Math.round(cx + skullRx); x++) {
+    const nx = (x - cx) / skullRx;
+    const edge = 25.2
+      + Math.sin((x - 20) * 0.5) * 1.2
+      + Math.sin((x - 20) * 1.6) * 0.5
+      - Math.abs(x - cx) * 0.2
+      + rnd(x + 17, 33) * 1.1;
+    for (let y = Math.round(edge) - 5; y <= Math.round(edge); y++) {
+      if (y > 50) break;
+      const inside = ((x - cx) / (skullRx + 0.4)) ** 2 + ((y - skullCy) / (skullRy + 0.4)) ** 2 <= 1.08;
+      if (!inside) continue;
+      const t = (y - (edge - 5)) / 5;
+      set(x, y, t > 0.7 ? light(hairTone(nx, -0.3), -0.16) : hairTone(nx, -0.4));
     }
-    for (let y = Math.round(hairTop) + 1; y <= Math.round(hairTop) + 5; y++) {
-      set(Math.round(cx - rx - 1), y, '#5a4550');
+  }
+  // 옆머리 — 귀 앞까지
+  for (const side of [-1, 1]) {
+    for (let y = 25; y <= 46; y++) {
+      const t = (y - 25) / 21;
+      const bx = Math.round(cx + side * (rx - 1.0 - Math.max(0, t - 0.5) * 3));
+      set(bx, y, side < 0 ? mix(hairC.base, hairC.hi, 0.38) : hairC.base);
+      if (t > 0.35) set(bx + side, y, side < 0 ? hairC.base : light(hairC.base, -0.18));
     }
-    for (let x = Math.round(cx - 8); x <= Math.round(cx + 7); x++) set(x, Math.round(hairTop) + 1, '#705863');
-  } else if (hat === 3) {
-    fillEllipse(cx, Math.round(hairTop) - 3, 3.4, 3, hairC);
-    fillEllipse(cx - 0.8, Math.round(hairTop) - 4, 1.5, 1.3, mix(hairC, hairHi, 0.55));
-    for (let x = Math.round(cx - 4); x <= Math.round(cx + 3); x++) set(x, Math.round(hairTop) - 3, '#d8a860');
-    for (let i = 0; i < 4; i++) set(cx + i, Math.round(hairTop) - 4, '#e8c078');
-  } else if (hat === 4) {
-    for (let x = Math.round(cx - 17); x <= Math.round(cx + 17); x++) {
-      const dx = (x - cx) / 17;
-      const th = Math.max(1, Math.round(2.8 * Math.sqrt(Math.max(0, 1 - dx * dx))));
-      for (let k = 0; k < th; k++) set(x, Math.round(hairTop) - 1 + k, k === 0 ? '#4d4231' : '#241e16');
+  }
+  // 정수리 윤기
+  for (let i = 0; i < 6; i++) {
+    for (let k = 0; k < 3; k++) {
+      set(38 - i + k * 0.5, 15 + i * 2 + k * 0.6, mix(hairC.hi, '#d8b070', 0.22));
     }
-    for (let y = Math.round(hairTop) - 7; y <= Math.round(hairTop); y++) {
-      const half = 6.2 - (Math.round(hairTop) - y) * 0.22;
+  }
+
+  // 이마에 드리운 머리 그림자
+  for (let x = Math.round(cx - rx + 1.5); x <= Math.round(cx + rx - 1.5); x++) {
+    const nx = (x - cx) / rx;
+    for (let y = 25; y <= 28; y++) {
+      const c = get(x, y);
+      if (!c) continue;
+      set(x, y, mix(c, skin.sh, 0.3 - Math.abs(nx) * 0.08));
+    }
+  }
+
+  /* --- 쓰개 --- */
+  const hatBase = 22;
+  if (f.hat === 'helm') {
+    const domeTop = 4;
+    for (let y = domeTop; y <= hatBase + 2; y++) {
+      const vy = (y - (domeTop + 9)) / 11.6;
+      const half = 16.8 * Math.sqrt(Math.max(0.05, 1 - vy * vy * 0.66));
       for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
         const nx = (x - cx) / half;
-        set(x, y, nx < -0.2 ? '#5f5439' : nx > 0.4 ? '#2a2418' : '#3d3524');
+        let c = nx < -0.3 ? mix(ar.lt, '#9aabb8', 0.5) : nx > 0.45 ? ar.dk : ar.md;
+        if (vy < -0.4) c = light(c, 0.26);
+        if (vy > 0.62) c = light(c, -0.14);
+        set(x, y, c);
       }
     }
-    set(cx, Math.round(hairTop) - 7, '#c8563e');
-    set(cx, Math.round(hairTop) - 8, '#8e3324');
+    hline(Math.round(cx - 16), Math.round(cx + 16), hatBase + 2, gold);
+    hline(Math.round(cx - 15), Math.round(cx + 15), hatBase + 3, goldDk);
+    set(cx, hatBase + 1, goldHi);
+    for (let x = Math.round(cx - 14); x <= Math.round(cx + 14); x += 4) set(x, hatBase + 1, goldHi);
+    for (const side of [-1, 1]) {
+      for (let y = hatBase + 3; y <= eyeY + 4; y++) {
+        const t = (y - hatBase) / (eyeY + 4 - hatBase);
+        const bx = Math.round(cx + side * (rx - 0.4 + t * 1.2));
+        set(bx, y, side < 0 ? mix(ar.lt, '#8293a0', 0.35) : ar.dk);
+        set(bx + side, y, ar.line);
+        if (y === hatBase + 4) set(bx, y, gold);
+      }
+    }
+    const pl = f.acc === 'plume' ? 15 : 10;
+    for (let i = 0; i < pl; i++) {
+      const yy = domeTop - 1 - i;
+      const spread = Math.round(Math.sin(i * 0.5) * 2.8);
+      set(cx + spread, yy, i > pl - 5 ? mix(clothHi, '#fff0cc', 0.3) : clothHi);
+      set(cx + spread + 1, yy, cloth);
+      if (i < pl - 4) set(cx + spread - 1, yy, clothDk);
+    }
+  } else if (f.hat === 'cap') {
+    const capTop = 5;
+    for (let y = capTop; y <= hatBase + 1; y++) {
+      const half = 9.6 + (y - capTop) * 0.3;
+      for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+        const nx = (x - cx) / half;
+        set(x, y, nx < -0.3 ? '#3c3a46' : nx > 0.42 ? '#16151f' : '#25252f');
+      }
+    }
+    hline(Math.round(cx - 10), Math.round(cx + 10), hatBase, gold);
+    hline(Math.round(cx - 9), Math.round(cx + 9), hatBase + 1, goldDk);
+    set(cx, capTop - 1, goldHi);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 10; i++) {
+        const yy = hatBase - 2 + Math.round(i * 0.16);
+        set(cx + side * (10 + i), yy, i % 2 ? '#35333f' : '#1c1b26');
+        set(cx + side * (10 + i), yy + 1, '#121118');
+      }
+    }
+  } else if (f.hat === 'band') {
+    for (let y = hatBase - 2; y <= hatBase + 4; y++) {
+      for (let x = Math.round(cx - skullRx); x <= Math.round(cx + skullRx); x++) {
+        const inside = ((x - cx) / (skullRx + 0.6)) ** 2 + ((y - skullCy) / (skullRy + 0.6)) ** 2 <= 1.04;
+        if (!inside) continue;
+        const nx = (x - cx) / skullRx;
+        set(x, y, nx < -0.2 ? light(clothHi, -0.06) : nx > 0.45 ? clothDk : cloth);
+      }
+    }
+    hline(Math.round(cx - 14), Math.round(cx + 14), hatBase - 2, light(cloth, 0.2));
+    for (let i = 0; i < 12; i++) {
+      set(Math.round(cx - skullRx - 1 - i * 0.3), hatBase + 2 + i, i % 2 ? cloth : clothHi);
+      if (i % 3 === 0) set(Math.round(cx - skullRx - 2 - i * 0.3), hatBase + 3 + i, clothDk);
+    }
+    set(Math.round(cx + 12), hatBase - 1, light(cloth, -0.1));
+    set(Math.round(cx + 13), hatBase + 1, clothDk);
+    set(Math.round(cx + 13), hatBase + 2, clothDk);
+  } else if (f.hat === 'topknot') {
+    ellipse(cx, 10, 5, 4.4, hairC.base);
+    ellipse(cx - 1, 8, 2.5, 2, mix(hairC.base, hairC.hi, 0.6));
+    hline(Math.round(cx - 5), Math.round(cx + 4), 10, gold);
+    for (let i = 0; i < 5; i++) set(cx + i - 1, 8, i < 4 ? goldHi : gold);
+    for (let i = 0; i < 9; i++) set(cx + 5 + i, 12 - Math.round(i * 0.25), i % 2 ? gold : goldDk);
+  } else if (f.hat === 'jeonrip') {
+    for (let x = Math.round(cx - 24); x <= Math.round(cx + 24); x++) {
+      const dx = (x - cx) / 24;
+      const th = Math.max(2, Math.round(4 * Math.sqrt(Math.max(0, 1 - dx * dx))));
+      for (let k = 0; k < th; k++) set(x, hatBase + k, k === 0 ? '#5c4d32' : k === 1 ? '#3d3321' : '#251e14');
+    }
+    for (let y = 10; y <= hatBase; y++) {
+      const half = 9.8 - (hatBase - y) * 0.18;
+      for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+        const nx = (x - cx) / half;
+        set(x, y, nx < -0.2 ? '#70603f' : nx > 0.42 ? '#2f2719' : '#483c27');
+      }
+    }
+    set(cx, 9, '#cf5a41');
+    set(cx, 8, '#9a3a2a');
+    for (let i = 0; i < 5; i++) set(cx - 1 + (i % 2), 7 - i, i > 2 ? mix(clothHi, '#ffd0a8', 0.2) : clothHi);
+  } else if (f.hat === 'crown') {
+    const cTop = 6;
+    hline(Math.round(cx - 11), Math.round(cx + 11), hatBase, gold);
+    hline(Math.round(cx - 10), Math.round(cx + 10), hatBase + 1, goldDk);
+    hline(Math.round(cx - 10), Math.round(cx + 10), hatBase + 2, goldDk);
+    for (let i = -1; i <= 1; i++) {
+      const px = cx + i * 8;
+      const h = i === 0 ? 12 : 9;
+      for (let y = 1; y <= h; y++) {
+        const w = Math.max(0, Math.round((h - y) / 3.8));
+        set(px - w, cTop + y, gold);
+        set(px + w, cTop + y, goldDk);
+        if (w === 0) set(px, cTop + y, goldHi);
+      }
+      set(px, cTop + 1, '#e7d089');
+      set(px, cTop + 2, '#f7e9bb');
+    }
+    set(cx - 8, cTop + 8, '#b5443a'); set(cx + 8, cTop + 8, '#3f6f9e'); set(cx, cTop + 6, '#c9e0d0');
+    for (let x = Math.round(cx - 10); x <= Math.round(cx + 10); x += 4) set(x, hatBase - 1, '#f2d79b');
+  } else if (f.hat === 'scholar') {
+    for (let y = 10; y <= hatBase + 2; y++) {
+      const half = 11.6 - (hatBase + 2 - y) * 0.28;
+      for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+        const nx = (x - cx) / half;
+        set(x, y, nx < -0.25 ? '#f4eede' : nx > 0.45 ? '#c4bdad' : '#e3dcca');
+      }
+    }
+    hline(Math.round(cx - 11), Math.round(cx + 11), hatBase + 2, '#8d8574');
+    for (let i = 0; i < 12; i++) {
+      const yy = 9 - i;
+      const xx = cx + 9 + Math.round(Math.sin(i * 0.36) * 3.6 + i * 0.4);
+      set(xx, yy, i % 3 === 0 ? '#fff8ea' : '#e5decd');
+      set(xx + 1, yy, '#beb7a7');
+    }
   }
 
-  /* ---------- 림라이트 ---------- */
+  /* --- 부채 --- */
+  if (f.acc === 'fan') {
+    const fx = cx + 20, fy = 68;
+    for (let i = 0; i < 13; i++) {
+      const a = -1.05 + i * 0.17;
+      for (let rr = 2; rr < 13; rr++) {
+        const x = Math.round(fx + Math.cos(a) * rr);
+        const y = Math.round(fy - Math.sin(a) * rr * 0.8);
+        set(x, y, rr > 11 ? '#8a8272' : rr % 2 ? '#f2ecdd' : '#dad3c2');
+      }
+    }
+    for (let i = 0; i < 7; i++) set(fx - 1 + (i % 2), fy + i, i % 2 ? '#8a6532' : '#5c4326');
+  }
+  /* --- 림라이트 --- */
   const lit = grid.slice();
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const c = lit[y * W + x];
+  for (let y = 0; y < GH; y++) {
+    for (let x = 0; x < GW; x++) {
+      const c = lit[y * GW + x];
       if (!c) continue;
-      const left = lit[y * W + x - 1];
-      const right = x + 1 < W ? lit[y * W + x + 1] : null;
-      const up = y > 0 ? lit[(y - 1) * W + x] : null;
-      if (!left) grid[y * W + x] = light(c, 0.22);
-      else if (!right) grid[y * W + x] = light(c, -0.2);
-      else if (!up) grid[y * W + x] = light(c, 0.1);
+      const left = x > 0 ? lit[y * GW + x - 1] : null;
+      const right = x + 1 < GW ? lit[y * GW + x + 1] : null;
+      const up = y > 0 ? lit[(y - 1) * GW + x] : null;
+      if (!left) grid[y * GW + x] = q(light(c, 0.26));
+      else if (!right) grid[y * GW + x] = q(light(c, -0.24));
+      else if (!up) grid[y * GW + x] = q(light(c, 0.1));
     }
   }
 
-  /* ---------- 배경 ---------- */
-  const bg = new Array(W * H);
-  const baseDark = mix(fac, '#0a0806', 0.74);
-  const baseMid = mix(fac, '#1a120c', 0.52);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const vy = y / H;
-      let c = mix(baseMid, baseDark, clamp01(vy * 1.05));
-      const dx = (x - 30) / 40, dy = (y - 18) / 34;
-      const g = clamp01(1 - Math.sqrt(dx * dx + dy * dy) * 1.15);
-      if (g > 0) c = mix(c, mix(fac, '#ffd9a0', 0.42), g * 0.55);
-      if (((x + y * 2) % 37 === 0) && y < 44) c = light(c, 0.12);
-      const vx = (x - 32) / 32, vyr = (y - 32) / 32;
-      const v = clamp01(Math.sqrt(vx * vx + vyr * vyr) - 0.55);
-      c = light(c, -v * 0.5);
-      bg[y * W + x] = c;
-    }
-  }
-  for (let i = 0; i < 12; i++) {
-    const x = Math.floor(rnd(seed, 40 + i) * W), y = Math.floor(rnd(seed, 60 + i) * 44);
-    bg[y * W + x] = mix('#ffd79a', fac, 0.2);
-  }
-
-  const out = new Array(W * H);
-  for (let i = 0; i < W * H; i++) out[i] = grid[i] || bg[i];
-  return out;
+  return { grid, f, fac, cloth };
 }
 
-function toSVG(grid, size) {
+/* ---------- SVG ---------- */
+function goldLine(fac) { return mix(fac, '#e8c98d', 0.6); }
+
+function backdropSVG(f, fac, cloth) {
+  const glow = mix(fac, '#ffe4b4', 0.34);
+  const mid = mix(fac, '#2a1e14', 0.34);
+  const deep = mix(fac, '#0a0705', 0.76);
+  let motif = '';
+  if (f.bg === 'mount') {
+    motif = `<path d="M0 82l12-11 9 7 8-12 12 15 9-7 11 9 10-6 11 8v11H0z" fill="${mix(fac, '#120d09', 0.62)}" opacity=".5"/>`
+      + `<path d="M0 91l18-7 15 5 17-8 16 7 15-4 15 5v7H0z" fill="${deep}" opacity=".85"/>`;
+  } else if (f.bg === 'banner') {
+    motif = `<path d="M9 20h7v40l-3.5 5-3.5-5z" fill="${cloth}" opacity=".45"/>`
+      + `<path d="M80 20h7v40l-3.5 5-3.5-5z" fill="${cloth}" opacity=".45"/>`
+      + `<path d="M12.5 17.5h1v40h-1z" fill="${goldLine(fac)}" opacity=".22"/>`;
+  } else if (f.bg === 'gate') {
+    motif = `<path d="M10 96V62h10v-8h10v8h34v-8h10v8h10v34z" fill="${mix(fac, '#120d09', 0.55)}" opacity=".35"/>`;
+  } else {
+    motif = `<path d="M4 52q9-9 18 0t18 0" fill="none" stroke="${mix(fac, '#ffd9a8', 0.5)}" stroke-width="2" opacity=".26"/>`
+      + `<path d="M52 34q8-8 16 0t16 0" fill="none" stroke="${mix(fac, '#ffd9a8', 0.5)}" stroke-width="1.6" opacity=".2"/>`
+      + `<path d="M2 74q10-8 20 0t20 0t20 0t20 0" fill="none" stroke="${mix(fac, '#ffd9a8', 0.4)}" stroke-width="2" opacity=".15"/>`;
+  }
+  return `<defs>`
+    + `<radialGradient id="bg" cx="40%" cy="22%" r="86%">`
+    + `<stop offset="0" stop-color="${glow}"/><stop offset="46%" stop-color="${mid}"/>`
+    + `<stop offset="100%" stop-color="${deep}"/></radialGradient>`
+    + `<linearGradient id="fg" x1="0" y1="0" x2="1" y2="1">`
+    + `<stop offset="0" stop-color="#f6e2b4"/><stop offset="42%" stop-color="#a9793a"/>`
+    + `<stop offset="72%" stop-color="#6f4c22"/><stop offset="1" stop-color="#f0d9a2"/></linearGradient>`
+    + `<radialGradient id="vg" cx="50%" cy="42%" r="66%">`
+    + `<stop offset="54%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".6"/></radialGradient>`
+    + `<linearGradient id="sh" x1="0" y1="0" x2="1" y2="1">`
+    + `<stop offset="0" stop-color="#fff3d0" stop-opacity=".2"/><stop offset="52%" stop-color="#fff3d0" stop-opacity="0"/></linearGradient>`
+    + `</defs>`
+    + `<rect width="${GW}" height="${GH}" fill="url(#bg)"/>`
+    + motif;
+}
+
+function frameSVG(size) {
+  const g = '#d9ab63', gh = '#f4dda9', gd = '#7d5828';
+  if (size && size < 48) {
+    // 작은 썸네일 — 액자를 얇게 줄여 얼굴에 자리를 준다
+    return `<rect x="0.6" y="0.6" width="94.8" height="94.8" fill="none" stroke="#0b0805" stroke-width="1.6"/>`
+      + `<rect x="2" y="2" width="92" height="92" fill="none" stroke="url(#fg)" stroke-width="1.6"/>`;
+  }
+  return `<rect x="0.8" y="0.8" width="94.4" height="94.4" fill="none" stroke="#0a0705" stroke-width="1.8"/>`
+    + `<rect x="3" y="3" width="90" height="90" fill="none" stroke="url(#fg)" stroke-width="2"/>`
+    + `<rect x="5.4" y="5.4" width="85.2" height="85.2" fill="none" stroke="#0c0805" stroke-opacity=".8" stroke-width="1"/>`
+    + `<path d="M6.6 6.6h8.6v1.6H8.2v7h-1.6z" fill="${gh}"/>`
+    + `<path d="M89.4 6.6h-8.6v1.6h7v7h1.6z" fill="${g}"/>`
+    + `<path d="M6.6 89.4h8.6v-1.6H8.2v-7H6.6z" fill="${gd}"/>`
+    + `<path d="M89.4 89.4h-8.6v-1.6h7v-7h1.6z" fill="${g}"/>`
+    + `<path d="M48 2.6l2.2 2.2L48 7l-2.2-2.2z" fill="${gh}"/>`
+    + `<path d="M48 93.4l2.2-2.2L48 89l-2.2 2.2z" fill="${gd}"/>`;
+}
+
+/* 작은 썸네일(48px 미만)은 2×2로 묶어 칸 수를 줄인다 — 같은 그림, 절반의 경로 */
+function downsample(grid, k) {
+  const gw = GW / k, gh = GH / k;
+  const out = new Array(gw * gh).fill(null);
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      let best = null, bestN = 0;
+      const tally = new Map();
+      for (let j = 0; j < k; j++) {
+        for (let i = 0; i < k; i++) {
+          const c = grid[(y * k + j) * GW + (x * k + i)];
+          if (!c) continue;
+          const n = (tally.get(c) || 0) + 1;
+          tally.set(c, n);
+          if (n > bestN) { bestN = n; best = c; }
+        }
+      }
+      out[y * gw + x] = best;
+    }
+  }
+  return { grid: out, gw, gh };
+}
+
+function toSVG(built, size) {
+  const small = size > 0 && size < 48;
+  const src = small ? downsample(built.grid, 2) : { grid: built.grid, gw: GW, gh: GH };
+  const k = small ? 2 : 1;
   const byColor = new Map();
-  for (let y = 0; y < H; y++) {
+  for (let y = 0; y < src.gh; y++) {
     let x = 0;
-    while (x < W) {
-      const c = grid[y * W + x];
+    while (x < src.gw) {
+      const c = src.grid[y * src.gw + x];
       let w = 1;
-      while (x + w < W && grid[y * W + x + w] === c) w++;
+      while (x + w < src.gw && src.grid[y * src.gw + x + w] === c) w++;
       if (c) {
-        if (!byColor.has(c)) byColor.set(c, []);
-        byColor.get(c).push(`M${x} ${y}h${w}v1h-${w}z`);
+        let list = byColor.get(c);
+        if (!list) { list = []; byColor.set(c, list); }
+        list.push(`M${x * k} ${y * k}h${w * k}v${k}h-${w * k}z`);
       }
       x += w;
     }
   }
   let paths = '';
   for (const [c, list] of byColor) paths += `<path fill="${c}" d="${list.join('')}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${size}" height="${size}" shape-rendering="crispEdges">${paths}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GW} ${GH}" width="${size}" height="${size}" shape-rendering="crispEdges">`
+    + backdropSVG(built.f, built.fac, built.cloth)
+    + `<g>${paths}</g>`
+    + `<rect width="${GW}" height="${GH}" fill="url(#vg)"/>`
+    + (small ? '' : `<rect width="${GW}" height="${GH}" fill="url(#sh)"/>`)
+    + frameSVG(size)
+    + `</svg>`;
+}
+
+function encode(svg) {
+  if (typeof btoa === 'function') {
+    try { return 'data:image/svg+xml;base64,' + btoa(svg); } catch (e) { /* 아래로 */ }
+  }
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 export function portraitSVG(gid, general, size = 64, factionColor = '#3b4f6b', style = null) {
   const fac = factionColor || '#3b4f6b';
-  const key = `${gid}|${size}|${fac}|${style ? `${style.hat}-${style.beard}-${style.skin}` : '-'}|v2`;
-  if (cache.has(key)) return cache.get(key);
-  const grid = build(gid, general, fac, style);
-  const svg = toSVG(grid, size);
-  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const key = `${gid}|${size}|${fac}|${style ? `${style.hat}-${style.beard}-${style.skin}` : '-'}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const built = build(gid, general, fac, style);
+  const url = encode(toSVG(built, size));
+  if (cache.size >= MAX_CACHE) cache.clear();
   cache.set(key, url);
   return url;
 }
@@ -490,3 +922,16 @@ export function portraitSVG(gid, general, size = 64, factionColor = '#3b4f6b', s
 export function portraitURL(gid, general, size = 64, color = '#3b4f6b', style = null) {
   return portraitSVG(gid, general, size, color, style);
 }
+
+/* 테스트·검증용 — 초상화 한 장의 특징과 SVG 원문 */
+export function portraitStyleOf(gid, general, style) { return portraitFeatures(gid, general, style); }
+export function portraitSVGText(gid, general, size = 64, color = '#3b4f6b', style = null) {
+  const url = portraitSVG(gid, general, size, color, style);
+  const head = 'data:image/svg+xml;base64,';
+  if (url.startsWith(head)) {
+    const b = url.slice(head.length);
+    return typeof atob === 'function' ? atob(b) : '';
+  }
+  return decodeURIComponent(url.split(',').slice(1).join(','));
+}
+export function portraitCacheSize() { return cache.size; }
