@@ -113,6 +113,7 @@ test('위임 켜기/끄기·성향 선택이 localStorage 에 남는다', () => 
 test('같은 전장에서 세 성향이 서로 다른 행동을 한다', () => {
   const build = () => {
     const b = arena();
+    b.grid[3 * b.w + 2].t = 'forest';   // 세 성향 모두 숲 위에서 같은 조건으로 시작
     const u = place(b, { x: 2, y: 3, int: 90 });
     const e = place(b, { side: 'def', x: 4, y: 3, troops: 3000 });
     b.initial = { atk: 3000, def: 3000 };
@@ -126,10 +127,10 @@ test('같은 전장에서 세 성향이 서로 다른 행동을 한다', () => {
   assert.notEqual(rCharge.action, 'tactic', '맹공은 계략을 쓰지 않는다');
   assert.ok(B.dist(charge.u, charge.e) < 2, `맹공은 붙는다 (거리 ${B.dist(charge.u, charge.e)})`);
 
-  // 수비 — 평지에서는 엄폐 칸을 찾고, 없으면 제자리에서 버틴다
+  // 수비 — 엄폐(숲) 위에서 적이 다가오면 자리를 지켜 받아친다
   const guard = build();
   const rGuard = B.delegateAct(guard.b, guard.u, 'guard', () => 0.5);
-  assert.equal(rGuard.action, 'hold', `수비는 제자리 (${rGuard.action})`);
+  assert.equal(rGuard.action, 'hold', `수비는 엄폐를 지킨다 (${rGuard.action})`);
   assert.deepEqual({ x: guard.u.x, y: guard.u.y }, { x: 2, y: 3 });
   assert.ok(B.dist(guard.u, guard.e) === 2, '수비는 적에게 달려들지 않는다');
 
@@ -161,6 +162,25 @@ test('맹공은 사거리에 든 적을 곧바로 치고, 수비는 성벽 위�
   assert.deepEqual({ x: gu.x, y: gu.y }, { x: 9, y: 3 }, '성벽을 버리지 않는다');
   assert.equal(gu.acted, true, '차례는 마쳤다');
   assert.ok(B.dist(gu, ge) === 3);
+});
+
+test('계략 성향: 지력이 낮은 장수는 사거리에 적이 있으면 계략보다 힘으로 친다', () => {
+  const b = arena();
+  const u = place(b, { x: 4, y: 3, int: 40, war: 96 });
+  const e = place(b, { side: 'def', x: 5, y: 3, troops: 5000 });
+  b.initial = { atk: 3000, def: 5000 };
+  const r = B.delegateAct(b, u, 'scheme', () => 0);
+  assert.equal(r.action, 'attack', '무력 장수는 계략에 차례를 쓰지 않는다');
+  assert.ok(e.troops < 5000);
+});
+
+test('계략 성향: 지력이 낮아도 지금 칠 수 없으면 계략을 쓴다', () => {
+  const b = arena();
+  const u = place(b, { x: 2, y: 3, int: 40 });
+  place(b, { side: 'def', x: 4, y: 3, troops: 5000 });
+  b.initial = { atk: 3000, def: 5000 };
+  const r = B.delegateAct(b, u, 'scheme', () => 0);
+  assert.equal(r.action, 'tactic');
 });
 
 test('계략 성향은 숲에 선 적에게 화계를 고른다', () => {

@@ -1410,6 +1410,7 @@ export const DELEGATE_TRAITS = {
 };
 export const DELEGATE_TRAIT_IDS = ['charge', 'guard', 'scheme'];
 export const DELEGATE_HOLD_GUARD = 1.1;      // 이만큼 엄폐되는 칸이면 수비 성향은 자리를 지킨다
+export const DELEGATE_SCHEME_INT = 65;       // 이만큼 지력이 있어야 계략 성향이 계략을 먼저 쓴다
 
 export function normalizeTrait(id) {
   return DELEGATE_TRAITS[id] ? id : DELEGATE_DEFAULT;
@@ -1482,37 +1483,46 @@ function delegateCharge(b, u, rng) {
   return { ok: true, action: 'wait' };
 }
 
-/* 수비 — 엄폐를 사수하고, 사기가 낮은 아군은 고무한다 */
+/* 수비 — 엄폐를 사수하고, 사기가 낮은 아군은 고무한다. 엄폐가 없으면 엄폐를 끼고 다가간다. */
 function delegateGuard(b, u, rng) {
   const g = unitSpec(u);
-  const allies = unitsOf(b, u.side).filter((a) => a.alive && a !== u && a.morale < 55);
-  if (allies.length && (g.int || 0) >= 60 && rng() < 0.6) {
-    allies.sort((a, c) => a.morale - c.morale);
-    const t = allies[0];
-    const r = tactic(b, u, t, 'rally', Math.floor(rng() * 99999));
-    if (r.ok && r.success) return { ok: true, action: 'tactic', tactic: 'rally', targetId: t.id };
-  }
+  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk');
+  // 사거리에 적이 있으면 먼저 받아친다
   const first = strikeBest(b, u, rng);
   if (first) return first;
-  if (tileGuard(b, u.x, u.y) >= DELEGATE_HOLD_GUARD) {
+  const nearest = foes.reduce((m, f) => Math.min(m, dist(u, f)), 99);
+  const onCover = tileGuard(b, u.x, u.y) >= DELEGATE_HOLD_GUARD;
+  // 엄폐 위에서 적이 가까이 왔거나 우리가 수비측이면 자리를 지킨다
+  const holdPost = onCover && (nearest <= attackRange(u) + 2 || b.playerSide === 'def');
+  if (holdPost) {
+    const hurt = unitsOf(b, u.side).filter((a) => a.alive && a !== u && a.morale < 50);
+    if (hurt.length && (g.int || 0) >= 60 && rng() < 0.5) {
+      hurt.sort((a, c) => a.morale - c.morale);
+      const t = hurt[0];
+      const r = tactic(b, u, t, 'rally', Math.floor(rng() * 99999));
+      if (r.ok && r.success) return { ok: true, action: 'tactic', tactic: 'rally', targetId: t.id };
+    }
     endUnit(u);
     return { ok: true, action: 'hold', at: { x: u.x, y: u.y } };
   }
-  // 지금 칸이 평지 — 더 단단한 엄폐 칸으로 옮겨 앉는다
-  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk');
+  // 엄폐가 없으면 뒤로 물러나지 않는 선에서, 같은 거리면 엄폐가 좋은 칸으로 다가간다
   const reach = reachable(b, u);
   let best = null, bestScore = -Infinity;
   for (const k of reach.keys()) {
     const x = k % b.w, y = Math.floor(k / b.w);
-    const guard = tileGuard(b, x, y);
-    if (guard <= tileGuard(b, u.x, u.y)) continue;
     const d = Math.min(...foes.map((f) => Math.abs(f.x - x) + Math.abs(f.y - y)));
-    const score = guard * 10 - d;
+    if (d > nearest) continue;
+    const score = -d * 10 + tileGuard(b, x, y) * 6;
     if (score > bestScore) { bestScore = score; best = { x, y }; }
   }
-  if (best) {
+  if (best && (best.x !== u.x || best.y !== u.y)) {
     const m = moveUnit(b, u, best.x, best.y);
-    if (m.ok) { endUnit(u); return { ok: true, action: 'move', to: best }; }
+    if (m.ok) {
+      const again = strikeBest(b, u, rng);
+      if (again) return { ...again, moved: true };
+      endUnit(u);
+      return { ok: true, action: 'move', to: best };
+    }
   }
   endUnit(u);
   return { ok: true, action: 'hold', at: { x: u.x, y: u.y } };
@@ -1546,8 +1556,13 @@ export function schemePick(b, u, rng = Math.random) {
 }
 
 function delegateScheme(b, u, rng) {
+  const g = unitSpec(u);
   const pick = schemePick(b, u, rng);
-  if (pick) {
+  const foes = unitsOf(b, u.side === 'atk' ? 'def' : 'atk');
+  const canHitNow = foes.some((f) => canAttack(b, u, f));
+  // 지력이 받쳐 주거나, 지금 칠 수 없을 때만 계략을 쓴다.
+  // 무력이 강한 장수(전위·여포 같은)가 약한 화계에 차례를 쓰고 지는 일이 없게.
+  if (pick && ((g.int || 0) >= DELEGATE_SCHEME_INT || !canHitNow)) {
     const r = tactic(b, u, pick.target, pick.kind, Math.floor(rng() * 99999));
     if (r.ok) {
       return {
