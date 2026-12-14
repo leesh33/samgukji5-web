@@ -1152,6 +1152,7 @@ body.sheet-open .toast {
 .dp-cell span { font-size: 9.5px; color: #a2917a; letter-spacing: 0.5px; }
 .dp-row { margin-bottom: 8px; padding: 8px; border-radius: 3px; background: linear-gradient(180deg, #271e14, #171009); border: 1px solid #3d2c1c; border-left: 2px solid #52607a; box-shadow: var(--bevel-sm); }
 .dp-row.ally { border-left-color: #5fa86f; }
+.dp-row.coal { border-left-color: #d0a24a; }
 .dp-row.truce { border-left-color: #5a8ecc; }
 .dp-row.good { border-left-color: #86a85e; }
 .dp-row.bad { border-left-color: #c24a3a; }
@@ -1184,6 +1185,18 @@ body.sheet-open .toast {
 .dp-btn[disabled] { opacity: 0.35; pointer-events: none; }
 .dp-btn.danger { color: #f0bdb0; border-color: #7a3427; }
 .dp-btn.danger.on { background: linear-gradient(180deg, #5c2218, #37120e); color: #ffd8cc; }
+.dp-btn.coalition { color: #f2dca6; border-color: #7d5e2a; }
+.dp-btn.tribute { color: #d9c8a4; }
+.dp-power { display: flex; gap: 4px; margin-top: 7px; }
+.dp-power span { flex: 1; min-width: 0; text-align: center; padding: 4px 2px; font-size: 9px; color: #a2917a; background: linear-gradient(180deg, #1f1710, #171009); border: 1px solid #3d2c1c; border-radius: 3px; }
+.dp-power b { display: inline; font-size: 10.5px; color: #e9d3a4; font-weight: 600; letter-spacing: 0.2px; }
+.dp-cond { display: flex; gap: 3px; margin-top: 4px; }
+.dp-cond span { flex: 1; min-width: 0; text-align: center; font-size: 9px; color: #a2917a; }
+.dp-cond b { color: #f0d79a; font-weight: 600; }
+.dp-envoy { margin-top: 6px; padding: 6px 8px; font-size: 10px; line-height: 1.5; color: #e2d4bb; background: linear-gradient(180deg, #221a10, #171009); border-left: 2px solid #8a6a34; border-radius: 2px; }
+.dp-envoy b { margin-right: 4px; color: #f0c987; font-weight: 600; }
+.dp-why { display: grid; gap: 2px; margin-top: 5px; font-size: 9px; line-height: 1.45; color: #94836b; }
+.dp-why span { display: block; }
 
 .sc-box { margin: 4px 0 2px; padding: 7px 8px; border-radius: 3px; background: linear-gradient(180deg, #1d2a17, #131d0f); border: 1px solid #3d5c39; }
 .sc-head { display: flex; justify-content: space-between; font-size: 10px; color: #c0e0b4; letter-spacing: 1px; margin-bottom: 4px; }

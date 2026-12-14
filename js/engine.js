@@ -1639,14 +1639,20 @@ export function bestOfficer(state, cityId, key, exclude = []) {
 /* ---------- 외교 ---------- */
 export const ALLIANCE_MONTHS = 12;
 export const TRUCE_MONTHS = 6;
+export const COALITION_MONTHS = 12;
+export const COALITION_ATTACK_BONUS = 0.08;   // 연합 협공 — 공동의 적을 칠 때 장수 직위 보정에 더한다
+export const COALITION_FAME_BONUS = 3;        // 연합 협공으로 성을 함락하면 명성 추가
+export const TRIBUTE_SHARE = 0.25;
 export const DIPLO = {
   giftGold: { ko: '증정', res: 'gold', gold: 300, food: 0, ap: 1, desc: '금 300을 선물해 우호도를 크게 올립니다(+15~25).' },
   giftFood: { ko: '증정', res: 'food', gold: 0, food: 1200, ap: 1, desc: '식량 1200을 선물해 우호도를 올립니다(+12~22).' },
   alliance: { ko: '동맹 제의', gold: 500, food: 0, ap: 1, desc: '12개월 동맹 — 서로 공격하지 않고 원군을 받습니다.' },
   joint: { ko: '공동 공격', gold: 400, food: 0, ap: 1, desc: '동맹(또는 우호 65 이상) 세력에 함께 칠 성을 청합니다. 승낙하면 그 달에 그 세력이 그 성을 칩니다.' },
   truce: { ko: '정전 협정', gold: 400, food: 0, ap: 1, desc: '6개월 정전 — 공격을 유예합니다.' },
-  surrender: { ko: '항복 권고', gold: 0, food: 0, ap: 1, desc: '압도적으로 열세인 세력에 항복을 권고합니다. 성공하면 그 성·장수·자원을 모두 거두고, 실패하면 우호도 -25.' },
-  break: { ko: '동맹 파기', gold: 0, food: 0, ap: 0, desc: '즉시 공격할 수 있게 되지만 명성 -15, 타 세력 우호도 하락.' },
+  coalition: { ko: '연합군 결성', gold: 600, food: 0, ap: 1, desc: '강대 세력 하나를 공동의 적으로 묶어 12개월 연합을 맺습니다. 연합 중에는 서로 치지 않고, 공동의 적을 칠 때 협공 보정과 명성을 얻습니다.' },
+  tribute: { ko: '공물 요구', gold: 0, food: 0, ap: 1, desc: '약소국에 공물을 요구해 금·식량을 받아냅니다. 거절하면 우호도 -12.' },
+  surrender: { ko: '항복 권고', gold: 0, food: 0, ap: 1, desc: '병력 2.5배 우위이거나 고립된 소국에 항복을 권고합니다. 성공하면 그 성·장수·자원을 모두 거두고, 실패하면 우호도 -25.' },
+  break: { ko: '동맹 파기', gold: 0, food: 0, ap: 0, desc: '즉시 공격할 수 있게 되지만 명성 -15, 그 세력 우호도 -30, 다른 세력 우호도 -6.' },
 };
 /* 옛 이름(친선 사절) — 금 증정과 같은 행동 */
 DIPLO.envoy = DIPLO.giftGold;
@@ -1657,11 +1663,19 @@ export function pairKey(a, b) { return a < b ? `${a}|${b}` : `${b}|${a}`; }
 export function ensureDiplomacy(state) {
   state.diplomacy = state.diplomacy || {};
   const d = state.diplomacy;
-  d.rel = d.rel || {}; d.ally = d.ally || {}; d.truce = d.truce || {}; d.joint = d.joint || {};
+  d.rel = d.rel || {}; d.ally = d.ally || {}; d.truce = d.truce || {}; d.joint = d.joint || {}; d.coalition = d.coalition || {};
   // 공동 공격 약속 — { [동맹 세력id]: { city, months } }
   for (const fid of Object.keys(d.joint)) {
     const p = d.joint[fid];
     if (!p || typeof p.city !== 'string' || !state.cities[p.city] || !(p.months > 0)) delete d.joint[fid];
+  }
+  // 연합 — { [공동의 적 세력id]: { members: [세력id...], months } }
+  for (const target of Object.keys(d.coalition)) {
+    const e = d.coalition[target];
+    const t = state.factions[target];
+    if (!e || !t || t.alive === false || !(e.months > 0) || !Array.isArray(e.members)) { delete d.coalition[target]; continue; }
+    e.members = e.members.filter((m) => state.factions[m] && state.factions[m].alive !== false);
+    if (e.members.length < 2) delete d.coalition[target];
   }
   const ids = Object.keys(state.factions || {}).filter((id) => state.factions[id] && state.factions[id].alive !== false);
   for (let i = 0; i < ids.length; i++) {
@@ -1676,7 +1690,7 @@ export function ensureDiplomacy(state) {
 }
 
 export function initDiplomacy(state) {
-  state.diplomacy = { rel: {}, ally: {}, truce: {} };
+  state.diplomacy = { rel: {}, ally: {}, truce: {}, coalition: {} };
   const ids = Object.keys(state.factions);
   const rng = mulberry32((state.seed || 1) + 271);
   for (let i = 0; i < ids.length; i++) {
@@ -1705,11 +1719,39 @@ export function truceMonths(state, a, b) {
 }
 export const isAllied = (state, a, b) => !!a && !!b && a !== b && allyMonths(state, a, b) > 0;
 export const isTruce = (state, a, b) => !!a && !!b && a !== b && truceMonths(state, a, b) > 0;
-/* 서로 칠 수 없는 사이 — 동맹 또는 정전 */
-export const isPacified = (state, a, b) => isAllied(state, a, b) || isTruce(state, a, b);
+/* 연합 — 같은 공동의 적을 두고 함께 싸우는 사이 */
+export function coalitionEntry(state, targetFid) {
+  const d = ensureDiplomacy(state);
+  return d.coalition[targetFid] || null;
+}
+export function isCoalitionTogether(state, a, b) {
+  if (!a || !b || a === b) return false;
+  const d = ensureDiplomacy(state);
+  return Object.values(d.coalition).some((e) => e.members.includes(a) && e.members.includes(b));
+}
+/* AI가 연합의 공동의 적을 우선 견제할 때 쓰는 목표 */
+export function coalitionFocusOf(state, fid) {
+  const list = coalitionsOf(state, fid);
+  return list.length ? list[0].target : null;
+}
+/* AI가 나설 공격 문턱 — 공동의 적이면 0.78배로 낮춘다 */
+export function coalitionAttackNeed(state, fid, ownerFid) {
+  return coalitionFocusOf(state, fid) === ownerFid ? AI_ATTACK_RATIO * 0.78 : AI_ATTACK_RATIO;
+}
+
+/* 한 세력이 함께 싸우기로 한 공동의 적 목록 */
+export function coalitionsOf(state, fid) {
+  const d = ensureDiplomacy(state);
+  return Object.keys(d.coalition)
+    .filter((t) => d.coalition[t].members.includes(fid))
+    .map((t) => ({ target: t, targetName: (state.factions[t] || {}).name || t, months: d.coalition[t].months, members: d.coalition[t].members.slice() }));
+}
+/* 서로 칠 수 없는 사이 — 동맹·연합 또는 정전 */
+export const isPacified = (state, a, b) => isAllied(state, a, b) || isCoalitionTogether(state, a, b) || isTruce(state, a, b);
 
 export function relationLabel(state, a, b) {
   if (isAllied(state, a, b)) return '동맹';
+  if (isCoalitionTogether(state, a, b)) return '연합';
   if (isTruce(state, a, b)) return '정전';
   const rel = relationOf(state, a, b);
   if (rel >= 60) return '우호';
@@ -1743,6 +1785,16 @@ export function tickDiplomacy(state) {
       }
     }
   }
+  // 연합 기한 — 끝나면 공동의 적을 향한 협공도 함께 풀린다
+  for (const target of Object.keys(d.coalition)) {
+    const e = d.coalition[target];
+    e.months -= 1;
+    if (e.months > 0) continue;
+    delete d.coalition[target];
+    if (e.members.includes(state.playerId) && state.factions[target]) {
+      log(state, `${state.factions[target].name}군을 함께 치던 연합이 기한이 다해 풀렸습니다.`);
+    }
+  }
 }
 
 /* 멸망한 세력의 외교 기록 정리 */
@@ -1756,6 +1808,10 @@ export function cleanDiplomacy(state) {
   }
   for (const fid of Object.keys(d.joint || {})) {
     if (!state.factions[fid] || !state.factions[fid].alive) delete d.joint[fid];
+  }
+  for (const target of Object.keys(d.coalition || {})) {
+    const e = d.coalition[target];
+    if (!state.factions[target] || !state.factions[target].alive || !e || e.members.length < 2) delete d.coalition[target];
   }
   ensureDiplomacy(state);
 }
@@ -1849,6 +1905,37 @@ export function spendFactionFood(state, fid, amount) {
   return amount - left;
 }
 
+/* 두 세력의 힘 견줌 — 항복 권고·공물·연합 판단의 바탕 */
+export function powerEdge(state, a, b) {
+  const mine = factionCities(state, a);
+  const theirs = factionCities(state, b);
+  const myTroops = mine.reduce((s, c) => s + c.troops, 0);
+  const theirTroops = theirs.reduce((s, c) => s + c.troops, 0);
+  return {
+    myCities: mine.length, theirCities: theirs.length, myTroops, theirTroops,
+    troopEdge: theirTroops > 0 ? myTroops / theirTroops : 4,
+    cityEdge: mine.length - theirs.length,
+  };
+}
+
+/* 사신 — 세력에서 매력이 가장 높은 장수. 외교 성패의 한 줄 대사도 이 사람이 전한다 */
+export function bestEnvoy(state, fid = state.playerId) {
+  let best = null;
+  for (const g of factionGenerals(state, fid)) {
+    const t = generalOf(state, g.id);
+    if (!t) continue;
+    if (!best || (t.cha || 0) > (best.cha || 0)) best = { ...t, id: g.id };
+  }
+  return best;
+}
+
+/* 상대 세력 장수들의 평균 충성 — 높을수록 주군을 버리지 않는다 */
+export function averageLoyaltyOf(state, fid) {
+  const gs = factionGenerals(state, fid);
+  if (!gs.length) return 60;
+  return gs.reduce((s, g) => s + (typeof g.loyalty === 'number' ? g.loyalty : 60), 0) / gs.length;
+}
+
 /* 외교 화면에 세울 다른 세력 목록 */
 export function diplomacyView(state) {
   const me = state.playerId;
@@ -1858,14 +1945,21 @@ export function diplomacyView(state) {
       const f = state.factions[fid];
       const lord = lordOf(state, fid);
       const cs = factionCities(state, fid);
+      const p = powerEdge(state, me, fid);
+      const withCo = coalitionsOf(state, me).find((c) => c.members.includes(fid)) || null;
       return {
         id: fid, name: f.name, color: f.color, mark: f.mark,
         lordId: f.lord, lordName: lord ? lord.ko : f.name, lordCha: lord ? lord.cha : 60,
         cities: cs.length, troops: cs.reduce((s, c) => s + c.troops, 0), fame: Math.round(f.fame),
         rel: relationOf(state, me, fid), label: relationLabel(state, me, fid),
         allied: isAllied(state, me, fid), truce: isTruce(state, me, fid),
+        coalition: !!withCo, coalitionWith: withCo,
         allyMonths: allyMonths(state, me, fid), truceMonths: truceMonths(state, me, fid),
         surrender: Math.round(surrenderChance(state, fid) * 100),
+        surrenderReady: surrenderEligibility(state, fid).eligible,
+        tribute: Math.round(tributeChance(state, fid) * 100),
+        troopEdge: Math.round(p.troopEdge * 10) / 10,
+        myCities: p.myCities, myTroops: p.myTroops,
       };
     })
     .sort((a, b) => b.cities - a.cities);
@@ -1883,6 +1977,7 @@ export function diplomacyCheck(state, kind, targetFid) {
   if (kind === 'truce' && isTruce(state, me, targetFid)) return { ok: false, why: '이미 정전 중입니다.' };
   if (kind === 'break' && !isAllied(state, me, targetFid)) return { ok: false, why: '동맹 중인 세력이 아닙니다.' };
   if (kind === 'surrender' && isAllied(state, me, targetFid)) return { ok: false, why: '동맹 중인 세력에는 권고를 보낼 수 없습니다. 먼저 동맹을 파기하세요.' };
+  if (kind === 'tribute' && isAllied(state, me, targetFid)) return { ok: false, why: '동맹 중인 세력에는 공물을 요구하지 않습니다.' };
   if (kind === 'joint') {
     if (!isAllied(state, me, targetFid) && relationOf(state, me, targetFid) < 65) {
       return { ok: false, why: '공동 공격은 동맹이거나 우호도 65 이상인 세력에게만 청할 수 있습니다.' };
@@ -2105,30 +2200,167 @@ export function requestJointAttack(state, targetFid, cityId, officerId = null) {
   return { ok: true, accepted: true, chance, msg, city: cityId, months: JOINT_MONTHS, rel: d.rel[k], merit };
 }
 
-/* ---------- 항복 권고 ---------- */
-/* 압도적으로 열세인 세력일수록 권고가 통한다 — 대등하거나 강하면 0에 가납다 */
-export function surrenderChance(state, targetFid) {
+/* ---------- 연합군 결성 (공동 토벌) ----------
+   한 강대 세력을 공동의 적으로 묶는다. 연합 기간에는 서로 치지 않고,
+   공동의 적을 칠 때 협공 보정(장수 직위 보정 +8%)과 함락 명성(+3)을 얻는다.
+   AI 동맹 세력은 그 적을 우선 견제한다. */
+/* 그 세력과 함께 칠 만한 공동의 적 — 강대하고, 맞닿아 있고, 아직 휴전이 아닌 세력 */
+export function coalitionTargets(state, partnerFid) {
   const me = state.playerId;
-  if (!targetFid || targetFid === me) return 0;
+  const partner = state.factions[partnerFid];
+  if (!partner || !partner.alive) return [];
+  const partnerCities = factionCities(state, partnerFid);
+  const partnerTroops = partnerCities.reduce((s, c) => s + c.troops, 0);
+  if (!partnerCities.length) return [];
+  const out = [];
+  for (const fid of Object.keys(state.factions)) {
+    const f = state.factions[fid];
+    if (!f || !f.alive || fid === me || fid === partnerFid) continue;
+    const cs = factionCities(state, fid);
+    if (cs.length < 3) continue;                         // 소국은 공동의 적이 되지 못한다
+    const troops = cs.reduce((s, c) => s + c.troops, 0);
+    if (troops < partnerTroops * 0.6) continue;           // 파트너보다 한참 약한 세력은 위협이 아니다
+    if (isPacified(state, me, fid) || isPacified(state, partnerFid, fid)) continue;
+    if (coalitionEntry(state, fid)) continue;             // 이미 그 적을 치는 연합이 있다
+    const from = partnerCities.filter((c) => adjacentEnemies(state, c.id).some((n) => state.cities[n].owner === fid));
+    if (!from.length) continue;                           // 맞닿아야 함께 칠 수 있다
+    out.push({
+      id: fid, name: f.name, color: f.color,
+      cities: cs.length, troops, fame: Math.round(f.fame),
+      myEdge: Math.round(troops / Math.max(1, partnerTroops) * 10) / 10,
+      fromKo: from.map((c) => cityName(c.id)),
+    });
+  }
+  return out.sort((a, b) => b.troops - a.troops);
+}
+
+/* 승낙 확률 — 우호도·동맹 여부·사신의 매력, 그리고 공동의 적이 파트너에게 얼마나 큰 위협인가 */
+export function coalitionChance(state, partnerFid, targetFid) {
+  const me = state.playerId;
+  const partner = state.factions[partnerFid];
+  const target = state.factions[targetFid];
+  if (!partner || !partner.alive || !target || !target.alive) return 0;
+  const partnerTroops = factionCities(state, partnerFid).reduce((s, c) => s + c.troops, 0);
+  const targetTroops = factionCities(state, targetFid).reduce((s, c) => s + c.troops, 0);
+  const lord = lordOf(state, me);
+  const envoy = bestEnvoy(state);
+  const threat = targetTroops / Math.max(1, partnerTroops);
+  let c = 0.26;
+  c += (relationOf(state, me, partnerFid) - 40) / 260;
+  c += clamp((threat - 0.8) * 0.12, -0.1, 0.18);
+  if (isAllied(state, me, partnerFid)) c += 0.18;
+  c += ((lord ? lord.cha : 60) - 60) / 900;
+  if (envoy) c += ((envoy.cha || 60) - 60) / 900;
+  c += advisorBonus(state);
+  return clamp(c, 0.08, 0.9);
+}
+
+/* 연합군 결성 — 금 600 · 행동력 1 */
+export function formCoalition(state, partnerFid, targetFid) {
+  const chk = diplomacyCheck(state, 'coalition', partnerFid);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const target = coalitionTargets(state, partnerFid).find((t) => t.id === targetFid);
+  if (!target) return { ok: false, msg: '그 세력과 함께 칠 만한 공동의 적이 아닙니다.' };
+  const chance = coalitionChance(state, partnerFid, targetFid);
+  spendFactionGold(state, state.playerId, DIPLO.coalition.gold);
+  state.actionPoints -= DIPLO.coalition.ap;
+  const d = ensureDiplomacy(state);
+  const me = state.playerId;
+  const k = pairKey(me, partnerFid);
+  const before = d.rel[k] || 40;
+  const accepted = rngOf(state)() < chance;
+  bumpRng(state, 4);
+  const partnerName = state.factions[partnerFid].name;
+  const targetName = state.factions[targetFid].name;
+  if (!accepted) {
+    d.rel[k] = clamp(before - 6, 0, 100);
+    const msg = `${partnerName}군이 연합을 사양했습니다. 우호도 ${before} → ${d.rel[k]}`;
+    log(state, msg);
+    return { ok: true, accepted: false, chance, msg, rel: d.rel[k] };
+  }
+  const entry = d.coalition[targetFid] || { members: [me], months: COALITION_MONTHS };
+  if (!entry.members.includes(me)) entry.members.push(me);
+  if (!entry.members.includes(partnerFid)) entry.members.push(partnerFid);
+  entry.months = COALITION_MONTHS;
+  d.coalition[targetFid] = entry;
+  d.rel[k] = clamp(before + 6, 0, 100);
+  // 공동의 적은 이 연합을 알아채고 마음을 닫는다
+  const kt = pairKey(me, targetFid);
+  d.rel[kt] = clamp((d.rel[kt] || 40) - 10, 0, 100);
+  const kp = pairKey(partnerFid, targetFid);
+  if (typeof d.rel[kp] === 'number') d.rel[kp] = clamp(d.rel[kp] - 10, 0, 100);
+  const msg = `${partnerName}군과 연합했습니다 — ${COALITION_MONTHS}개월 동안 ${withJosa(targetName, '을')} 함께 칩니다. 연합 중에는 서로 치지 않고, 협공하면 명성이 오릅니다.`;
+  log(state, msg);
+  return { ok: true, accepted: true, chance, msg, target: targetFid, targetName, months: COALITION_MONTHS, members: entry.members.slice(), rel: d.rel[k] };
+}
+
+/* 공동의 적을 칠 때의 협공 보정 — 전투 직위 보정에 더한다 */
+export function coalitionAttackBonus(state, atkFid, defFid) {
+  if (!atkFid || !defFid || atkFid === defFid) return 0;
+  const e = coalitionEntry(state, defFid);
+  return e && e.members.includes(atkFid) ? COALITION_ATTACK_BONUS : 0;
+}
+
+/* ---------- 항복 권고 ---------- */
+/* 고립된 소국 — 성이 둘 이하이고, 닿아 있는 바깥 성이 모두 우리 것이면 사방이 막힌 처지다 */
+export function isCornered(state, fid) {
+  const cs = factionCities(state, fid);
+  if (!cs.length || cs.length > 2) return false;
+  const near = new Set();
+  for (const c of cs) for (const n of neighbors(c.id)) near.add(n);
+  for (const n of near) {
+    const owner = state.cities[n].owner;
+    if (!owner || owner === fid) continue;
+    if (owner !== state.playerId) return false;
+  }
+  return true;
+}
+
+/* 항복 권고가 문을 두드릴 수 있는 처지인가 — 병력 2.5배, 성 2.5배 우위, 또는 사방이 막힌 소국 */
+export function surrenderEligibility(state, targetFid) {
+  const me = state.playerId;
   const t = state.factions[targetFid];
-  if (!t || !t.alive) return 0;
-  const mine = factionCities(state, me);
-  const theirs = factionCities(state, targetFid);
-  if (!mine.length || !theirs.length) return 0;
-  const myTroops = mine.reduce((s, c) => s + c.troops, 0);
-  const theirTroops = theirs.reduce((s, c) => s + c.troops, 0);
-  const cityEdge = mine.length - theirs.length;
-  const troopEdge = theirTroops > 0 ? myTroops / theirTroops : 4;
-  // 상대가 버틸 만하거나 성 차이가 없으면 권고는 통하지 않는다
-  if (troopEdge < 2 || cityEdge < 1) return 0;
-  // 성 우세가 클수록 권고의 무게가 실린다
-  let c = Math.max(0, (troopEdge - 2.5) * 0.11) * Math.min(1, cityEdge / 2);
-  c += Math.min(0.16, Math.max(0, cityEdge - 1) * 0.02);
-  if (theirs.length <= 2) c += 0.08;
-  if (theirs.length <= 1) c += 0.06;
+  if (!targetFid || targetFid === me || !t || !t.alive) return { eligible: false, why: '대상 세력이 없습니다.', myCities: 0, theirCities: 0, myTroops: 0, theirTroops: 0, troopEdge: 0, cityEdge: 0, cornered: false };
+  if (isAllied(state, me, targetFid)) return { ...powerEdge(state, me, targetFid), eligible: false, cornered: false, why: '동맹 중인 세력에는 권고를 보낼 수 없습니다.' };
+  const p = powerEdge(state, me, targetFid);
+  const cornered = isCornered(state, targetFid);
+  const byTroops = p.troopEdge >= 2.5;
+  const byLand = (p.myCities >= p.theirCities * 2.5 && p.troopEdge >= 1.5) || (p.cityEdge >= 4 && p.troopEdge >= 1.8);
+  const byCorner = cornered && p.troopEdge >= 1.2;
+  const eligible = byTroops || byLand || byCorner;
+  let why = '';
+  if (!eligible) {
+    why = cornered
+      ? `사방이 막혔지만 병력 우위가 ${p.troopEdge.toFixed(1)}배뿐입니다. 1.2배는 되어야 권고가 통합니다.`
+      : `병력 우위가 ${p.troopEdge.toFixed(1)}배입니다. 2.5배이거나 성이 2.5배 많아야 사신의 말에 무게가 실립니다.`;
+  }
+  return { ...p, eligible, cornered, byTroops, byLand, byCorner, why };
+}
+
+/* 압도적일수록, 사신의 매력과 인덕이 갖춰질수록, 상대 장수의 충성이 낮을수록 권고가 통한다 */
+export function surrenderChance(state, targetFid) {
+  const e = surrenderEligibility(state, targetFid);
+  if (!e.eligible) return 0;
+  const me = state.playerId;
+  const t = state.factions[targetFid];
+  const lord = lordOf(state, me);
+  const envoy = bestEnvoy(state);
+  const loyal = averageLoyaltyOf(state, targetFid);
+  let c = 0.17;
+  c += clamp((e.troopEdge - 2.5) * 0.05, 0, 0.18);
+  c += clamp((e.cityEdge - 1) * 0.025, 0, 0.12);
+  if (e.cornered) c += 0.12;
+  if (e.theirCities <= 2) c += 0.05;
+  if (e.theirCities <= 1) c += 0.05;
+  c += (relationOf(state, me, targetFid) - 40) / 500;
+  c += ((lord ? lord.cha : 60) - 60) / 700;
+  if (envoy) c += ((envoy.cha || 60) - 60) / 900;
+  if (lord && hasSp(lord, 'sp_induk')) c += 0.06;
+  if (envoy && (!lord || envoy.id !== lord.id) && hasSp(envoy, 'sp_induk')) c += 0.04;
+  c -= Math.max(0, loyal - 60) / 420;
   const myFame = state.factions[me] ? state.factions[me].fame : 45;
-  c += clamp((myFame - t.fame) / 600, -0.03, 0.1);
-  if (isPacified(state, me, targetFid)) c += 0.05;
+  c += clamp((myFame - t.fame) / 700, -0.03, 0.08);
+  c += advisorBonus(state);
   return clamp(c, 0, 0.7);
 }
 
@@ -2139,7 +2371,7 @@ export function demandSurrender(state, targetFid) {
   const me = state.playerId;
   const target = state.factions[targetFid];
   const chance = surrenderChance(state, targetFid);
-  if (chance <= 0) return { ok: false, msg: '힘의 차이가 모자라 권고가 통하지 않습니다. 더 압도적으로 밀어붙이세요.' };
+  if (chance <= 0) return { ok: false, msg: surrenderEligibility(state, targetFid).why || '힘의 차이가 모자라 권고가 통하지 않습니다. 더 압도적으로 밀어붙이세요.' };
   state.actionPoints -= DIPLO.surrender.ap;
   const d = ensureDiplomacy(state);
   const k = pairKey(me, targetFid);
@@ -2158,13 +2390,21 @@ export function demandSurrender(state, targetFid) {
   const foodGain = cities.reduce((s, c) => s + Math.round(c.food), 0);
   for (const c of cities) c.owner = me;
   const home = cities[0].id;
+  // 거둔 장수의 충성 — 우리 군주의 매력·인덕과 두 나라의 우호도가 새 출발을 좌우한다
+  const lord = lordOf(state, me);
+  const envoy = bestEnvoy(state);
+  const rel = relationOf(state, me, targetFid);
+  const loyaltyBase = 34 + (lord ? (lord.cha - 60) / 4 : 0) + (hasSp(lord, 'sp_induk') ? 8 : 0)
+    + (envoy && (!lord || envoy.id !== lord.id) && hasSp(envoy, 'sp_induk') ? 4 : 0) + (rel - 40) / 8;
   let genCount = 0;
+  let loyalSum = 0;
   const rng = rngOf(state);
   for (const g of Object.values(state.generals)) {
     if (g.faction !== targetFid || g.captive || g.dead) continue;
     g.faction = me;
     if (!g.city || !state.cities[g.city] || state.cities[g.city].owner !== me) g.city = home;
-    g.loyalty = clamp(38 + randInt(rng, 0, 14), 0, 100);
+    g.loyalty = clamp(Math.round(loyaltyBase + randInt(rng, 0, 12)), 0, 100);
+    loyalSum += g.loyalty;
     g.acted = true; // 이번 달에는 새 깃발 아래에서 쉰다
     genCount++;
   }
@@ -2178,11 +2418,175 @@ export function demandSurrender(state, targetFid) {
     d.rel[kk] = clamp((d.rel[kk] || 40) - 8, 0, 100);
   }
   cleanDiplomacy(state);
-  const msg = `${target.name}군이 항복 권고를 받아들였습니다! ${cityNames.join('·')} ${cityNames.length}성과 장수 ${genCount}명, 금 ${goldGain.toLocaleString()} · 식량 ${foodGain.toLocaleString()}이 그대의 깃발 아래로 들어왔습니다. 명성 +10`;
+  const avgLoyalty = genCount ? Math.round(loyalSum / genCount) : 0;
+  const msg = `${target.name}군이 항복 권고를 받아들였습니다! ${cityNames.join('·')} ${cityNames.length}성과 장수 ${genCount}명(평균 충성 ${avgLoyalty}), 금 ${goldGain.toLocaleString()} · 식량 ${foodGain.toLocaleString()}이 그대의 깃발 아래로 들어왔습니다. 명성 +10`;
   log(state, msg);
   syncOffices(state);
   checkVictory(state);
-  return { ok: true, accepted: true, chance, msg, rel: 100, cities: cityNames, generals: genCount, gold: goldGain, food: foodGain, fame: state.factions[me].fame };
+  return { ok: true, accepted: true, chance, msg, rel: 100, cities: cityNames, generals: genCount, gold: goldGain, food: foodGain, avgLoyalty, fame: state.factions[me].fame };
+}
+
+/* ---------- 공물 요구 ---------- */
+/* 받아낼 수 있는 몫 — 상대 금·식량의 4분의 1(최소 금 300 · 식량 500) */
+export function tributeOffer(state, targetFid) {
+  const cs = factionCities(state, targetFid);
+  const gold = cs.reduce((s, c) => s + Math.round(c.gold), 0);
+  const food = cs.reduce((s, c) => s + Math.round(c.food), 0);
+  return {
+    gold: gold > 0 ? Math.min(gold, Math.max(300, Math.round(gold * TRIBUTE_SHARE))) : 0,
+    food: food > 0 ? Math.min(food, Math.max(500, Math.round(food * TRIBUTE_SHARE))) : 0,
+  };
+}
+
+export function tributeEligibility(state, targetFid) {
+  const me = state.playerId;
+  const t = state.factions[targetFid];
+  if (!targetFid || targetFid === me || !t || !t.alive) return { eligible: false, why: '대상 세력이 없습니다.' };
+  if (isAllied(state, me, targetFid)) return { eligible: false, why: '동맹 중인 세력에는 공물을 요구하지 않습니다.' };
+  const p = powerEdge(state, me, targetFid);
+  const offer = tributeOffer(state, targetFid);
+  if (!offer.gold && !offer.food) return { eligible: false, why: '거둘 금도 식량도 없는 세력입니다.', ...p, offer };
+  if (!(p.troopEdge >= 1.5 || p.cityEdge >= 2)) {
+    return { eligible: false, why: `병력 우위 ${p.troopEdge.toFixed(1)}배 · 성 차이 ${p.cityEdge} — 1.5배나 성 2곳 우위는 되어야 공물을 요구할 수 있습니다.`, ...p, offer };
+  }
+  return { eligible: true, why: '', ...p, offer };
+}
+
+export function tributeChance(state, targetFid) {
+  const e = tributeEligibility(state, targetFid);
+  if (!e.eligible) return 0;
+  const me = state.playerId;
+  const lord = lordOf(state, me);
+  const envoy = bestEnvoy(state);
+  let c = 0.2;
+  c += clamp((e.troopEdge - 1.5) * 0.12, 0, 0.28);
+  c += clamp(e.cityEdge * 0.03, 0, 0.1);
+  c += (relationOf(state, me, targetFid) - 40) / 450;
+  c += ((lord ? lord.cha : 60) - 60) / 700;
+  if (envoy) c += ((envoy.cha || 60) - 60) / 900;
+  if (envoy && hasSp(envoy, 'sp_wiapp')) c += 0.05;   // 위압 — 말로 누르는 사신
+  c += advisorBonus(state);
+  return clamp(c, 0.05, 0.9);
+}
+
+function gainFactionGold(state, fid, amount) {
+  let left = amount;
+  const cs = factionCities(state, fid).sort((a, b) => a.gold - b.gold);
+  for (const c of cs) {
+    if (left <= 0) break;
+    const room = Math.max(0, cityStoreCap(state, c.id).gold - c.gold);
+    const add = Math.min(room, left);
+    c.gold += add; left -= add;
+  }
+  return amount - left;
+}
+function gainFactionFood(state, fid, amount) {
+  let left = amount;
+  const cs = factionCities(state, fid).sort((a, b) => a.food - b.food);
+  for (const c of cs) {
+    if (left <= 0) break;
+    const room = Math.max(0, cityStoreCap(state, c.id).food - c.food);
+    const add = Math.min(room, left);
+    c.food += add; left -= add;
+  }
+  return amount - left;
+}
+
+/* 공물 요구 — 행동력 1, 금은 들지 않는다. 성공해도 우호도 -6, 거절되면 -12 */
+export function demandTribute(state, targetFid) {
+  const chk = diplomacyCheck(state, 'tribute', targetFid);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const e = tributeEligibility(state, targetFid);
+  if (!e.eligible) return { ok: false, msg: e.why };
+  const me = state.playerId;
+  const target = state.factions[targetFid];
+  state.actionPoints -= DIPLO.tribute.ap;
+  const d = ensureDiplomacy(state);
+  const k = pairKey(me, targetFid);
+  const before = d.rel[k] || 40;
+  const chance = tributeChance(state, targetFid);
+  const accepted = rngOf(state)() < chance;
+  bumpRng(state, 4);
+  if (!accepted) {
+    d.rel[k] = clamp(before - 12, 0, 100);
+    const msg = `${target.name}군이 공물 요구를 물리쳤습니다. 우호도 ${before} → ${d.rel[k]}`;
+    log(state, msg);
+    return { ok: true, accepted: false, chance, rel: d.rel[k], msg };
+  }
+  const offer = e.offer;
+  const gold = spendFactionGold(state, targetFid, offer.gold);
+  const food = spendFactionFood(state, targetFid, offer.food);
+  const goldIn = gainFactionGold(state, me, gold);
+  const foodIn = gainFactionFood(state, me, food);
+  d.rel[k] = clamp(before - 6, 0, 100);
+  const parts = [];
+  if (goldIn) parts.push(`금 ${goldIn.toLocaleString()}`);
+  if (foodIn) parts.push(`식량 ${foodIn.toLocaleString()}`);
+  const msg = `${target.name}군이 공물을 바쳤습니다 — ${parts.join(' · ') || '거둘 것 없음'}. 우호도 ${before} → ${d.rel[k]}`;
+  log(state, msg);
+  return { ok: true, accepted: true, chance, rel: d.rel[k], gold: goldIn, food: foodIn, msg };
+}
+
+/* ---------- 외교 한눈 요약 · 사신의 한 줄 대사 ----------
+   외교 시트가 관계·힘 비교·예상 성공률·조건을 한 번에 그리고,
+   사신이 "왜 되는가/안 되는가"를 한 줄로 전하여 플레이어가 숫자를 납득하게 한다. */
+export function envoyLine(state, targetFid, info = null) {
+  const me = state.playerId;
+  const b = info || diplomacyBrief(state, targetFid);
+  if (!b) return '사신을 보낼 상대가 없습니다.';
+  if (b.surrender.ready) {
+    if (b.surrender.chance >= 50) {
+      return `그들의 성은 ${b.power.theirCities}곳, 병력은 ${b.power.theirTroops.toLocaleString()}뿐입니다. 지금 권고하면 열에 ${b.surrender.chance}%는 고개를 숙일 것입니다.`;
+    }
+    return `권고를 보내도 열에 ${b.surrender.chance}% 정도입니다. 그 장수들이 아직 주군을 따르는 마음이 굳어 있습니다.`;
+  }
+  if (b.coalition.ready) {
+    const t = b.coalition.best;
+    return `${t.name}군은 이들도 위협으로 여깁니다. 손잡으면 열에 ${b.coalition.chance}%는 함께 칼을 들 것입니다.`;
+  }
+  if (b.tribute.ready) {
+    return `그들의 병력은 우리의 ${Math.max(1, Math.round(100 / Math.max(0.1, b.power.troopEdge)))}%에 지나지 않습니다. 공물을 요구하면 금 ${b.tribute.offer.gold.toLocaleString()}은 받아낼 것입니다.`;
+  }
+  if (b.power.troopEdge < 2.5 && b.label !== '동맹') {
+    return `병력 우위가 ${b.power.troopEdge.toFixed(1)}배뿐입니다. 2.5배는 되어야 사신의 말이 무겁게 들립니다.`;
+  }
+  if (b.label === '동맹') return '동맹은 이미 맺어져 있습니다. 함께 칠 성을 정하려면 공동 공격을 쓰십시오.';
+  if (b.rel >= 60) return `마음이 열려 있습니다. 동맹을 청하면 열에 ${b.allianceChance}%는 응할 것입니다.`;
+  if (b.rel < 30) return '마음이 닫혀 있습니다. 먼저 증정으로 우호를 쌓아야 말이 통합니다.';
+  return `아직 중립입니다. 동맹은 열에 ${b.allianceChance}%, 정전은 ${b.truceChance}% 정도로 내다봅니다.`;
+}
+
+export function diplomacyBrief(state, targetFid) {
+  const t = state.factions[targetFid];
+  if (!t) return null;
+  const me = state.playerId;
+  const p = powerEdge(state, me, targetFid);
+  const sur = surrenderEligibility(state, targetFid);
+  const surChance = surrenderChance(state, targetFid);
+  const trib = tributeEligibility(state, targetFid);
+  const tribChance = tributeChance(state, targetFid);
+  const coals = coalitionTargets(state, targetFid);
+  const coBest = coals.length ? { ...coals[0], chance: coalitionChance(state, targetFid, coals[0].id) } : null;
+  const envoy = bestEnvoy(state);
+  const rel = relationOf(state, me, targetFid);
+  const joints = jointTargets(state, targetFid);
+  const out = {
+    id: targetFid, name: t.name,
+    rel, label: relationLabel(state, me, targetFid),
+    allyMonths: allyMonths(state, me, targetFid), truceMonths: truceMonths(state, me, targetFid),
+    coalitionWith: coalitionsOf(state, me).find((c) => c.members.includes(targetFid)) || null,
+    power: p,
+    envoy: envoy ? { id: envoy.id, ko: envoy.ko, cha: envoy.cha } : null,
+    allianceChance: Math.round(allianceChance(state, targetFid) * 100),
+    truceChance: Math.round(truceChance(state, targetFid) * 100),
+    jointCount: joints.length,
+    jointChance: joints.length ? Math.round(jointChance(state, targetFid, joints[0].id) * 100) : 0,
+    surrender: { ready: sur.eligible, chance: Math.round(surChance * 100), why: sur.why, cornered: sur.cornered },
+    tribute: { ready: trib.eligible, chance: Math.round(tribChance * 100), why: trib.why, offer: trib.offer || { gold: 0, food: 0 } },
+    coalition: { ready: !!coBest, chance: coBest ? Math.round(coBest.chance * 100) : 0, best: coBest, targets: coals },
+  };
+  out.line = envoyLine(state, targetFid, out);
+  return out;
 }
 
 /* ---------- 전략 계략 (이간·정탐·유언비어) ---------- */
@@ -3515,7 +3919,8 @@ export function canAttack(state, fromCityId, toCityId) {
   const to = state.cities[toCityId];
   if (to.owner === state.playerId) return { ok: false, why: '아군 성입니다.' };
   if (to.owner && isPacified(state, state.playerId, to.owner)) {
-    return { ok: false, why: `${isAllied(state, state.playerId, to.owner) ? '동맹' : '정전'} 중인 세력입니다.` };
+    const kind = isAllied(state, state.playerId, to.owner) ? '동맹' : isCoalitionTogether(state, state.playerId, to.owner) ? '연합' : '정전';
+    return { ok: false, why: `${kind} 중인 세력입니다.` };
   }
   if (from.troops < 1000) return { ok: false, why: '병력이 부족합니다(1000 이상).' };
   if (!generalsInCity(state, fromCityId).length) return { ok: false, why: '출진할 장수가 없습니다.' };
@@ -3552,6 +3957,9 @@ export function battleSetup(state, fromCityId, toCityId, opts = {}) {
     troopCaps[gid] = maxTroopsOf(state, gid);
     rankBonus[gid] = battleBonusOf(state, gid);
   }
+  // 연합 협공 — 공동의 적을 칠 때는 장수 직위 보정에 협공 보정을 더한다
+  const coalitionBonus = coalitionAttackBonus(state, from.owner, to.owner);
+  if (coalitionBonus) for (const gid of atkIds) rankBonus[gid] = (rankBonus[gid] || 0) + coalitionBonus;
   const atkCap = atkIds.reduce((s, gid) => s + (troopCaps[gid] || 0), 0);
   const defCap = defIds.reduce((s, gid) => s + (troopCaps[gid] || 0), 0);
   const wantAtk = typeof opts.atkTroops === 'number' ? opts.atkTroops : from.troops;
@@ -3769,6 +4177,8 @@ export function endTurnPhase1(state) {
   for (const fid of Object.keys(state.factions)) {
     const f = state.factions[fid];
     if (!f.alive || f.isPlayer) continue;
+    // 연합의 공동의 적 — 그 세력의 성을 우선 견제한다
+    const focus = coalitionFocusOf(state, fid);
     // 동맹의 공동 공격 약속 — 지정한 성을 우선 치고, 문턱을 0.95배로 낮춘다
     const promise = jointPromiseOf(state, fid);
     if (promise) {
@@ -3795,15 +4205,18 @@ export function endTurnPhase1(state) {
     for (const c of factionCities(state, fid)) {
       for (const en of adjacentEnemies(state, c.id)) {
         if (claimed.has(en)) continue;
-        const atk = cityPower(state, c.id, false) * (0.9 + rng() * 0.5);
+        const common = focus && state.cities[en].owner === focus;
+        const atk = cityPower(state, c.id, false) * (0.9 + rng() * 0.5) * (common ? 1.12 : 1);
         const def = cityPower(state, en, true);
-        if (atk > def * AI_ATTACK_RATIO && c.troops > 2500) cands.push({ from: c.id, to: en, score: atk / def, fid });
+        const need = coalitionAttackNeed(state, fid, state.cities[en].owner);
+        if (atk > def * need && c.troops > (common ? 1500 : 2500)) cands.push({ from: c.id, to: en, score: atk / def, fid, common: !!common });
       }
     }
     if (!cands.length) continue;
-    cands.sort((a, b) => b.score - a.score);
+    // 연합의 공동의 적이면 한눈에 첫 후보로 — 다른 성보다 먼저 친다
+    cands.sort((a, b) => (Number(b.common) - Number(a.common)) || b.score - a.score);
     const chosen = cands[0];
-    const appetite = 0.42 + f.fame / 260;
+    const appetite = 0.42 + f.fame / 260 + (chosen.common ? 0.3 : 0);
     if (rng() < appetite) { attacks.push(chosen); claimed.add(chosen.to); }
   }
 
@@ -3930,13 +4343,14 @@ export function resolveAutoBattle(state, from, to, rng = rngOf(state)) {
   takeReinforcements(state, [...plan.atk, ...plan.def]);
   const atkRe = plan.atk.reduce((s, r) => s + r.troops, 0);
   const defRe = plan.def.reduce((s, r) => s + r.troops, 0);
-  const atkPower = atkBase + atkRe * 0.75;
-  const defPower = defBase + defRe * 0.85;
-  const roll = atkPower * (0.85 + rng() * 0.4) - defPower * (0.85 + rng() * 0.3);
   const fromC = state.cities[from];
   const toC = state.cities[to];
   const atkFid = fromC.owner;
   const defFid = toC.owner;
+  const coBonus = coalitionAttackBonus(state, atkFid, defFid);
+  const atkPower = (atkBase + atkRe * 0.75) * (1 + coBonus);
+  const defPower = defBase + defRe * 0.85;
+  const roll = atkPower * (0.85 + rng() * 0.4) - defPower * (0.85 + rng() * 0.3);
   if (defRe) log(state, `[원군 도착!] ${cityName(to)} 수비에 ${plan.def.map((r) => r.gname).join(', ')} 부대가 합류했습니다.`);
   if (atkRe) log(state, `[원군 도착!] 공격측에도 ${plan.atk.map((r) => r.gname).join(', ')} 부대가 붙었습니다.`);
   const attackerWins = roll > 0;
@@ -3953,6 +4367,10 @@ export function resolveAutoBattle(state, from, to, rng = rngOf(state)) {
     log(state, `${state.factions[atkFid] ? state.factions[atkFid].name : '?'}군이 ${withJosa(cityName(to), '을')} 함락했습니다.`);
     if (defFid) bumpFame(state, defFid, -3);
     bumpFame(state, atkFid, 5);
+    if (coBonus) {
+      bumpFame(state, atkFid, COALITION_FAME_BONUS);
+      log(state, `[연합 협공] ${state.factions[atkFid] ? state.factions[atkFid].name : '?'}군이 공동의 적을 무너뜨렸습니다.`);
+    }
   } else {
     fromC.troops = Math.max(500, Math.round(fromC.troops * (0.5 + rng() * 0.2)));
     toC.troops = Math.max(600, Math.round(toC.troops * (0.7 + rng() * 0.2)));
@@ -4372,6 +4790,10 @@ export function applyBattleResult(state, result, rng = null) {
     moveGeneralsOnCapture(state, to.id, losingFid, atkFid, R);
     bumpFame(state, atkFid, 6);
     bumpFame(state, defFid, -4);
+    if (coalitionAttackBonus(state, atkFid, defFid) > 0) {
+      bumpFame(state, atkFid, COALITION_FAME_BONUS);
+      log(state, `[연합 협공] ${state.factions[atkFid].name}군이 연합의 공동의 적을 무너뜨렸습니다. 명성 +${COALITION_FAME_BONUS}`);
+    }
     log(state, `${state.factions[atkFid].name}군이 ${withJosa(cityName(to.id), '을')} 함락시켰습니다!`);
     out.cityCaptured = true;
   } else {

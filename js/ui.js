@@ -3505,6 +3505,46 @@ let diploTarget = null;   // 액션 선반을 연 세력
 
 function openDiplomacy() { sfx.click(); diploConfirm = null; diploTarget = null; renderDiplomacySheet(); }
 
+/* 세력을 펼쳤을 때의 선반 — 관계·힘 비교·예상 성공률·조건을 한눈에, 사신의 한 줄 대사와 함께 */
+function diploPanelHTML(d, b) {
+  const chk = (k) => E.diplomacyCheck(game, k, d.id).ok;
+  const breaking = diploConfirm === d.id;
+  const co = b.coalition.best;
+  const offer = b.tribute.offer;
+  const cond = [
+    `항복 <b>${b.surrender.ready ? `${b.surrender.chance}%` : '조건 미달'}</b>`,
+    `공물 <b>${b.tribute.ready ? `${b.tribute.chance}%` : '조건 미달'}</b>`,
+    `연합 <b>${b.coalition.ready ? `${co.name} ${b.coalition.chance}%` : '공동의 적 없음'}</b>`,
+  ].join('');
+  const notes = [];
+  if (!b.surrender.ready) notes.push(`항복 권고 — ${b.surrender.why}`);
+  if (!b.tribute.ready) notes.push(`공물 요구 — ${b.tribute.why}`);
+  if (!b.coalition.ready) notes.push('연합군 — 이 세력과 함께 칠 만한 공동의 적이 없습니다.');
+  const warn = breaking
+    ? '<div class="warn-box">동맹을 깨면 명성 -15, 그 세력 우호도 -30, 다른 세력 우호도 -6. 되돌릴 수 없습니다.</div>'
+    : '';
+  return `<div class="dp-power">
+      <span>성 <b>${b.power.myCities} : ${b.power.theirCities}</b></span>
+      <span>병력 <b>${fmt(b.power.myTroops)} : ${fmt(b.power.theirTroops)}</b></span>
+      <span>힘 <b>${b.power.troopEdge.toFixed(1)}배</b></span>
+    </div>
+    <div class="dp-cond">${cond}</div>
+    <div class="dp-envoy">${b.envoy ? `<b>사신 ${b.envoy.ko}</b> “${b.line}”` : b.line}</div>
+    ${warn}
+    <div class="dp-btns">
+      <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="giftGold" ${chk('giftGold') ? '' : 'disabled'}>증정 금 300<small>우호 +15~25</small></button>
+      <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="giftFood" ${chk('giftFood') ? '' : 'disabled'}>증정 식량 1,200<small>우호 +12~22</small></button>
+      <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="alliance" ${chk('alliance') ? '' : 'disabled'}>동맹 500<small>성사 ${b.allianceChance}%</small></button>
+      <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="truce" ${chk('truce') ? '' : 'disabled'}>정전 400<small>성사 ${b.truceChance}%</small></button>
+      <button class="dp-btn joint" data-act="joint-open" data-fid="${d.id}" ${chk('joint') ? '' : 'disabled'}>공동 공격 400<small>${b.jointCount ? `함께 칠 성 ${b.jointCount}곳` : '맞닿은 적 없음'}</small></button>
+      <button class="dp-btn coalition" data-act="coalition-open" data-fid="${d.id}" ${b.coalition.ready && chk('coalition') ? '' : 'disabled'}>연합군 600<small>${b.coalition.ready ? `vs ${co.name} ${b.coalition.chance}%` : '공동의 적 없음'}</small></button>
+      <button class="dp-btn tribute" data-act="diplo-act" data-fid="${d.id}" data-kind="tribute" ${b.tribute.ready && chk('tribute') ? '' : 'disabled'}>공물 요구<small>${b.tribute.ready ? `${b.tribute.chance}% · 금 ${fmt(offer.gold)}` : '조건 미달'}</small></button>
+      <button class="dp-btn advise" data-act="diplo-act" data-fid="${d.id}" data-kind="surrender" ${chk('surrender') && b.surrender.ready ? '' : 'disabled'}>항복 권고<small>${b.surrender.ready ? `${b.surrender.chance}% · 성째 거둔다` : '조건 미달'}</small></button>
+      ${d.allied ? `<button class="dp-btn danger ${breaking ? 'on' : ''}" data-act="diplo-act" data-fid="${d.id}" data-kind="break">${breaking ? '파기 확정' : '동맹 파기'}<small>${breaking ? '한 번 더 누르면 파기' : '명성 -15 · 우호 -30'}</small></button>` : ''}
+    </div>
+    ${notes.length && !breaking ? `<div class="dp-why">${notes.map((n) => `<span>${n}</span>`).join('')}</div>` : ''}`;
+}
+
 function renderDiplomacySheet() {
   if (!game) return;
   const list = E.diplomacyView(game);
@@ -3518,24 +3558,15 @@ function renderDiplomacySheet() {
       <div class="dp-cell"><b>${game.actionPoints}/${game.maxActionPoints}</b><span>행동력</span></div>
     </div>
     <p class="note">${nx ? `다음 관직 <b style="color:#e0c98a">${nx.ko}</b> — ${nx.needCities ? `성 ${nx.needCities}곳 더` : '성 조건 충족'}${nx.needFame ? ` · 명성 ${nx.needFame} 더` : ''} (행동력 +${nx.ap} · 세금 +${Math.round(nx.tax * 100)}%)` : '이미 황제의 자리에 올랐습니다.'}</p>
-    <p class="note">증정 금 300 · 증정 식량 1,200 · 동맹 500 · 정전 400 · 공동 공격 400 · 권고 — 모두 행동력 1을 씁니다. 동맹·정전 중에는 서로 칠 수 없습니다. 공동 공격은 동맹(또는 우호 65 이상) 세력이 함께 칠 성을 청합니다. 권고는 압도적으로 앞설 때만 통하고, 실패하면 우호도 -25.</p>`;
+    <p class="note">증정 금 300 · 식량 1,200 · 동맹 500 · 정전 400 · 공동 공격 400 · 연합군 600 · 공물·권고는 행동력 1. 동맹·정전·연합 중에는 서로 칠 수 없습니다. 연합은 공동의 적을 칠 때 협공 보정 +8%와 함락 명성 +3을 준다.</p>`;
   if (!list.length) { openSheet('외교', head + '<p class="note">겨룰 세력이 남아 있지 않습니다.</p>'); return; }
   // 세력을 누르면 그 세력의 액션 선반이 열린다 — 40개 버튼을 한꺼번에 늘어놓지 않는다
   const rows = list.map((d) => {
-    const tone = d.allied ? 'ally' : d.truce ? 'truce' : d.rel >= 60 ? 'good' : d.rel < 30 ? 'bad' : 'mid';
-    const chk = (k) => E.diplomacyCheck(game, k, d.id).ok;
-    const breaking = diploConfirm === d.id;
+    const tone = d.allied ? 'ally' : d.coalition ? 'coal' : d.truce ? 'truce' : d.rel >= 60 ? 'good' : d.rel < 30 ? 'bad' : 'mid';
     const open = diploTarget === d.id;
+    const b = open ? E.diplomacyBrief(game, d.id) : null;
     const promise = E.jointPromiseOf(game, d.id);
-    const btns = open ? `<div class="dp-btns">
-        <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="giftGold" ${chk('giftGold') ? '' : 'disabled'}>증정 금 300<small>우호 +15~25</small></button>
-        <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="giftFood" ${chk('giftFood') ? '' : 'disabled'}>증정 식량 1,200<small>우호 +12~22</small></button>
-        <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="alliance" ${chk('alliance') ? '' : 'disabled'}>동맹 500<small>서로 칠 수 없음</small></button>
-        <button class="dp-btn" data-act="diplo-act" data-fid="${d.id}" data-kind="truce" ${chk('truce') ? '' : 'disabled'}>정전 400<small>기간 중 휴전</small></button>
-        <button class="dp-btn joint" data-act="joint-open" data-fid="${d.id}" ${chk('joint') ? '' : 'disabled'}>공동 공격 400<small>${E.jointTargets(game, d.id).length ? `함께 칠 성 ${E.jointTargets(game, d.id).length}곳` : (d.allied || d.rel >= 65 ? '맞닿은 적 없음' : '동맹·우호 65+')}</small></button>
-        <button class="dp-btn advise" data-act="diplo-act" data-fid="${d.id}" data-kind="surrender" ${chk('surrender') && d.surrender > 0 ? '' : 'disabled'}>권고 ${d.surrender}%<small>성째 거둔다</small></button>
-        ${d.allied ? `<button class="dp-btn danger ${breaking ? 'on' : ''}" data-act="diplo-act" data-fid="${d.id}" data-kind="break">${breaking ? '파기 확정' : '동맹 파기'}<small>${breaking ? '한 번 더 누르면 파기' : '우호도 큰 폭 하락'}</small></button>` : ''}
-      </div>` : '';
+    const btns = open ? diploPanelHTML(d, b) : '';
     return `<div class="dp-row ${tone} ${open ? 'open' : ''}">
       <button class="dp-top" data-act="diplo-open" data-fid="${d.id}" aria-expanded="${open}">
         <img src="${portraitURL(d.lordId, gd(d.lordId), 44, d.color)}" alt="${d.lordName}" />
@@ -3543,13 +3574,13 @@ function renderDiplomacySheet() {
           <div class="dp-name">${d.name}군 <small>${d.lordName}</small></div>
           <div class="dp-meta">성 ${d.cities} · 병력 ${fmt(d.troops)} · 명성 ${d.fame}</div>
         </div>
-        <div class="dp-rel"><b>${d.label}</b><span>우호 ${d.rel}</span>${d.allied ? `<em>동맹 ${d.allyMonths}개월</em>` : d.truce ? `<em>정전 ${d.truceMonths}개월</em>` : ''}${promise ? `<em>공동 ${promise.ko}</em>` : ''}</div>
+        <div class="dp-rel"><b>${d.label}</b><span>우호 ${d.rel}</span>${d.allied ? `<em>동맹 ${d.allyMonths}개월</em>` : d.coalitionWith ? `<em>연합 ${d.coalitionWith.months}개월 · ${d.coalitionWith.targetName}</em>` : d.truce ? `<em>정전 ${d.truceMonths}개월</em>` : ''}${promise ? `<em>공동 ${promise.ko}</em>` : ''}</div>
         <span class="dp-chev">${open ? '▴' : '▾'}</span>
       </button>
       ${btns}
     </div>`;
   }).join('');
-  openSheet('외교', head + `<p class="dp-hint">세력을 눌러 증정·동맹·정전·공동 공격·권고를 고르세요.</p>` + rows);
+  openSheet('외교', head + `<p class="dp-hint">세력을 눌러 증정·동맹·정전·공동 공격·연합군·공물·항복 권고를 고르세요.</p>` + rows);
 }
 
 function doDiplomacy(kind, fid) {
@@ -3561,6 +3592,7 @@ function doDiplomacy(kind, fid) {
   else if (kind === 'alliance') res = E.proposeAlliance(game, fid);
   else if (kind === 'truce') res = E.proposeTruce(game, fid);
   else if (kind === 'surrender') res = E.demandSurrender(game, fid);
+  else if (kind === 'tribute') res = E.demandTribute(game, fid);
   else res = E.breakAlliance(game, fid);
   diploConfirm = null;
   if (!res.ok || res.accepted === false) { sfx.fail(); toast(res.msg, 2800); }
@@ -3623,6 +3655,52 @@ function doJointAttack(fid, cityId) {
   autoSave();
   if ($('#sheet').classList.contains('hidden')) return;
   if (jointFid === fid) renderJointSheet();
+}
+
+/* ---------- 연합군 결성 ---------- */
+let coalitionFid = null;
+
+function openCoalitionSheet(fid) {
+  coalitionFid = fid;
+  renderCoalitionSheet();
+}
+
+function renderCoalitionSheet() {
+  const fid = coalitionFid;
+  if (!fid) return;
+  const d = E.diplomacyView(game).find((x) => x.id === fid);
+  if (!d) { closeSheet(); return; }
+  const targets = E.coalitionTargets(game, fid);
+  const ap = game.actionPoints;
+  const gold = E.factionGold(game, game.playerId);
+  const cost = E.DIPLO.coalition.gold;
+  const warn = ap < 1 ? '<div class="warn-box">행동력이 부족합니다. 다음 달에 다시 청하세요.</div>'
+    : gold < cost ? `<div class="warn-box">세력 금이 부족합니다(금 ${fmt(cost)} 필요).</div>` : '';
+  const rows = targets.map((t) => {
+    const chance = Math.round(E.coalitionChance(game, fid, t.id) * 100);
+    return `<button class="officer-row joint" data-act="coalition-do" data-fid="${fid}" data-tcity="${t.id}" ${ap < 1 || gold < cost ? 'disabled' : ''}>
+      <div class="or-main">
+        <div class="or-name">${t.name} <span class="or-tag">성 ${t.cities}</span></div>
+        <div class="or-stats"><span>병력<b>${fmt(t.troops)}</b></span><span>${d.name}군의 <b>${t.myEdge}배</b></span><span>${t.fromKo.join('·')}에서</span></div>
+        <div class="or-stats"><span>승낙 <b>${chance}%</b></span><span>금 ${fmt(cost)}</span></div>
+      </div>
+      <div class="or-go">청한다</div></button>`;
+  }).join('');
+  openSheet(`${d.name}군 — 연합군 결성`, `
+    ${warn}
+    <p class="note">한 강대 세력을 공동의 적으로 묶어 <b>12개월 연합</b>을 맺습니다. <b>금 ${fmt(cost)} · 행동력 1</b>. 연합 중에는 서로 치지 않고, 공동의 적을 칠 때 협공 보정 +8%와 함락 명성 +3을 얻습니다. 그 세력의 AI도 공동의 적을 우선 견제합니다. 거절하면 우호도 -6.</p>
+    ${rows || '<p class="note">이 세력과 함께 칠 만한 공동의 적이 없습니다. 맞닿은 강대 세력이 있어야 합니다.</p>'}`);
+}
+
+function doCoalition(fid, cityId) {
+  const res = E.formCoalition(game, fid, cityId);
+  if (!res.ok) { sfx.fail(); toast(res.msg, 2800); return; }
+  if (res.accepted === false) { sfx.fail(); toast(res.msg, 3000); }
+  else { sfx.ok(); toast(res.msg, 3400); }
+  renderGame();
+  autoSave();
+  if ($('#sheet').classList.contains('hidden')) return;
+  renderDiplomacySheet();
 }
 
 /* ---------- 전략 계략 ---------- */
@@ -4920,6 +4998,8 @@ function onClick(e) {
     case 'diplo-act': doDiplomacy(el.dataset.kind, el.dataset.fid); break;
     case 'joint-open': openJointSheet(el.dataset.fid); break;
     case 'joint-do': doJointAttack(el.dataset.fid, el.dataset.tcity); break;
+    case 'coalition-open': openCoalitionSheet(el.dataset.fid); break;
+    case 'coalition-do': doCoalition(el.dataset.fid, el.dataset.tcity); break;
     case 'plot-city': openPlotSheet(el.dataset.city, null); break;
     case 'plot-to': plotDraft.toCityId = el.dataset.city; renderPlotSheet(); sfx.click(); break;
     case 'plot-kind': plotDraft.kind = el.dataset.kind; renderPlotSheet(); sfx.click(); break;
