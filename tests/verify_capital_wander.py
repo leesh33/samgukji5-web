@@ -88,6 +88,25 @@ def toast_text(page):
     return t.inner_text() if t.count() and t.is_visible() else ""
 
 
+def submit_wait(page, timeout=15000):
+    """라이브는 폰트·클라우드 초기화로 조금 느리다 — 본 게임 화면이 뜰 때까지 기다린다"""
+    try:
+        page.wait_for_selector("#scr-game:not(.hidden)", timeout=timeout)
+    except Exception:
+        pass
+    page.wait_for_timeout(900)
+
+
+def wait_sheet(page, keyword, timeout=12000):
+    try:
+        page.wait_for_function(
+            "(kw) => { const t = document.querySelector('#sheet-title'); return !!t && t.textContent.includes(kw); }",
+            arg=keyword, timeout=timeout)
+    except Exception:
+        pass
+    page.wait_for_timeout(400)
+
+
 def close_sheet(page):
     if page.locator("#sheet:not(.hidden)").count():
         page.locator('#sheet .sheet-head [data-act="sheet-close"]').click()
@@ -114,22 +133,36 @@ def load_save(page, path):
             print("RETRY reload", e, flush=True)
             page.wait_for_timeout(2500)
     page.wait_for_timeout(700)
-    page.click("#btn-continue")
-    page.wait_for_timeout(1600)
+    # 라이브는 첫 클릭이 앱 초기화보다 빠를 수 있다 — 본 게임 화면이 뜠 때까지 다시 누른다
+    for attempt in range(4):
+        page.click("#btn-continue")
+        try:
+            page.wait_for_selector("#scr-game:not(.hidden)", timeout=4000)
+            break
+        except Exception:
+            page.wait_for_timeout(800)
+    submit_wait(page)
+
+
+def on_console(m):
+    if m.type != "error":
+        return
+    (net_errors if "Failed to load resource" in m.text else errors).append(m.text)
+
+
+def new_page(browser):
+    """구간마다 새 컨텍스트 — 라이브에서 한 세션을 오래 쓰면 브라우저 자원이 모자라 된다"""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                              is_mobile=True, has_touch=True, user_agent=UA, locale="ko-KR")
+    page = ctx.new_page()
+    page.on("console", on_console)
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    return ctx, page
 
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
-                              is_mobile=True, has_touch=True, user_agent=UA, locale="ko-KR")
-    page = ctx.new_page()
-    def on_console(m):
-        if m.type != "error":
-            return
-        (net_errors if "Failed to load resource" in m.text else errors).append(m.text)
-
-    page.on("console", on_console)
-    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    ctx, page = new_page(browser)
 
     # ---------- 1) 수도 천도 ----------
     load_save(page, SAVE_CAPITAL)
@@ -223,8 +256,10 @@ with sync_playwright() as p:
     step("가로 넘침 없음(천도 뒤)", o["docW"] <= o["winW"] and not o["bad"], json.dumps(o, ensure_ascii=False)[:200])
 
     # ---------- 2) 방랑군 재기 ----------
+    ctx.close()                      # 앞 구간의 자원을 돌려준다
+    ctx, page = new_page(browser)
     load_save(page, SAVE_CHOICE)
-    page.wait_for_timeout(900)
+    wait_sheet(page, "마지막 성")
     body = page.locator("#sheet").inner_text()
     step("마지막 성을 잃고 재기 선택 창", "마지막 성을 잃었습니다" in sheet_title(page), sheet_title(page))
     step("방랑군 안내·재기 버튼", page.locator('[data-act="wander-revive"]').count() == 1 and "방랑군" in body,
@@ -343,6 +378,7 @@ with sync_playwright() as p:
     step("네트워크 리소스 실패 — 브라우저 자원 부족분(앱 오류 아님)", True, json.dumps(net_errors[:3], ensure_ascii=False)[:200])
 
     print(json.dumps({"tag": TAG, "steps": steps, "errors": errors[:5], "net_errors": net_errors[:5]}, ensure_ascii=False))
+    ctx.close()
     browser.close()
 
 failed = [s for s in steps if not s["ok"]]
