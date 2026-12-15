@@ -422,6 +422,61 @@ button { font-family: inherit; color: inherit; background: none; border: 0; padd
 .res.ap i { color: var(--gold); }
 .res.ap b { color: #ffe1a8; }
 
+/* ---------- 첫걸음 (첫 3턴 온보딩 미션) ----------
+ * 지도와 상단 바 사이에 끼어 흐르는 띠 — 지도·상단 바·하단 성 시트를 덮지 않는다.
+ * 세 단계를 다 채우거나 3턴이 지나거나 닫으면 hidden 으로 사라져 지도가 넓어진다. */
+.onboard {
+  flex: 0 0 auto;
+  padding: 4px 9px 5px;
+  background: var(--wood-grain), linear-gradient(180deg, #2e2316 0%, #21180f 62%, #17100a 100%);
+  border-bottom: 1px solid rgba(217, 160, 90, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.12), 0 3px 10px rgba(0, 0, 0, 0.45);
+  animation: obIn 0.18s ease-out;
+}
+@keyframes obIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+.ob-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ob-title {
+  font-family: var(--font-head); font-size: 11px; font-weight: 600; letter-spacing: 1.2px;
+  color: var(--gold-hi); white-space: nowrap; text-shadow: 0 1px 2px #000;
+}
+.ob-title span { color: #ffe6b0; font-weight: 700; }
+.ob-steps { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
+.ob-step {
+  width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 8.5px; font-weight: 600; line-height: 1;
+  color: #8d7a5f; border: 1px solid #4b3823; border-radius: 50%;
+  background: linear-gradient(180deg, #211810, #150f09);
+}
+.ob-step.now { color: #2a1806; border-color: #e8c07a; background: linear-gradient(180deg, #ffe2ab, #c98a44); box-shadow: 0 0 8px rgba(255, 186, 96, 0.42); }
+.ob-step.done { color: #cfe0b4; border-color: #5c7a44; background: rgba(40, 56, 30, 0.75); }
+.ob-acts { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.ob-btn {
+  height: 21px; padding: 0 7px; display: inline-flex; align-items: center;
+  font-size: 9.5px; letter-spacing: 0.6px; color: #d8c49b;
+  border: 1px solid #4d3620; border-radius: 3px;
+  background: linear-gradient(180deg, #2a2016, #1a130d);
+}
+.ob-btn.close { width: 21px; padding: 0; justify-content: center; color: #b9a184; font-size: 10px; }
+.ob-btn:active { border-color: var(--gold); color: var(--gold-hi); }
+.ob-list { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; }
+.ob-row { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 10px; line-height: 1.45; color: #cbb894; }
+.ob-row.now { color: #f0e0bf; }
+.ob-row.done { color: #9bb87c; }
+.ob-mark {
+  flex: 0 0 auto; width: 13px; height: 13px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 8.5px; font-weight: 700; border-radius: 2px;
+  color: #b6a184; border: 1px solid #46331f; background: rgba(20, 14, 8, 0.7);
+}
+.ob-row.now .ob-mark { color: #2a1806; border-color: #e8c07a; background: linear-gradient(180deg, #ffe2ab, #c98a44); }
+.ob-row.done .ob-mark { color: #dcecc4; border-color: #5c7a44; background: rgba(52, 72, 38, 0.8); }
+.ob-ko { flex: 0 0 auto; font-weight: 600; letter-spacing: 0.4px; white-space: nowrap; }
+.ob-hint { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a2917a; font-size: 9.5px; }
+.ob-reward { flex: 0 0 auto; margin-left: auto; font-style: normal; font-size: 9px; letter-spacing: 0.2px; color: #e8c96a; white-space: nowrap; }
+.ob-row.done .ob-reward { color: #9bb87c; }
+/* 접은 상태 — 머리줄만 남아 지도를 가리지 않는다 */
+.onboard.folded .ob-list { display: none; }
+.onboard.folded { padding-bottom: 4px; }
+
 /* ---------- 지도 ---------- */
 .mapwrap { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0a0d10; }
 #map { width: 100%; height: 100%; display: block; touch-action: none; }

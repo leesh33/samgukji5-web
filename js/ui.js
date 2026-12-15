@@ -861,6 +861,7 @@ function renderGame() {
   $('#btn-endturn').disabled = !!game.gameOver;
 
   refreshAdSupply();
+  renderOnboard();
   renderCityPanel();
   renderWanderBar();
   if (mapView) {
@@ -888,6 +889,65 @@ function queueGameNotice() {
     // 새 달 — 참모의 군사 브리핑을 한 번 띄워 준다(한 턴에 한 번만, 전투 중에는 띄우지 않는다)
     if (!battle && Brief.briefingDue(game)) { openBriefingSheet(); return; }
   }, 280);
+}
+
+/* ---------- 첫걸음 (첫 3턴 온보딩 미션) ----------
+   지도 위에 끼어드는 한 줄 배너 — 첫 세 달 동안만 뜬다.
+   · 미션은 엔진이 실제 명령·전투에 붙여서 채우고, 보상도 그 자리에서 들어간다(여기서는 보여 주기만)
+   · 접기·닫기는 상태로 남아 저장·이어하기에도 그대로 따라간다 */
+let obSig = '';
+
+function renderOnboard() {
+  const box = $('#onboard');
+  if (!box) return;
+  const v = game ? E.onboardingView(game) : { show: false };
+  if (!v.show) {
+    const was = obSig !== '';
+    obSig = '';
+    box.classList.add('hidden');
+    if (was) { box.innerHTML = ''; if (mapView) requestAnimationFrame(() => mapView.resize()); }
+    return;
+  }
+  const sig = `${v.done}/${v.total}:${v.folded ? 'f' : 'o'}:${v.next ? v.next.id : '-'}`;
+  const changed = sig !== obSig;
+  obSig = sig;
+  box.classList.remove('hidden');
+  box.classList.toggle('folded', v.folded);
+  if (!changed) return;   // 같은 모양이면 다시 그리지 않는다(누르는 사이 깜빡임 방지)
+  const chips = v.missions.map((m) => `<i class="ob-step${m.done ? ' done' : (v.next && v.next.id === m.id ? ' now' : '')}" title="${esc(m.ko)} — ${esc(m.desc)}">${m.done ? '✓' : m.turn}</i>`).join('');
+  const rows = v.missions.map((m) => `<div class="ob-row${m.done ? ' done' : ''}${v.next && v.next.id === m.id ? ' now' : ''}">
+      <b class="ob-mark">${m.done ? '✓' : m.turn}</b>
+      <span class="ob-ko">${esc(m.ko)}</span>
+      <span class="ob-hint">${esc(m.hint)}</span>
+      <em class="ob-reward">${m.done ? '완료' : esc(m.rewardText)}</em>
+    </div>`).join('');
+  box.innerHTML = `<div class="ob-head">
+      <b class="ob-title">첫걸음 <span>${v.done}/${v.total}</span></b>
+      <div class="ob-steps">${chips}</div>
+      <div class="ob-acts">
+        <button class="ob-btn" data-act="ob-fold" aria-expanded="${v.folded ? 'false' : 'true'}">${v.folded ? '펼치기 ▾' : '접기 ▴'}</button>
+        <button class="ob-btn close" data-act="ob-skip" aria-label="첫걸음 안내 닫기">✕</button>
+      </div>
+    </div>
+    <div class="ob-list">${rows}</div>`;
+  if (mapView) requestAnimationFrame(() => mapView.resize());
+}
+
+/* 미션을 채운 순간의 한 줄 — '어디로 들어갔는지'(성 이름)는 성이 둘 이상일 때만 붙인다 */
+function onboardLine(hits) {
+  if (!game || !hits || !hits.length) return '';
+  const h = hits[hits.length - 1];
+  const where = h.cityId && E.factionCities(game, game.playerId).length > 1 && CITY_BY_ID[h.cityId]
+    ? ` (${CITY_BY_ID[h.cityId].ko})` : '';
+  return `🎯 첫걸음 ${h.ko} 완료 — ${E.onboardingRewardText(h.got)}${where}`;
+}
+
+function onboardToast(hits) {
+  const line = onboardLine(hits);
+  if (!line) return;
+  const v = E.onboardingView(game);
+  sfx.coin();
+  toast(v.finished && !v.expired ? `${line}\n세 가지를 모두 마쳤습니다 — 이제 천하로 나아가십시오.` : line, 2800);
 }
 
 function openRegionMenu() {
@@ -1787,6 +1847,7 @@ function doFocusSearch(cityId, gid) {
   autoSave();
   if (res.hit) sfx.win ? sfx.win() : sfx.ok(); else sfx.fail();
   toast(res.msg, res.hit ? 3600 : 2800);
+  if ((res.onboard || []).length) setTimeout(() => onboardToast(res.onboard), res.hit ? 1200 : 400);
   if (!$('#sheet').classList.contains('hidden')) openFocusSearchSheet(cityId);
 }
 
@@ -1929,14 +1990,15 @@ function doCommand(type, officerId, cityId) {
     sfx.win ? sfx.win() : sfx.ok();
     toast(`${up.cityKo} — ${up.fromKo} → ${up.toKo} 승격! 농업·상업·수리 상한 ${up.capTo} · 치안 상한 100 · 징병 ×${up.draftTo}`, 3600);
   };
-  if (!ANIMATED_COMMANDS.has(type)) { toast(res.msg); promoteToast(); return; }
+  const ob = res.onboard || [];
+  if (!ANIMATED_COMMANDS.has(type)) { toast(ob.length ? `${res.msg}\n${onboardLine(ob)}` : res.msg); promoteToast(); return; }
   const fx = res.fx || {};
   const gid = officerId;
   const t = gd(gid);
   playActionFx({
     kind: fx.kind || type, name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
     merit: fx.merit || res.merit || 0, tone: fx.tone, portrait: portraitURL(gid, t, 64, colorOf(game.playerId)),
-  });
+  }).then(() => { if (ob.length) onboardToast(ob); });
   if (up) setTimeout(promoteToast, 2100);
 }
 
@@ -1965,7 +2027,7 @@ function doHire(cityId, gid) {
   playActionFx({
     kind: 'hire', name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
     merit: res.merit || 0, tone: fx.tone, portrait: portraitURL(officer.id, t, 64, colorOf(game.playerId)),
-  });
+  }).then(() => { if ((res.onboard || []).length) onboardToast(res.onboard); });
 }
 
 /* 친교 — 금 200 · 행동력 1 → 친밀도 +12~18 */
@@ -3494,8 +3556,11 @@ function finishBattle() {
     <p class="note">${summary}${fameLine} · ${res.rounds}라운드${prisoners ? '<br>사로잡은 장수: <b style="color:#f5d97a">' + prisoners + '</b> — 처분을 기다립니다' : ''}</p>
     ${win && res.winner === 'attacker' ? `<p class="note">${E.withJosa(CITY_BY_ID[battle.toCityId].ko, '이')} 우리 것이 되었습니다.</p>` : ''}
     ${win && applied.merit ? `<p class="note" style="color:#c0d8a8">승전 공적 — 나선 장수들이 합쳐 <b>+${fmt(applied.merit)}</b>을 쌓았습니다. 인사 → 품관 임명에서 확인하세요.</p>` : ''}
+    ${(applied.onboard || []).length ? `<p class="note" style="color:#f5d97a">${onboardLine(applied.onboard)}</p>` : ''}
     <button class="btn big" data-act="bt-close" style="margin-top:12px">${prisoners ? '포로 처분으로 ▶' : '계속'}</button>
   `);
+  // 전투로 금·식량·명성이 바뀌었다 — 뒤에 깔린 게임 화면(상단 바·첫걸음 배너)도 맞춰 둔다
+  renderGame();
 }
 
 function closeBattle() {
@@ -3835,9 +3900,13 @@ function endTurn() {
     return;
   }
   turnPending = false;
+  const obWas = game.onboarding ? E.onboardingView(game).show : false;
   E.endTurnPhase2(game);
   renderGame();
   autoSave();
+  if (obWas && game.onboarding && game.onboarding.expired) {
+    setTimeout(() => toast('첫걸음 안내를 닫았습니다 — 첫 3턴이 지났습니다.', 2800), 1700);
+  }
   toast(`${game.year}년 ${game.month}월 — 새 달이 밝았습니다.`, 1500);
   setTimeout(maybeLegionInvasion, 1800);
 }
@@ -5661,6 +5730,7 @@ function doDeleteAccount() {
 
 function openMenu() {  openSheet('군의', `
     <div class="acc-box acc-menu" id="menu-account"></div>
+    ${onboardMenuButton()}
     <button class="btn big" data-act="save-slot" data-slot="1" style="margin-bottom:8px">슬롯 1에 저장</button>
     <button class="btn big" data-act="save-slot" data-slot="2" style="margin-bottom:8px">슬롯 2에 저장</button>
     <button class="btn big" data-act="save-slot" data-slot="3" style="margin-bottom:8px">슬롯 3에 저장</button>
@@ -5686,6 +5756,14 @@ function openMenu() {  openSheet('군의', `
     ${adminLinkHTML()}
   `);
   Cloud.mount($('#menu-account'));
+}
+
+/* 메뉴의 첫걸음 줄 — 안내를 닫았거나 접었어도 첫 3턴 안에는 여기서 다시 연다 */
+function onboardMenuButton() {
+  if (!game) return '';
+  const v = E.onboardingView(game);
+  if (!v.active || v.finished) return '';
+  return `<button class="btn big ghost" data-act="ob-open" style="margin-bottom:8px">🎯 첫걸음 안내 (${v.done}/${v.total}${v.skipped ? ' · 닫음' : ''})</button>`;
 }
 
 function syncMuteIcons() {
@@ -6339,6 +6417,27 @@ function onClick(e) {
       break;
     }
     case 'menu': openMenu(); break;
+    /* 첫걸음 — 접기·닫기·다시 열기 */
+    case 'ob-fold': {
+      const v = E.onboardingView(game);
+      E.onboardingFold(game, !v.folded);
+      sfx.click();
+      renderGame(); autoSave();
+      break;
+    }
+    case 'ob-skip': {
+      if (!E.onboardingSkip(game)) { toast('첫걸음 안내는 이미 끝났습니다.'); break; }
+      sfx.click();
+      renderGame(); autoSave();
+      toast('첫걸음 안내를 닫았습니다 — ☰ 군의 → 첫걸음 안내에서 다시 볼 수 있어요.', 2800);
+      break;
+    }
+    case 'ob-open': {
+      closeSheet();
+      if (E.onboardingReopen(game)) { sfx.click(); renderGame(); autoSave(); toast('첫걸음 — 남은 단계를 이어서 채워 보세요.', 2200); }
+      else toast('첫걸음 안내는 이미 끝났습니다.');
+      break;
+    }
     case 'open-load': openLoad(); break;
     case 'open-rank': openRank(); break;
     case 'history-record': openInfoSheet('history'); break;

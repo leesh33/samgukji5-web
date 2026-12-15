@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { CITIES, CITY_BY_ID, CITY_SIZES, CITY_SIZE_MAX, CITY_SIZE_SEED, ORDER_CAP, TROOP_POP_RATIO, sizeCap, statCap, sizeDraftMul, sizeIncomeMul, sizeTroopCap, sizePopCap, popTroopCap, cityTroopCapOf, seedCityPop, cityPopCeilOf } from '../js/data.js';
 import * as E from '../js/engine.js';
 
-const newGame = (seed = 11) => E.createGame('s194', 'jojo', seed);
+/* 첫걸음(첫 3턴 온보딩) 보상·기록이 군보 마지막 줄에 끼어들지 않게 끈 판으로 잰다 */
+const newGame = (seed = 11) => E.createGame('s194', 'jojo', seed, { onboarding: false });
 const firstCity = (s) => E.factionCities(s, s.playerId)[0];
 const anOfficer = (s, cityId) => E.generalsInCity(s, cityId).find((g) => !g.acted);
 

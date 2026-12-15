@@ -12,7 +12,8 @@ import { createDuel } from '../js/duel.js';
  * 384명 전원 배정 · 결정론 · 세이브 호환 · 전투/내정 실효과 · 한자 0자 */
 
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
-const newGame = (seed = 7) => E.createGame('s194', 'jojo', seed);
+/* 첫걸음(첫 3턴 온보딩) 보상이 금 산수에 끼어들지 않게 끈 판으로 잰다 — 특기의 실효과만 본다 */
+const newGame = (seed = 7) => E.createGame('s194', 'jojo', seed, { onboarding: false });
 
 /* 시험용 장수 — 특기를 직접 지정해 다른 조건을 같게 맞춘다 */
 function specGen(id, skills, over = {}) {

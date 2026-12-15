@@ -12,7 +12,8 @@ function forceRoll(s, pred) {
   throw new Error('조건에 맞는 난수를 찾지 못했습니다.');
 }
 
-const newGame = (seed = 11, scenario = 's194', faction = 'jojo') => E.createGame(scenario, faction, seed);
+/* 첫걸음(첫 3턴 온보딩) 보상이 금 산수에 끼어들지 않게 끈 판으로 잰다 — 명령의 비용만 본다 */
+const newGame = (seed = 11, scenario = 's194', faction = 'jojo') => E.createGame(scenario, faction, seed, { onboarding: false });
 
 /* 아군 성 하나 — 장수가 있고 금이 넉넉한 곳 */
 function homeCity(s) {

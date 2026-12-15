@@ -144,6 +144,9 @@ export function createGame(scenarioId, factionId, seed = Date.now() % 100000, op
     autoDev: { all: 'off', cities: {}, turnEnd: true, last: null, log: [] },
     // 군사 브리핑을 이번 달에 보여 주었는지(턴 번호로 기억한다)
     briefingTurn: 0,
+    // 첫걸음 — 첫 3턴 동안 익힐 세 가지(12번). 새 판에서만 켜지고, 옛 저장에는 채워지지 않는다
+    // options.onboarding === false 면 켜지 않는다 — 명령 산수를 그대로 재는 시험·도구용 스위치
+    onboarding: options.onboarding === false ? { ...freshOnboarding(), active: false, finished: true } : freshOnboarding(),
     ricePrice: RICE_BASE,
     stats: { battles: 0, wins: 0, duels: 0, duelWins: 0, captured: 0, recruited: 0, executed: 0, released: 0, trades: 0, treasureFound: 0 },
   };
@@ -4445,7 +4448,9 @@ export function focusSearch(state, cityId, officerId, gid) {
     msg = `${withJosa(who, '이')} ${withJosa(t.ko, '을')} 찾아갔지만 사양했습니다. (친밀도 ${aff} — 다시 청할 수 있습니다)`;
   }
   log(state, msg);
-  return { ok: true, hit, chance, msg, aff, merit, gid, officerId: o.id };
+  // 첫걸음 — 탐색·등용 계열도 '사람 얻기'로 이어진다
+  const onboard = onboardingProgress(state, 'focus');
+  return { ok: true, hit, chance, msg, aff, merit, gid, officerId: o.id, onboard };
 }
 
 export function canCommand(state, type, cityId, officerId) {
@@ -4681,8 +4686,10 @@ export function runCommand(state, type, opts) {
     fxTone = 'good';
   }
   bumpRng(state);
+  // 첫걸음 — 첫 3턴 안내의 미션을 채웠는지 이 자리에서 본다(보상도 바로 들어간다)
+  const onboard = onboardingProgress(state, type);
   return {
-    ok: true, msg, merit, sizeUp, gain,
+    ok: true, msg, merit, sizeUp, gain, onboard,
     fx: { kind: type, name: t.ko, line: fxLine || msg, delta: fxDelta, merit, tone: fxTone },
   };
 }
@@ -5857,6 +5864,8 @@ export function endTurnPhase2(state) {
   if (!state.gameOver && !state.wandering) rollMonthlyEvent(state, rngOf(state));
   // 달이 바뀌며 병력이 줄었으면(식량 부족·재해) 편성을 성 총병력에 맞춘다
   reconcileAllAssignments(state);
+  // 첫걸음 — 3턴이 지나면 남은 미션이 있어도 안내를 닫는다
+  onboardingTickTurn(state);
   bumpRng(state, 11);
   return state;
 }
@@ -5962,6 +5971,8 @@ export function applyBattleResult(state, result, rng = null) {
     }
   }
   result.capturedGenerals = out.prisoners.map((p) => p.gid);
+  // 첫걸음 — 내가 출진해 첫 싸움을 치렀는가(이기고 져도 출진 자체를 익힌 것으로 본다)
+  out.onboard = playerSide === 'atk' ? onboardingProgress(state, 'march') : [];
   const victorFid = result.winner === 'attacker' ? atkFid : defFid;
   // 전투 승리 공적 — 이긴 쪽에 나선 장수마다 +50~80
   const winGids = result.winner === 'attacker' ? (result.atkGenerals || []) : (result.defGenerals || []);
@@ -6274,6 +6285,206 @@ function ensureArmies(s) {
   reconcileAllAssignments(s);
 }
 
+/* ---------- 첫걸음 — 신규 유저 첫 3턴 온보딩 미션 (12번) ----------
+   새 판을 연 사람이 첫 세 달 안에 손으로 익혀야 할 세 가지를 작은 배너로 안내한다.
+   · 미션은 따로 여는 화면이 아니라 실제 명령과 붙어 있다 — 그 명령을 쓰면 그 자리에서 체크된다
+   · 체크되는 순간 금·식량·명성을 성 곳간으로 바로 넣어 준다(작은 성장 보상)
+   · 셋을 다 채우거나 3턴이 지나거나 '그만 보기'를 고르면 배너가 접혀 플레이를 가리지 않는다
+   · 옛 저장(미션 칸이 없던 판)에는 안내를 띄우지 않는다 — 굴러가던 판을 방해하지 않는다 */
+export const ONBOARDING_TURNS = 3;
+
+export const ONBOARDING_MISSIONS = [
+  {
+    id: 'dev',
+    turn: 1,
+    ko: '살림과 군비',
+    hint: '내정 → 개발·징병',
+    desc: '개발·상업으로 살림을 올리거나 징병으로 군비를 갖춘다',
+    reward: { gold: 400, food: 400 },
+    kinds: ['agri', 'comm', 'draft'],
+  },
+  {
+    id: 'people',
+    turn: 2,
+    ko: '사람 얻기',
+    hint: '인사 → 탐색·등용',
+    desc: '인사에서 탐색이나 등용으로 인재를 찾는다',
+    reward: { gold: 300, fame: 2 },
+    kinds: ['search', 'hire', 'focus'],
+  },
+  {
+    id: 'march',
+    turn: 3,
+    ko: '첫 출진',
+    hint: '군사 → 출진',
+    desc: '군사에서 출진해 첫 싸움을 치른다',
+    reward: { gold: 600, fame: 3 },
+    kinds: ['march'],
+  },
+];
+
+export const ONBOARDING_BY_ID = Object.fromEntries(ONBOARDING_MISSIONS.map((m) => [m.id, m]));
+
+function freshOnboarding() {
+  return {
+    active: true,      // 이 판은 첫걸음 안내를 켠 채 시작했다
+    done: [],          // 채운 미션 id
+    skipped: false,    // 그만 보기(☰ 군의 → 첫걸음 안내로 다시 연다)
+    folded: false,     // 접어 둠 — 머리줄만 남는다
+    finished: false,   // 다 채웠거나 3턴이 지나 닫혔다
+    expired: false,    // 기한이 지나 닫힌 경우
+    reward: { gold: 0, food: 0, fame: 0 },   // 지금까지 넣어 준 보상 합계
+    log: [],           // 채운 턴과 보상 기록
+  };
+}
+
+/* 옛 저장에는 이 칸이 없다 — '이미 지나간 안내'로 채워 배너를 띄우지 않는다 */
+export function ensureOnboarding(state) {
+  if (!state) return null;
+  const cur = state.onboarding;
+  if (!cur || typeof cur !== 'object' || !Array.isArray(cur.done)) {
+    state.onboarding = { ...freshOnboarding(), active: false, finished: true };
+    return state.onboarding;
+  }
+  const o = cur;
+  o.active = !!o.active;
+  o.done = [...new Set(o.done.filter((id) => !!ONBOARDING_BY_ID[id]))];
+  o.skipped = !!o.skipped;
+  o.folded = !!o.folded;
+  o.finished = !!o.finished || o.done.length >= ONBOARDING_MISSIONS.length;
+  o.expired = !!o.expired;
+  o.reward = { gold: 0, food: 0, fame: 0, ...(o.reward || {}) };
+  o.log = Array.isArray(o.log) ? o.log : [];
+  return o;
+}
+
+/* 보상을 넣어 줄 성 — 군주가 앉은 성, 없으면 첫 성 */
+export function onboardingCityId(state) {
+  const f = state.factions[state.playerId];
+  const lord = f && f.lord ? state.generals[f.lord] : null;
+  if (lord && lord.city && state.cities[lord.city] && state.cities[lord.city].owner === state.playerId) return lord.city;
+  const mine = factionCities(state, state.playerId);
+  return mine.length ? mine[0].id : null;
+}
+
+export function onboardingRewardText(got) {
+  const g = got || {};
+  const parts = [];
+  if (g.gold) parts.push(`금 ${fmtOr(g.gold)}`);
+  if (g.food) parts.push(`식량 ${fmtOr(g.food)}`);
+  if (g.fame) parts.push(`명성 +${Math.round(g.fame)}`);
+  return parts.join(' · ') || '보상 없음';
+}
+
+/* 보상은 그 자리에서 — 금·식량은 성 곳간 상한까지만, 명성은 세력에 바로 */
+function grantOnboardingReward(state, m) {
+  const got = { gold: 0, food: 0, fame: 0, cityId: null };
+  const want = m.reward || {};
+  const cityId = onboardingCityId(state);
+  const c = cityId ? state.cities[cityId] : null;
+  if (c && (want.gold || want.food)) {
+    got.cityId = cityId;
+    const store = cityStoreCap(state, cityId);
+    if (want.gold) { got.gold = Math.max(0, Math.min(want.gold, store.gold - c.gold)); c.gold += got.gold; }
+    if (want.food) { got.food = Math.max(0, Math.min(want.food, store.food - c.food)); c.food += got.food; }
+  }
+  if (want.fame) {
+    const f = state.factions[state.playerId];
+    const before = f ? f.fame : 0;
+    bumpFame(state, state.playerId, want.fame);
+    got.fame = Math.round((f ? f.fame : 0) - before);
+  }
+  return got;
+}
+
+/* 실제 명령·전투가 끝날 때 부른다 — kind 는 명령 id('agri'·'comm'·'search'·'hire'·'focus')나 'march'.
+   이번에 새로 채운 미션을 돌려준다(화면이 그 자리에서 알린다) */
+export function onboardingProgress(state, kind) {
+  const o = ensureOnboarding(state);
+  if (!o || !o.active || o.finished) return [];
+  const hit = [];
+  for (const m of ONBOARDING_MISSIONS) {
+    if (o.done.includes(m.id) || !m.kinds.includes(kind)) continue;
+    o.done.push(m.id);
+    const got = grantOnboardingReward(state, m);
+    o.reward.gold += got.gold;
+    o.reward.food += got.food;
+    o.reward.fame += got.fame;    o.log.push({ turn: state.turn, id: m.id, ko: m.ko, ...got });
+    const where = got.cityId ? `${withJosa(cityName(got.cityId), '의')} 곳간에 ` : '';
+    log(state, `[첫걸음] ${m.ko} 완료 — ${where}${onboardingRewardText(got)}`);
+    hit.push({ id: m.id, ko: m.ko, hint: m.hint, got, cityId: got.cityId });
+  }
+  if (hit.length && o.done.length >= ONBOARDING_MISSIONS.length) {
+    o.finished = true;
+    log(state, '[첫걸음] 세 가지를 모두 마쳤습니다 — 이제 천하로 나아가십시오.');
+  }
+  return hit;
+}
+
+/* 안내를 접거나 편다 — 접어도 미션은 그대로 진행된다 */
+export function onboardingFold(state, folded = true) {
+  const o = ensureOnboarding(state);
+  if (!o || !o.active) return null;
+  o.folded = !!folded;
+  return o.folded;
+}
+
+/* 그만 보기 — 미션은 끝나지 않고 배너만 숨는다(군의 메뉴에서 다시 연다) */
+export function onboardingSkip(state) {
+  const o = ensureOnboarding(state);
+  if (!o || !o.active || o.finished) return false;
+  o.skipped = true;
+  return true;
+}
+
+export function onboardingReopen(state) {
+  const o = ensureOnboarding(state);
+  if (!o || !o.active || o.finished) return false;
+  o.skipped = false;
+  o.folded = false;
+  return true;
+}
+
+/* 새 달로 넘어갈 때 — 3턴이 지나면 안내를 닫는다(이미 다 채웠으면 그대로) */
+export function onboardingTickTurn(state) {
+  const o = ensureOnboarding(state);
+  if (!o || !o.active || o.finished) return null;
+  if (state.turn > ONBOARDING_TURNS) {
+    o.finished = true;
+    o.expired = true;
+    log(state, `[첫걸음] 첫 3턴이 지나 안내를 닫았습니다 — ${o.done.length}/${ONBOARDING_MISSIONS.length}단계를 마쳤습니다.`);
+    return { expired: true, done: o.done.length, total: ONBOARDING_MISSIONS.length };
+  }
+  return null;
+}
+
+/* 화면이 읽는 모양 — 보일지, 접혔는지, 지금 할 일은 무엇인지 */
+export function onboardingView(state) {
+  const o = ensureOnboarding(state);
+  const missions = ONBOARDING_MISSIONS.map((m) => ({
+    id: m.id, turn: m.turn, ko: m.ko, hint: m.hint, desc: m.desc,
+    reward: m.reward, rewardText: onboardingRewardText(m.reward),
+    done: o.done.includes(m.id),
+  }));
+  const done = missions.filter((m) => m.done).length;
+  const show = !!o.active && !o.finished && !o.skipped;
+  const next = missions.find((m) => !m.done) || null;
+  return {
+    show,
+    active: !!o.active,
+    finished: !!o.finished,
+    expired: !!o.expired,
+    skipped: !!o.skipped,
+    folded: !!o.folded,
+    done,
+    total: missions.length,
+    missions,
+    next,
+    turnsLeft: o.active ? Math.max(0, Math.min(ONBOARDING_TURNS, ONBOARDING_TURNS - state.turn + 1)) : 0,
+    reward: { ...o.reward },
+  };
+}
+
 export function serialize(state) {
   const copy = { ...state };
   delete copy.__rng;
@@ -6323,6 +6534,7 @@ export function deserialize(json) {
   ensureCitySize(s);
   ensureArmies(s);
   ensureLegion(s);
+  ensureOnboarding(s);
   // 수도·방랑군 (옛 저장에는 없는 침) — 없으면 열 때 채운다
   ensureCapitals(s, { log: false });
   ensureWandering(s);
