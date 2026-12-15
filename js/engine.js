@@ -1,6 +1,7 @@
 /* 삼국 한 턴 — 게임 엔진 (DOM 비의존, node 테스트 가능) */
 import { CITIES, CITY_BY_ID, GENERALS, GENERAL_BY_ID, SCENARIOS, FORMATIONS, FACTION_COLORS, ARMS, SKILLS, SPECIALTIES, specialtiesOf, specialtyKo, CUSTOM_COLORS, TREASURES, TREASURE_BY_ID, TREASURE_OWNERS, TREASURE_STAT_KO, CITY_SIZES, CITY_SIZE_MAX, CITY_SIZE_SEED, citySize, citySizeKo, sizeCap, statCap, ORDER_CAP, sizeDraftMul, sizeIncomeMul, sizeTroopCap, sizePopCap, popTroopCap, cityTroopCapOf, cityPopCeilOf, seedCityPop, TROOP_POP_RATIO, HISTORY_EVENTS, HISTORY_BY_ID } from './data.js';
 import { pickTalkLine, talkStyleOf } from './talk.js';
+import { normalizeWeekly as legionWeeklyOf, addWeeklyResult as legionAddWeekly, liveVendettas as legionLiveVendettas, addVendetta as legionAddVendetta, vendettaEntry as legionVendettaEntry, markRevenge as legionMarkRevenge, weekKey as legionWeekKey } from './legion-core.js';
 
 export const SAVE_VERSION = 14;
 export { HISTORY_EVENTS, HISTORY_BY_ID };
@@ -6005,15 +6006,54 @@ export const LEGION_MAX = 5;
 export const LEGION_RAID_MIN_TURN = 12;
 
 export function ensureLegion(state) {
-  if (!state) return { registered: null, records: { wins: 0, losses: 0, defenseWins: 0, defenseLosses: 0 }, lastInvasionTurn: 0, pendingInvasion: null, lastResult: null };
+  if (!state) return { registered: null, records: { wins: 0, losses: 0, defenseWins: 0, defenseLosses: 0 }, lastInvasionTurn: 0, pendingInvasion: null, lastResult: null, weekly: null, vendettas: [] };
   const L = state.legion || (state.legion = {});
   if (!('registered' in L)) L.registered = null;
   L.records = { wins: 0, losses: 0, defenseWins: 0, defenseLosses: 0, ...(L.records || {}) };
   L.lastInvasionTurn = Math.max(0, Math.round(Number(L.lastInvasionTurn) || 0));
   L.pendingInvasion = L.pendingInvasion || null;
   L.lastResult = L.lastResult || null;
+  // 주간 랭킹(이 기기의 이번 주 기록) · 복수전 명단 — 옛 저장에는 없으니 열 때 채운다
+  L.weekly = legionWeeklyOf(L.weekly, Date.now());
+  L.vendettas = legionLiveVendettas(Array.isArray(L.vendettas) ? L.vendettas : [], Date.now());
   return L;
 }
+
+/* 이번 주 기록 — 주가 바뀌었으면 0부터 센다 */
+export function legionWeek(state, nowMs) {
+  const L = ensureLegion(state);
+  L.weekly = legionWeeklyOf(L.weekly, nowMs != null ? nowMs : Date.now());
+  return L.weekly;
+}
+
+/* 한 판의 결과를 이번 주 기록과 복수전 명단에 남긴다
+     · 이기면 이번 주 승수 +1 (복수전 승리는 따로 센다)
+     · 지면 그 상대를 복수전 명단에 올린다 — 원정패는 '도전패', 습격패는 '방어패'
+     · 복수전 명단에 있던 상대를 이기면 '복수 완료' */
+export function legionNoteResult(state, opts = {}) {
+  const L = ensureLegion(state);
+  const now = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
+  const win = !!opts.win;
+  const revenge = !!opts.revenge;
+  const foe = opts.foe || null;
+  L.weekly = legionAddWeekly(L.weekly, { win, revenge, nowMs: now });
+  let avenged = false;
+  if (foe && foe.id) {
+    if (win) {
+      const m = legionMarkRevenge(L.vendettas, foe.id, state.turn);
+      L.vendettas = m.list;
+      avenged = m.changed;
+    } else {
+      const entry = legionVendettaEntry({ foe, kind: opts.kind === 'invasion' ? 'defense' : 'challenge', at: state.turn, atMs: now });
+      L.vendettas = legionAddVendetta(L.vendettas, entry);
+    }
+  }
+  L.vendettas = legionLiveVendettas(L.vendettas, now);
+  return { weekly: L.weekly, vendettas: L.vendettas, avenged };
+}
+
+/* 이번 주 기록이 어느 주 것인지 — 화면에서 '지난 주'와 구분할 때 쓴다 */
+export function legionWeekKeyOf(nowMs) { return legionWeekKey(nowMs != null ? nowMs : Date.now()); }
 
 /* 성 하나를 군단으로 뜬다 — 능력치 상위 5명, 병력은 부대 편성(assignedTroops)이 있으면 그대로 */
 export function legionSnapshot(state, cityId, opts = {}) {

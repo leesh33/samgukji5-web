@@ -17,6 +17,8 @@ const RPC = {
   register: 'samguk_legion_register',
   match: 'samguk_legion_match',
   report: 'samguk_battle_report',
+  weekly: 'samguk_legion_weekly',
+  revenge: 'samguk_legion_revenge',
 };
 const KEYS = {
   device: 'samguk5.legion.device.v1',
@@ -65,7 +67,8 @@ export function saveNickname(name) {
   try { s.setItem(KEYS.nickname, String(name || '').slice(0, LEGION.NICK_MAX)); } catch (e) { /* 무시 */ }
 }
 
-async function rpc(name, body, timeout = TIMEOUT) {
+async function rpc(name, body, timeout = TIMEOUT, opts = {}) {
+  const soft = !!(opts && opts.soft);   // soft — 없어도 되는 기능(주간 랭킹·복수전)은 서버 표시를 흔들지 않는다
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeout) : null;
   try {
@@ -84,15 +87,16 @@ async function rpc(name, body, timeout = TIMEOUT) {
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
     if (!res.ok) {
       lastError = (data && (data.message || data.hint)) || `HTTP ${res.status}`;
-      online = false;
-      throw new Error(lastError);
+      if (!soft) online = false;
+      const err = new Error(lastError);
+      err.status = res.status;
+      throw err;
     }
-    online = true;
-    lastError = '';
+    if (!soft) { online = true; lastError = ''; }
     return data;
   } catch (e) {
     if (!lastError) lastError = String((e && e.message) || e || 'network');
-    online = false;
+    if (!soft) online = false;
     throw e;
   } finally {
     if (timer) clearTimeout(timer);
@@ -164,27 +168,88 @@ export async function registerLegion(input) {
 /** 전적 보고 — 같은 battleKey 는 서버가 한 번만 센다 */
 export async function reportBattle(payload) {
   const p = payload || {};
+  const body = {
+    p_device: deviceId(),
+    p_key: String(p.key || '').slice(0, 64),
+    p_kind: p.kind === 'invasion' ? 'invasion' : 'expedition',
+    p_enemy: p.enemyId,
+    p_winner: p.winner === 'atk' ? 'atk' : 'def',
+    p_atk: Math.max(0, Math.round(p.atkTroops || 0)),
+    p_def: Math.max(0, Math.round(p.defTroops || 0)),
+    p_atk_loss: Math.max(0, Math.round(p.atkLoss || 0)),
+    p_def_loss: Math.max(0, Math.round(p.defLoss || 0)),
+    p_rounds: Math.max(0, Math.round(p.rounds || 0)),
+  };
+  const parse = (data) => ({
+    ok: !!(data && data.ok),
+    applied: !!(data && data.applied),
+    mine: data && data.mine ? normalizeRow(data.mine) : null,
+    error: (data && data.error) || '',
+  });
+  const hasRevenge = !!p.revenge;
+  if (hasRevenge) body.p_revenge = true;
   try {
-    const data = await rpc(RPC.report, {
-      p_device: deviceId(),
-      p_key: String(p.key || '').slice(0, 64),
-      p_kind: p.kind === 'invasion' ? 'invasion' : 'expedition',
-      p_enemy: p.enemyId,
-      p_winner: p.winner === 'atk' ? 'atk' : 'def',
-      p_atk: Math.max(0, Math.round(p.atkTroops || 0)),
-      p_def: Math.max(0, Math.round(p.defTroops || 0)),
-      p_atk_loss: Math.max(0, Math.round(p.atkLoss || 0)),
-      p_def_loss: Math.max(0, Math.round(p.defLoss || 0)),
-      p_rounds: Math.max(0, Math.round(p.rounds || 0)),
-    });
+    return parse(await rpc(RPC.report, body));
+  } catch (e) {
+    // 서버 함수가 아직 p_revenge 를 모르면 — 복수전 표시만 빼고 다시 보고한다(전적은 그대로 남는다)
+    if (hasRevenge) {
+      try {
+        const plain = { ...body };
+        delete plain.p_revenge;
+        return parse(await rpc(RPC.report, plain));
+      } catch (e2) {
+        return { ok: false, applied: false, mine: null, error: lastError || String((e2 && e2.message) || e2) };
+      }
+    }
+    return { ok: false, applied: false, mine: null, error: lastError || String((e && e.message) || e) };
+  }
+}
+
+/**
+ * 주간 랭킹 — 서버가 이번 주(KST 월요일 기준) 전적을 모아 준다.
+ *   → { ok, offline, unsupported, week, start, end, total, list, mine, error }
+ *   서버에 그 함수가 아직 없으면(unsupported) 화면은 이 기기 기록으로 대신한다.
+ */
+export async function fetchWeekly(limit = 20) {
+  try {
+    const data = await rpc(RPC.weekly, { p_device: deviceId(), p_limit: limit }, TIMEOUT, { soft: true });
     return {
-      ok: !!(data && data.ok),
-      applied: !!(data && data.applied),
-      mine: data && data.mine ? normalizeRow(data.mine) : null,
+      ok: true, offline: false, unsupported: false,
+      week: (data && data.week) || '',
+      start: (data && data.start) || '',
+      end: (data && data.end) || '',
+      total: Number((data && data.total) || 0),
+      list: (data && data.list) || [],
+      mine: (data && data.mine) || null,
+      error: '',
+    };
+  } catch (e) {
+    return {
+      ok: false, offline: true, unsupported: (e && e.status === 404) || /does not exist|schema cache/i.test(String(lastError || '')),
+      week: '', start: '', end: '', total: 0, list: [], mine: null,
+      error: lastError || String((e && e.message) || e),
+    };
+  }
+}
+
+/**
+ * 복수전 명단 — 서버에 남은 내 패배 기록(방어패·도전패)과 그 상대 군단.
+ *   → { ok, offline, unsupported, list, error }
+ */
+export async function fetchRevenge(days = 14, limit = 6) {
+  try {
+    const data = await rpc(RPC.revenge, { p_device: deviceId(), p_days: days, p_limit: limit }, TIMEOUT, { soft: true });
+    return {
+      ok: !!(data && data.ok), offline: false, unsupported: false,
+      list: (data && data.list) || [],
       error: (data && data.error) || '',
     };
   } catch (e) {
-    return { ok: false, applied: false, mine: null, error: lastError || String((e && e.message) || e) };
+    return {
+      ok: false, offline: true, unsupported: (e && e.status === 404) || /does not exist|schema cache/i.test(String(lastError || '')),
+      list: [],
+      error: lastError || String((e && e.message) || e),
+    };
   }
 }
 

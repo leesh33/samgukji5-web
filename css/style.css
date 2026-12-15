@@ -1750,7 +1750,7 @@ body.sheet-open .toast {
 .lg-entry span { grid-area: s; font-size: 9.5px; color: #bda98a; letter-spacing: 0.2px; }
 .lg-entry .lg-entry-alert { grid-area: s; justify-self: end; font-size: 9px; color: #ff9a8a; font-style: normal; }
 
-.lg-tabs { grid-template-columns: repeat(2, 1fr); }
+.lg-tabs { grid-template-columns: repeat(4, 1fr); }
 .lg-empty { padding: 10px; border-radius: 4px; border: 1px dashed #4b3823; background: rgba(22, 16, 10, 0.7); }
 .lg-empty b { display: block; font-size: 12px; color: #f3e6c4; letter-spacing: 0.6px; margin-bottom: 4px; }
 .lg-empty p { margin: 0 0 4px; font-size: 10.5px; color: #a2917a; line-height: 1.65; }
@@ -1817,6 +1817,40 @@ body.sheet-open .toast {
 .lg-invasion .lg-meta { color: #d8a08a; }
 .lg-invasion .lg-gen { color: #e8c0ae; border-color: #6b3524; }
 .lg-result-line { color: #d8c79c; }
+
+/* 📅 주간 랭킹 */
+.lg-rank {
+  display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px;
+  padding: 7px 9px; margin-bottom: 5px; border-radius: 3px;
+  border: 1px solid #3a2b1b; border-left: 2px solid #6b4b28;
+  background: linear-gradient(180deg, #221a11, #150f09);
+}
+.lg-rank.me { border-left-color: var(--gold); background: linear-gradient(180deg, #2c2214, #181109); box-shadow: inset 0 0 0 1px rgba(232, 148, 60, 0.22); }
+.lg-rank.top1 .lg-rank-no { color: #ffe08a; border-color: #8a6a2a; background: linear-gradient(180deg, #4a3517, #241a0c); }
+.lg-rank.top2 .lg-rank-no { color: #e8e2d0; }
+.lg-rank.top3 .lg-rank-no { color: #e0b48a; }
+.lg-rank-no {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 22px; border-radius: 2px; border: 1px solid #45331f;
+  font-size: 11px; color: #c9b58e; font-variant-numeric: tabular-nums;
+  background: rgba(0, 0, 0, 0.3);
+}
+.lg-rank-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lg-rank-main b { font-size: 12px; color: #f3e6c4; letter-spacing: 0.4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-rank-main b em { font-style: normal; font-size: 8px; font-weight: 500; color: #0f0a05; background: linear-gradient(180deg, #ffe3ae, #c99248); border-radius: 2px; padding: 1px 3px; margin-left: 4px; }
+.lg-rank-main i { font-style: normal; font-size: 9px; color: #a2917a; letter-spacing: 0.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-rank-pt { font-size: 14px; color: var(--gold-hi); font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
+.lg-rank-pt i { font-style: normal; font-size: 9px; color: #a2917a; margin-left: 1px; }
+
+/* ⚔ 복수전 */
+.lg-card.foe.rev { border-left-color: #a8452a; }
+.lg-card.foe.rev:active { border-color: #d06a44; }
+.lg-card.foe.rev.done { opacity: 0.55; border-left-color: #4d5a38; }
+.lg-card.foe.rev .lg-nick em { background: linear-gradient(180deg, #ffb39a, #b2532f); }
+.lg-done { color: #8f9c6a; }
+.lg-rev-n { font-style: normal; color: #ff9a8a; font-size: 9.5px; margin-left: 2px; }
+.lg-vs.rev .lg-vs-mid { color: #c06a4a; }
+.lg-vs.rev .lg-vs-side.foe { border-color: #7a3a24; background: linear-gradient(180deg, #2e1a12, #170d08); }
 
 /* 출진 — 국경 성 안내 (내륙 성에서 출진을 눌렀을 때) */
 .front-list { display: flex; flex-direction: column; gap: 6px; }

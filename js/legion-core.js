@@ -319,6 +319,230 @@ export function legionBattleSetup(opts) {
    전력 1,100 ~ 6,600 으로 고르게 퍼뜨려 초반·중반 모두 상대가 있게 한다. */
 const P = (id, ko, lead, war, int, troops, arm, formation) => ({ id, ko, lead, war, int, troops, arm, formation });
 
+/* ---------- 주간 랭킹 · 복수전 ----------
+   · 주는 KST 월요일 00시에 바뀐다. 승점은 승 3 · 패 1, 복수전으로 이기면 +2 더.
+   · 복수전 명단은 '내가 진 판'만 남긴다 — 원정에서 진 상대(도전패)와
+     습격을 막지 못한 상대(방어패). 최근 14일·8건까지 기억하고, 되갚으면 '복수 완료'가 된다. */
+export const WEEKLY = {
+  KST_MS: 9 * 3600 * 1000,
+  WIN: 3,
+  LOSS: 1,
+  REVENGE: 2,
+  MAX_VENDETTAS: 8,
+  VENDETTA_DAYS: 14,
+  LIST: 20,
+  REVENGE_FAME: 4,          // 복수전 승리 — 명성 보너스(기본 보상에 더해진다)
+};
+
+const DAY_MS = 86400000;
+const KST = WEEKLY.KST_MS;
+
+/** KST 기준 이번 주 월요일 00:00 (epoch ms) */
+export function weekStart(t) {
+  const ms = Number.isFinite(Number(t)) ? Number(t) : Date.now();
+  const day = Math.floor((ms + KST) / DAY_MS);
+  const dow = ((day + 3) % 7 + 7) % 7;      // 월=0 … 일=6 (1970-01-01 은 목요일)
+  return (day - dow) * DAY_MS - KST;
+}
+
+/** 주 열쇠 — 그 주 월요일의 날짜(YYYY-MM-DD, KST). 서버도 같은 열쇠를 쓴다 */
+export function weekKey(t) {
+  const d = new Date(weekStart(t) + KST);
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${mm}-${dd}`;
+}
+
+export function weekEnd(t) { return weekStart(t) + 7 * DAY_MS; }
+
+/** "12/14 ~ 12/20" — 화면에 쓰는 주 표기 */
+export function weekLabel(t) {
+  const s = weekStart(t);
+  const md = (ms) => { const d = new Date(ms + KST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+  return `${md(s)} ~ ${md(s + 6 * DAY_MS)}`;
+}
+
+export function sameWeek(a, b) { return weekKey(a) === weekKey(b); }
+
+/** 이번 주 기록 — 지난 주 것이면 0부터 다시 센다 */
+export function emptyWeekly(t) { return { key: weekKey(t), wins: 0, losses: 0, revengeWins: 0 }; }
+
+export function normalizeWeekly(w, t) {
+  const src = w || {};
+  const cur = weekKey(t);
+  if (String(src.key || '') !== cur) return emptyWeekly(t);
+  return {
+    key: cur,
+    wins: clampInt(src.wins, 0, 9999),
+    losses: clampInt(src.losses, 0, 9999),
+    revengeWins: clampInt(src.revengeWins, 0, 9999),
+  };
+}
+
+/** 승점 — 승 3 · 패 1 · 복수전 승 +2 */
+export function weeklyPoints(row) {
+  const r = row || {};
+  return clampInt(r.wins, 0, 9999) * WEEKLY.WIN
+    + clampInt(r.losses, 0, 9999) * WEEKLY.LOSS
+    + clampInt(r.revengeWins, 0, 9999) * WEEKLY.REVENGE;
+}
+
+/** 한 판을 이번 주 기록에 더한다 */
+export function addWeeklyResult(w, res) {
+  const o = res || {};
+  const cur = normalizeWeekly(w, o.nowMs != null ? o.nowMs : Date.now());
+  const out = { ...cur, wins: cur.wins, losses: cur.losses, revengeWins: cur.revengeWins };
+  if (o.win) out.wins += 1; else out.losses += 1;
+  if (o.win && o.revenge) out.revengeWins += 1;
+  return out;
+}
+
+/** 순위표 한 줄 — 서버·로컬이 같은 모양 */
+export function normalizeWeeklyRow(r) {
+  const row = r || {};
+  const o = {
+    id: String(row.id || ''),
+    nickname: str(row.nickname, LEGION.NICK_MAX) || '이름 없는 군단',
+    factionName: str(row.factionName || row.faction_name, LEGION.NICK_MAX),
+    cityName: str(row.cityName || row.city_name, 16),
+    power: clampInt(row.power, 0, 999999),
+    wins: clampInt(row.wins, 0, 9999),
+    losses: clampInt(row.losses, 0, 9999),
+    revengeWins: clampInt(row.revengeWins != null ? row.revengeWins : row.revenge_wins, 0, 9999),
+    isPreset: !!(row.isPreset || row.is_preset),
+  };
+  o.points = row.points != null ? clampInt(row.points, 0, 99999) : weeklyPoints(o);
+  return o;
+}
+
+/** 승점 → 승수 → 전투력 순으로 줄을 세우고 1위부터 번호를 붙인다 */
+export function rankWeekly(rows, limit = WEEKLY.LIST) {
+  const list = (Array.isArray(rows) ? rows : [])
+    .map(normalizeWeeklyRow)
+    .filter((r) => r.id);
+  list.sort((a, b) => b.points - a.points
+    || b.wins - a.wins
+    || b.power - a.power
+    || (a.nickname < b.nickname ? -1 : a.nickname > b.nickname ? 1 : 0));
+  const max = clampInt(limit, 1, 100);
+  return list.slice(0, max).map((r, i) => ({ ...r, rank: i + 1 }));
+}
+
+/** 순위표에서 내 줄 찾기 — 목록 밖이면 null */
+export function findRanked(list, id) {
+  const key = String(id || '');
+  if (!key) return null;
+  return (Array.isArray(list) ? list : []).find((r) => r && String(r.id) === key) || null;
+}
+
+/** 전적 줄에서 내 순위를 매긴다(목록에 안 들어도 보여 주려고) */
+export function rankOfRow(rows, id) {
+  const all = rankWeekly(rows, 100);
+  return findRanked(all, id);
+}
+
+export const VENDETTA_KIND_KO = { challenge: '도전패', defense: '방어패' };
+
+/** 진 판 하나를 복수전 명단에 넣을 모양으로 */
+export function vendettaEntry(opts) {
+  const o = opts || {};
+  const foe = normalizeRow(o.foe);
+  if (!foe.id || !foe.generals.length) return null;
+  return {
+    foeId: foe.id,
+    nickname: foe.nickname,
+    kind: o.kind === 'defense' || o.kind === 'invasion' ? 'defense' : 'challenge',
+    at: clampInt(o.at, 0, 999999),
+    atMs: clampInt(o.atMs != null ? o.atMs : Date.now(), 0, 9e12),
+    foe,
+    revenged: false,
+    revengedAt: 0,
+  };
+}
+
+/** 같은 상대는 한 줄만 — 최근 판으로 갈아 끼우고 앞에 세운다 */
+export function addVendetta(list, entry) {
+  const keep = (Array.isArray(list) ? list : []).filter((x) => x && x.foeId);
+  if (!entry || !entry.foeId) return keep.slice();
+  const out = keep.filter((x) => x.foeId !== entry.foeId);
+  out.unshift(entry);
+  return out.slice(0, WEEKLY.MAX_VENDETTAS);
+}
+
+/** 그 상대를 이겼다 — 복수 완료로 바꾼다 */
+export function markRevenge(list, foeId, at) {
+  const key = String(foeId || '');
+  let changed = false;
+  const out = (Array.isArray(list) ? list : []).map((x) => {
+    if (!x || String(x.foeId) !== key || x.revenged) return x;
+    changed = true;
+    return { ...x, revenged: true, revengedAt: clampInt(at, 0, 999999) };
+  });
+  return { list: out, changed };
+}
+
+/** 기한이 지난 기록은 접는다 */
+export function liveVendettas(list, nowMs, days = WEEKLY.VENDETTA_DAYS) {
+  const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+  const span = clampInt(days, 1, 60) * DAY_MS;
+  return (Array.isArray(list) ? list : [])
+    .filter((x) => x && x.foeId && x.foe && (!x.atMs || now - x.atMs <= span));
+}
+
+/** 서버가 준 복수전 줄 — battle 행 하나에 상대 군단이 붙어 온다 */
+export function normalizeRemoteVendettas(rows) {
+  return (Array.isArray(rows) ? rows : []).map((r) => {
+    const row = r || {};
+    // 이미 다듬은 줄이면 그대로 쓴다(두 번 다듬어도 같은 값)
+    if (row.foeId && row.foe && Number(row.atMs) > 0) return row;
+    const foe = normalizeRow(row.foe);
+    if (!foe.id || !foe.generals.length) return null;
+    const atMs = Date.parse(row.at || row.lostAt || '') || 0;
+    return {
+      foeId: foe.id,
+      nickname: foe.nickname,
+      kind: row.kind === 'defense' ? 'defense' : 'challenge',
+      at: clampInt(row.turn, 0, 999999),
+      atMs,
+      foe,
+      revenged: !!row.revenged,
+      revengedAt: 0,
+      remote: true,
+    };
+  }).filter(Boolean);
+}
+
+/** 서버 명단 + 이 기기 명단 — 같은 상대는 서버 줄(최신)을 남긴다 */
+export function mergeVendettas(remote, local, nowMs, days) {
+  const map = new Map();
+  for (const x of liveVendettas(local, nowMs, days)) map.set(x.foeId, x);
+  for (const x of normalizeRemoteVendettas(remote)) map.set(x.foeId, x);
+  return [...map.values()].sort((a, b) => (b.atMs || 0) - (a.atMs || 0));
+}
+
+/** 복수전 승리 보상 — 보통 원정보다 두둑하고 명성이 더 붙는다 */
+export function revengeReward(power, rng = Math.random) {
+  const p = Math.max(300, num(power));
+  const jitter = () => 0.9 + rng() * 0.25;
+  return {
+    gold: Math.round(((150 + p * 0.09) * jitter()) / 10) * 10,
+    food: Math.round(((260 + p * 0.14) * jitter()) / 10) * 10,
+    fame: 5 + Math.floor(rng() * 3),
+    merit: 60 + Math.floor(rng() * 31),
+  };
+}
+
+/** "3일 전" — 복수전 명단의 시각 표기 */
+export function agoLabel(atMs, nowMs) {
+  const at = Number(atMs) || 0;
+  const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+  if (!at) return '';
+  const d = Math.max(0, now - at);
+  if (d < 60 * 60 * 1000) return '방금';
+  if (d < DAY_MS) return `${Math.floor(d / (60 * 60 * 1000))}시간 전`;
+  return `${Math.floor(d / DAY_MS)}일 전`;
+}
+
 export const PRESET_LEGIONS = [
   {
     id: 'preset-1', nickname: '하북의 서량군', lordName: '한수', factionName: '서량', cityId: 'tianshui', cityName: '천수',

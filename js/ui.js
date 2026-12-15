@@ -4776,6 +4776,9 @@ let legionCache = { list: null, offline: false, error: '', at: 0, loading: false
 let legionDraft = null;          // 등록 화면의 선택 (cityId·nickname)
 let legionBattleCtx = null;      // 원정·습격 전투 한 판의 문맥
 let legionInvasionBusy = false;
+let legionWeekly = { list: null, mine: null, week: '', total: 0, offline: false, unsupported: false, error: '', at: 0, loading: false };
+let legionRevenge = { list: null, offline: false, unsupported: false, error: '', at: 0, loading: false };
+let legionRevengePick = null;    // 복수전으로 부를 상대
 
 function legionOfGame() { return E.ensureLegion(game); }
 
@@ -4806,38 +4809,62 @@ function legionMyCardHTML(compact = false) {
   }
   const chip = L.records.defenseWins + L.records.defenseLosses > 0
     ? ` · 수비 ${L.records.defenseWins}승 ${L.records.defenseLosses}패` : '';
+  const wk = E.legionWeek(game, Date.now());
+  const weekLine = `<div class="lg-record">이번 주 <b>${wk.wins}승 ${wk.losses}패</b> · 승점 ${fmt(LGC.weeklyPoints(wk))}${wk.revengeWins ? ` · 복수 ${wk.revengeWins}승` : ''}</div>`;
+  const revengeN = LGC.liveVendettas(L.vendettas, Date.now()).filter((v) => !v.revenged).length;
   return `<div class="lg-card mine">
       <div class="lg-nick">${esc(reg.nickname)}<em>${reg.server ? '등록됨' : '오프라인'}</em></div>
       <div class="lg-meta">${esc(reg.factionName || '내 세력')} · ${esc(reg.cityName || '')} · 전력 <b>${fmt(reg.power)}</b> · 병 ${fmt(reg.troopsTotal)}</div>
       ${legionGeneralChipsHTML(reg.generals)}
       <div class="lg-record">내 전적 <b>${rec}</b>${chip}</div>
+      ${weekLine}
     </div>
     ${compact ? '' : `<div class="lg-btns">
       <button class="btn" data-act="legion-register">군단 갱신</button>
       <button class="btn" data-act="legion-view" data-view="expedition">원정 도전장</button>
+      <button class="btn ghost" data-act="legion-view" data-view="weekly">주간 랭킹</button>
+      <button class="btn ghost" data-act="legion-view" data-view="revenge">복수전${revengeN ? ` <b class="lg-rev-n">${revengeN}</b>` : ''}</button>
     </div>`}`;
+}
+
+const LEGION_VIEWS = ['mine', 'expedition', 'weekly', 'revenge'];
+
+function loadLegionView() {
+  if (legionView === 'expedition') loadLegionList();
+  else if (legionView === 'weekly') loadLegionWeekly();
+  else if (legionView === 'revenge') loadLegionRevenge();
 }
 
 function openLegionSheet(view = null) {
   if (view) legionView = view;
   renderLegionSheet();
   sfx.click();
-  if (legionView === 'expedition') loadLegionList();
+  loadLegionView();
 }
 
 function renderLegionSheet() {
   const L = legionOfGame();
   const pending = L.pendingInvasion;
+  const tab = (id, ko) => `<button class="pick-chip ${legionView === id ? 'on' : ''}" data-act="legion-view" data-view="${id}">${ko}</button>`;
   const tabs = `<div class="info-tabs lg-tabs">
-      <button class="pick-chip ${legionView === 'mine' ? 'on' : ''}" data-act="legion-view" data-view="mine">내 군단</button>
-      <button class="pick-chip ${legionView === 'expedition' ? 'on' : ''}" data-act="legion-view" data-view="expedition">원정 도전장</button>
+      ${tab('mine', '내 군단')}${tab('expedition', '원정 도전장')}${tab('weekly', '주간 랭킹')}${tab('revenge', '복수전')}
     </div>`;
   const invasion = pending ? `<button class="lg-alert" data-act="legion-invasion-open">
       <b>${esc(pending.foe.nickname)} 님의 군단이 국경에 있습니다</b>
       <span>눌러서 대응하세요 — 전장으로 나가거나 성문을 닫습니다.</span>
     </button>` : '';
-  const body = legionView === 'expedition' ? legionListHTML() : legionMyCardHTML();
-  openSheet('영웅전', `${invasion}${tabs}${body}${legionView === 'mine' ? '<p class="note lg-foot">원정은 모의전 — 본편 성의 병력과 장수는 그대로입니다. 습격에서 지면 금·군량을 털리지만 성을 빼앗기지는 않습니다.</p>' : ''}`);
+  const body = legionView === 'expedition' ? legionListHTML()
+    : legionView === 'weekly' ? legionWeeklyHTML()
+      : legionView === 'revenge' ? legionRevengeHTML()
+        : legionMyCardHTML();
+  const foot = legionView === 'mine'
+    ? '<p class="note lg-foot">원정은 모의전 — 본편 성의 병력과 장수는 그대로입니다. 습격에서 지면 금·군량을 털리지만 성을 빼앗기지는 않습니다.</p>'
+    : legionView === 'weekly'
+      ? '<p class="note lg-foot">주는 월요일 00시(한국 시간)에 바뀝니다. 지난 주 기록은 순위에서 빠지고 이번 주 1위부터 다시 셉니다.</p>'
+      : legionView === 'revenge'
+        ? '<p class="note lg-foot">복수전도 모의전 — 지더라도 성의 병력과 장수는 그대로입니다. 명단은 14일이 지나면 접힙니다.</p>'
+        : '';
+  openSheet('영웅전', `${invasion}${tabs}${body}${foot}`);
 }
 
 function legionListHTML() {
@@ -4887,6 +4914,154 @@ function loadLegionList(force = false) {
     legionCache.loading = false;
     if (!$('#sheet').classList.contains('hidden') && legionView === 'expedition') renderLegionSheet();
   });
+}
+
+/* — 주간 랭킹 — */
+function legionWeeklyHTML() {
+  const L = legionOfGame();
+  const now = Date.now();
+  const local = E.legionWeek(game, now);
+  if (!legionWeekly.at && !legionWeekly.loading) loadLegionWeekly();
+  const head = `<p class="note">이번 주 <b>${LGC.weekLabel(now)}</b> 순위 — 승리 <b>3점</b> · 패배 <b>1점</b> · 복수전 승리 <b>+2점</b>.</p>`;
+  const myLocal = `<div class="lg-card mine">
+      <div class="lg-nick">내 이번 주<em>이 기기</em></div>
+      <div class="lg-meta">승점 <b>${fmt(LGC.weeklyPoints(local))}</b> · ${local.wins}승 ${local.losses}패${local.revengeWins ? ` · 복수전 ${local.revengeWins}승` : ''}</div>
+    </div>`;
+  if (legionWeekly.loading && !legionWeekly.list) {
+    return `${head}<p class="note lg-loading">이번 주 순위를 모으는 중…</p>`;
+  }
+  if (!legionWeekly.list || legionWeekly.offline) {
+    const why = legionWeekly.unsupported
+      ? '서버 순위를 아직 쓰지 못합니다 — 이 기기의 이번 주 기록만 보여 드립니다.'
+      : '서버에 닿지 못했습니다 — 이 기기의 이번 주 기록만 보여 드립니다.';
+    return `${head}<p class="note"><i class="lg-off">${why}</i></p>${myLocal}
+      <button class="btn ghost lg-wide" data-act="legion-week-reload">다시 불러오기</button>`;
+  }
+  const myId = (L.registered && L.registered.id) || (legionWeekly.mine && legionWeekly.mine.id) || '';
+  const rows = LGC.rankWeekly(legionWeekly.list, LGC.WEEKLY.LIST);
+  if (!rows.length) {
+    return `${head}<p class="note">이번 주에 아직 겨룬 군단이 없습니다. 원정 도전장에서 한 판 올라오르면 순위가 생깁니다.</p>${myLocal}
+      <button class="btn ghost lg-wide" data-act="legion-week-reload">다시 불러오기</button>`;
+  }
+  const cards = rows.map((o) => {
+    const me = myId && o.id === myId;
+    const top = o.rank <= 3 ? ` top${o.rank}` : '';
+    return `<div class="lg-rank${me ? ' me' : ''}${top}">
+      <span class="lg-rank-no">${o.rank}</span>
+      <span class="lg-rank-main">
+        <b>${esc(o.nickname)}${o.isPreset ? '<em>연습</em>' : ''}</b>
+        <i>${esc(o.factionName || '내 세력')} · 전력 ${fmt(o.power)} · ${o.wins}승 ${o.losses}패${o.revengeWins ? ` · 복수 ${o.revengeWins}승` : ''}</i>
+      </span>
+      <span class="lg-rank-pt">${fmt(o.points)}<i>점</i></span>
+    </div>`;
+  }).join('');
+  const mineRow = legionWeekly.mine ? LGC.normalizeWeeklyRow(legionWeekly.mine) : null;
+  const outside = mineRow && !rows.some((r) => r.id === mineRow.id)
+    ? `<div class="lg-rank me">
+        <span class="lg-rank-no">${mineRow.rank || '-'}</span>
+        <span class="lg-rank-main"><b>${esc(mineRow.nickname)}</b><i>내 순위 · ${mineRow.wins}승 ${mineRow.losses}패 · 전력 ${fmt(mineRow.power)}</i></span>
+        <span class="lg-rank-pt">${fmt(mineRow.points)}<i>점</i></span>
+      </div>` : '';
+  const totalLine = legionWeekly.total ? `<p class="note">이번 주 참가 군단 <b>${fmt(legionWeekly.total)}</b>개 · 상위 ${rows.length}위까지 보여 줍니다.</p>` : '';
+  return `${head}${cards}${outside}${totalLine}
+    <button class="btn ghost lg-wide" data-act="legion-week-reload">새로 고침</button>`;
+}
+
+function loadLegionWeekly(force = false) {
+  if (legionWeekly.loading) return;
+  if (!force && legionWeekly.at && Date.now() - legionWeekly.at < 60000) return;
+  legionWeekly.loading = true;
+  if (legionView === 'weekly' && !$('#sheet').classList.contains('hidden')) renderLegionSheet();
+  Legion.fetchWeekly(LGC.WEEKLY.LIST).then((res) => {
+    legionWeekly = {
+      list: res.list || [], mine: res.mine || null, week: res.week || '', total: res.total || 0,
+      offline: !!res.offline, unsupported: !!res.unsupported, error: res.error || '', at: Date.now(), loading: false,
+    };
+    // 서버가 내 이번 주 전적을 알려 주면 그것을 보여 준다(전체 전적은 그대로 둔다)
+    if (res.mine && res.mine.wins != null) {
+      legionOfGame().weekly = { key: LGC.weekKey(Date.now()), wins: res.mine.wins, losses: res.mine.losses, revengeWins: res.mine.revengeWins || 0 };
+    }
+    if (!$('#sheet').classList.contains('hidden') && legionView === 'weekly') renderLegionSheet();
+  }).catch(() => {
+    legionWeekly.loading = false;
+    if (!$('#sheet').classList.contains('hidden') && legionView === 'weekly') renderLegionSheet();
+  });
+}
+
+/* — 복수전 — */
+function revengeListForUI() {
+  const L = legionOfGame();
+  const now = Date.now();
+  const local = LGC.liveVendettas(L.vendettas, now);
+  if (legionRevenge.list && !legionRevenge.offline) return LGC.mergeVendettas(legionRevenge.list, local, now);
+  return local;
+}
+
+function legionRevengeHTML() {
+  if (!legionRevenge.at && !legionRevenge.loading) loadLegionRevenge();
+  const head = '<p class="note">원정에서 지거나 습격을 막지 못한 상대가 여기 남습니다. 이기면 보통 원정보다 두둑한 금·군량과 명성 보너스가 붙고, 전적과 주간 승점이 갱신됩니다.</p>';
+  if (legionRevenge.loading && !legionRevenge.list && !legionRevenge.at) {
+    return `${head}<p class="note lg-loading">되갚을 상대를 찾는 중…</p>`;
+  }
+  const list = revengeListForUI();
+  if (!list.length) {
+    return `${head}<p class="lg-empty"><b>아직 되갚을 상대가 없습니다</b>
+      <p>원정에서 지거나 습격을 받아내지 못하면 그 상대가 이 자리에 남습니다.<br>한 번 이기면 '복수 완료'가 됩니다.</p></div>`;
+  }
+  const cards = list.map((v) => {
+    const kind = LGC.VENDETTA_KIND_KO[v.kind] || '도전패';
+    const ago = LGC.agoLabel(v.atMs, Date.now());
+    return `<button class="lg-card foe rev${v.revenged ? ' done' : ''}" data-act="legion-revenge" data-id="${esc(v.foeId)}" ${v.revenged ? 'disabled' : ''}>
+      <div class="lg-nick">${esc(v.nickname)}<em>${kind}</em><i class="lg-pw">전력 ${fmt(v.foe.power)}</i></div>
+      <div class="lg-meta">${ago ? ago + ' · ' : ''}${LGC.recordLabel(v.foe.wins, v.foe.losses)} · 병 ${fmt(v.foe.troopsTotal)} · ${v.revenged ? '<b class="lg-done">복수 완료</b>' : '복수전 가능'}</div>
+      ${legionGeneralChipsHTML(v.foe.generals.slice(0, 4))}
+    </button>`;
+  }).join('');
+  const off = legionRevenge.offline && legionRevenge.unsupported === false
+    ? '<p class="note"><i class="lg-off">서버에 닿지 못해 이 기기에 남은 기록만 보여 드립니다.</i></p>' : '';
+  return `${head}${off}${cards}<button class="btn ghost lg-wide" data-act="legion-revenge-reload">명단 새로 고침</button>`;
+}
+
+function loadLegionRevenge(force = false) {
+  if (legionRevenge.loading) return;
+  if (!force && legionRevenge.at && Date.now() - legionRevenge.at < 60000) return;
+  legionRevenge.loading = true;
+  if (legionView === 'revenge' && !$('#sheet').classList.contains('hidden')) renderLegionSheet();
+  Legion.fetchRevenge(LGC.WEEKLY.VENDETTA_DAYS, LGC.WEEKLY.MAX_VENDETTAS).then((res) => {
+    legionRevenge = {
+      list: res.list || [], offline: !!res.offline, unsupported: !!res.unsupported,
+      error: res.error || '', at: Date.now(), loading: false,
+    };
+    if (!$('#sheet').classList.contains('hidden') && legionView === 'revenge') renderLegionSheet();
+  }).catch(() => {
+    legionRevenge.loading = false;
+    if (!$('#sheet').classList.contains('hidden') && legionView === 'revenge') renderLegionSheet();
+  });
+}
+
+function openLegionRevengeSheet(foeId) {
+  const rec = revengeListForUI().find((v) => String(v.foeId) === String(foeId));
+  if (!rec) { toast('상대를 찾을 수 없습니다.'); sfx.fail(); return; }
+  if (rec.revenged) { toast('이미 복수한 상대입니다.'); sfx.fail(); return; }
+  const mine = legionOfGame().registered || myLegionForBattle();
+  if (!mine) { toast('먼저 내 군단을 등록해 주세요.'); sfx.fail(); return; }
+  legionRevengePick = rec;
+  const reward = LGC.revengeReward(rec.foe.power, () => 0.5);
+  const kindKo = LGC.VENDETTA_KIND_KO[rec.kind] || '도전패';
+  const when = LGC.agoLabel(rec.atMs, Date.now());
+  openSheet('복수전 — ' + rec.nickname, `
+    <div class="lg-vs rev">
+      <div class="lg-vs-side"><b>${esc(mine.nickname)}</b><span>전력 ${fmt(mine.power)}</span><span>병 ${fmt(mine.troopsTotal)}</span></div>
+      <div class="lg-vs-mid">VS</div>
+      <div class="lg-vs-side foe"><b>${esc(rec.nickname)}</b><span>전력 ${fmt(rec.foe.power)}</span><span>병 ${fmt(rec.foe.troopsTotal)}</span></div>
+    </div>
+    <p class="note">${when ? when + ' · ' : ''}${kindKo}로 남은 상대입니다(상대 전적 <b>${LGC.recordLabel(rec.foe.wins, rec.foe.losses)}</b>).<br>
+      이기면 금 <b>${fmt(reward.gold)}</b> · 군량 <b>${fmt(reward.food)}</b> · 명성 <b>+${reward.fame + LGC.WEEKLY.REVENGE_FAME}</b> · 나선 장수 공적 +${fmt(reward.merit)}에 주간 승점 <b>+2점</b>이 더 붙습니다.</p>
+    ${legionGeneralChipsHTML(rec.foe.generals)}
+    <button class="btn big" data-act="legion-revenge-go">복수전 개전 (수동 지휘)</button>
+    <button class="btn ghost lg-wide" data-act="legion-view" data-view="revenge" style="margin-top:8px">복수전 명단으로</button>
+  `);
+  sfx.select();
 }
 
 /* — 내 군단 등록 — */
@@ -4986,7 +5161,7 @@ function openLegionFoe(id) {
   sfx.click();
 }
 
-function startLegionBattle(kind, foe) {
+function startLegionBattle(kind, foe, opts = {}) {
   if (!game || battle) return;
   const L = legionOfGame();
   const reg = L.registered;
@@ -5007,6 +5182,7 @@ function startLegionBattle(kind, foe) {
   legionGeneralMap = enemy.map;
   legionBattleCtx = {
     kind, foe, cityId: cid,
+    revenge: !!opts.revenge,
     key: Legion.newBattleKey(kind),
     generals: { ...E.generalMap(game), ...enemy.map },
   };
@@ -5034,9 +5210,11 @@ function beginLegionBattle(setup, playerSide) {
   renderBattle();
   sfx.battle();
   bgm.play('battle');
-  toast(ctx.kind === 'invasion'
-    ? `${ctx.foe.nickname} 님의 군단이 성에 닿았습니다 — 막아내세요!`
-    : `${ctx.foe.nickname} 님의 군단과 겨룹니다 — 지휘로 이기세요!`, 2600);
+  toast(ctx.revenge
+    ? `${ctx.foe.nickname} 님에게 복수전을 겁니다 — 지휘로 이기세요!`
+    : ctx.kind === 'invasion'
+      ? `${ctx.foe.nickname} 님의 군단이 성에 닿았습니다 — 막아내세요!`
+      : `${ctx.foe.nickname} 님의 군단과 겨룹니다 — 지휘로 이기세요!`, 2600);
   if (battle.phase !== battle.playerSide) enemyPhase();
 }
 
@@ -5049,14 +5227,19 @@ function finishLegionBattle(res) {
   const iAmAtk = mySide === 'atk';
   const summary = iAmAtk ? `아군 손실 ${fmt(res.atkLoss)} · 적 손실 ${fmt(res.defLoss)}` : `아군 손실 ${fmt(res.defLoss)} · 적 손실 ${fmt(res.atkLoss)}`;
   const lines = [];
+  const revenge = !!ctx.revenge;
   if (win) {
-    const reward = ctx.kind === 'invasion' ? LGC.defenseReward(ctx.foe.power, Math.random) : LGC.expeditionReward(ctx.foe.power, Math.random);
+    const reward = revenge
+      ? LGC.revengeReward(ctx.foe.power, Math.random)
+      : ctx.kind === 'invasion' ? LGC.defenseReward(ctx.foe.power, Math.random) : LGC.expeditionReward(ctx.foe.power, Math.random);
+    if (revenge) reward.fame += LGC.WEEKLY.REVENGE_FAME;   // 복수전 승리 — 명성 보너스
     const got = E.legionReward(game, ctx.cityId, reward);
     L.records.wins++;
     if (ctx.kind === 'invasion') L.records.defenseWins++;
     lines.push(`금 <b>${fmt(got.gold)}</b> · 군량 <b>${fmt(got.food)}</b> · 명성 +${got.fame} · 나선 장수 공적 +${fmt(got.merit)}`);
+    if (revenge) lines.push(`복수전 승리 — 명성 <b>+${LGC.WEEKLY.REVENGE_FAME}</b> 보너스와 주간 승점 <b>+${LGC.WEEKLY.REVENGE}</b>가 더 붙었습니다.`);
     // 가끔 임자 없는 보물을 거둔다 — 특수 › 보물에서 장수에게 수여
-    const tr = E.legionTreasureFind(game, 0.18);
+    const tr = E.legionTreasureFind(game, revenge ? 0.3 : 0.18);
     if (tr) lines.push(`보물 <b>${esc(tr.ko)}</b>을(를) 거두었습니다 — 특수 › 보물에서 수여하세요.`);
     sfx.win();
   } else {
@@ -5070,12 +5253,22 @@ function finishLegionBattle(res) {
     }
     sfx.lose();
   }
-  L.lastResult = { kind: ctx.kind, win, foe: ctx.foe.nickname, at: game.turn };
+  // 이번 주 기록 · 복수전 명단 — 이기면 복수 완료, 지면 그 상대가 명단에 남는다
+  const noted = E.legionNoteResult(game, { kind: ctx.kind, win, revenge, foe: ctx.foe, nowMs: Date.now() });
+  const wk = noted.weekly;
+  lines.push(`이번 주 <b>${wk.wins}승 ${wk.losses}패</b> · 승점 <b>${fmt(LGC.weeklyPoints(wk))}</b>`);
+  if (!win && ctx.foe && ctx.foe.id) lines.push(`<b>${esc(ctx.foe.nickname)}</b> 님이 복수전 명단에 남았습니다 — 영웅전 › 복수전에서 되갚을 수 있습니다.`);
+  if (win && noted.avenged) lines.push(`<b>복수 완료</b> — ${esc(ctx.foe.nickname)} 님에게 되갚았습니다.`);
+  L.lastResult = { kind: ctx.kind, win, foe: ctx.foe.nickname, at: game.turn, revenge };
   L.pendingInvasion = null;
+  legionWeekly.at = 0; legionWeekly.list = null;
+  legionRevenge.at = 0; legionRevenge.list = null;
   autoSave();
   // 서버 전적 — 같은 열쇠로는 한 번만 센다
   Legion.reportBattle({
-    key: ctx.key, kind: ctx.kind, enemyId: ctx.foe.id, winner: res.winner,
+    key: ctx.key, kind: ctx.kind, enemyId: ctx.foe.id,
+    // battle.js 는 'attacker'/'defender' 로 알려 준다 — 서버는 'atk'/'def' 로 센다
+    winner: res.winner === 'attacker' ? 'atk' : 'def', revenge,
     atkTroops: battle.initial.atk, defTroops: battle.initial.def,
     atkLoss: res.atkLoss, defLoss: res.defLoss, rounds: res.rounds,
   }).then((r) => {
@@ -5086,11 +5279,15 @@ function finishLegionBattle(res) {
     }
   }).catch(() => {});
   renderGame();
-  const title = ctx.kind === 'invasion' ? (win ? '습격을 막아냈다' : '습격을 받았다') : (win ? '원정 승전' : '원정 패전');
+  const baseTitle = ctx.kind === 'invasion' ? (win ? '습격을 막아냈다' : '습격을 받았다') : (win ? '원정 승전' : '원정 패전');
+  const title = revenge ? (win ? '복수전 성공' : '복수전 패배') : baseTitle;
+  const inner = revenge
+    ? (win ? '복수전 성공' : '복수전 패배')
+    : ctx.kind === 'invasion' ? (win ? '습격 방어 성공' : '습격 피해') : (win ? '원정 성공' : '원정 실패');
   openSheet(title, `
     <div style="text-align:center;padding:6px 0 2px">
-      <div style="font-size:22px;letter-spacing:1px;color:${win ? '#f5d97a' : '#e08a7a'}">${ctx.kind === 'invasion' ? (win ? '습격 방어 성공' : '습격 피해') : (win ? '원정 성공' : '원정 실패')}</div>
-      <p style="margin:6px 0;color:#cbbf9d">${ctx.kind === 'invasion' ? '유저 군단 습격' : '원정 도전장'} · ${esc(ctx.foe.nickname)} 님의 군단</p>
+      <div style="font-size:22px;letter-spacing:1px;color:${win ? '#f5d97a' : '#e08a7a'}">${inner}</div>
+      <p style="margin:6px 0;color:#cbbf9d">${revenge ? '복수전' : ctx.kind === 'invasion' ? '유저 군단 습격' : '원정 도전장'} · ${esc(ctx.foe.nickname)} 님의 군단</p>
     </div>
     <p class="note">${summary} · ${res.rounds}라운드</p>
     ${lines.map((l) => `<p class="note lg-result-line">${l}</p>`).join('')}
@@ -5989,7 +6186,7 @@ function onClick(e) {
     case 'hof-back': renderHall(); sfx.click(); break;
     /* 영웅전 — 비동기 유저 군단 */
     case 'legion': cityCmdGroup = null; syncCmdPopover(); openLegionSheet('mine'); break;
-    case 'legion-view': legionView = el.dataset.view || 'mine'; renderLegionSheet(); sfx.click(); if (legionView === 'expedition') loadLegionList(); break;
+    case 'legion-view': legionView = el.dataset.view || 'mine'; renderLegionSheet(); sfx.click(); loadLegionView(); break;
     case 'legion-register': openLegionRegister(); break;
     case 'legion-city': if (legionDraft) { legionDraft.cityId = el.dataset.city; const inp = $('#lg-nick'); if (inp) legionDraft.nickname = inp.value; renderLegionRegister(); sfx.click(); } break;
     case 'legion-save': doLegionSave(); break;
@@ -6007,6 +6204,14 @@ function onClick(e) {
       break;
     }
     case 'legion-hold': doSiegeHold(); break;
+    case 'legion-week-reload': loadLegionWeekly(true); sfx.click(); break;
+    case 'legion-revenge-reload': loadLegionRevenge(true); sfx.click(); break;
+    case 'legion-revenge': openLegionRevengeSheet(el.dataset.id); break;
+    case 'legion-revenge-go': {
+      const rec = legionRevengePick;
+      if (rec) startLegionBattle('expedition', rec.foe, { revenge: true });
+      break;
+    }
     case 'legion-invasion-open': {
       const p = legionOfGame().pendingInvasion;
       if (p && p.foe) openInvasionSheet(p.foe, p.offline);

@@ -16,6 +16,8 @@
 --           앱은 anon(publishable) 키로 RPC 만 부른다. service_role 키는 쓰지 않는다.
 --   · 다른 앱 테이블(life_sim_*, pins, samguk_saves …)은 건드리지 않는다.
 --   · device_id 는 밖으로 내보내지 않는다(samguk_legion_public 이 걸러 낸다).
+--   · 주간 랭킹·복수전은 이 파일을 실행한 뒤 supabase/samguk_legion_weekly.sql 을 이어서 실행한다
+--     (거기서 samguk_battles.is_revenge 와 RPC 2종을 더하고, 이 파일의 samguk_battle_report 를 확장본으로 바꾼다).
 -- ─────────────────────────────────────────────────────────────
 
 -- 1. 테이블 ──────────────────────────────────────────────────
