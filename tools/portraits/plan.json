@@ -1,0 +1,2186 @@
+[
+ {
+  "gid": "sun_jian",
+  "ko": "손견",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his fifties, warm tan skin, sharp piercing eyes, slanted sword-like brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lu_kang",
+  "ko": "육항",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his forties, fair skin, calm thoughtful eyes, long arched brows, clean-shaven, black hair, a tall black gauze scholar hat, layered silk robes with a brocade sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huangfu_song",
+  "ko": "황보숭",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a veteran Han general, a man in his fifties, warm tan skin, sharp piercing eyes, long flowing brows, a long flowing beard, grey-streaked hair, an iron helmet with a red tassel, heavy lamellar armor, a burning battlefield behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "deng_ai",
+  "ko": "등애",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, weathered bronze skin, narrow shrewd eyes, long flowing brows, a black jaw-length beard, grey-streaked hair, a black official cap with a gold pin, ornate dark steel lamellar armor with gold trim, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lu_zhi",
+  "ko": "노식",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a revered Han general and scholar, a man in his sixties, fair skin, calm thoughtful eyes, long flowing brows, a long flowing beard, white hair, a black scholar cap, a deep blue robe over light armor, a scholarly hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_he",
+  "ko": "장합",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, sharp piercing eyes, long arched brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lu_meng",
+  "ko": "여몽",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, sharp piercing eyes, long arched brows, a thin mustache, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_huang",
+  "ko": "서황",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, sharp piercing eyes, thick straight brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "taishi_ci",
+  "ko": "태사자",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his fifties, warm tan skin, sharp piercing eyes, thick straight brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a pale scar across one cheek, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_ren",
+  "ko": "조인",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, calm thoughtful eyes, thick straight brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhu_jun",
+  "ko": "주준",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a stern weathered Han general, a man in his fifties, warm tan skin, calm thoughtful eyes, long arched brows, a thin mustache, black hair, an iron helmet, lamellar armor over a red robe, a city wall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xiahou_yuan",
+  "ko": "하후연",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his thirties, warm tan skin, sharp piercing eyes, long arched brows, a thin mustache, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xun_yu",
+  "ko": "순욱",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, fair skin, calm thoughtful eyes, long flowing brows, a thin mustache, black hair, a black official cap with a gold pin, layered silk robes with a brocade sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cheng_yu",
+  "ko": "정욱",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his forties, warm tan skin, narrow shrewd eyes, long flowing brows, a thin mustache, black hair, a black official cap with a gold pin, layered silk robes with a brocade sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "pang_de",
+  "ko": "방덕",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, fierce glaring eyes, thick straight brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhong_hui",
+  "ko": "종회",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his twenties, fair skin, sharp piercing eyes, long arched brows, clean-shaven, black hair, an ornate gold crown, layered silk robes with a brocade sash, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_gong",
+  "ko": "진궁",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his fifties, warm tan skin, calm thoughtful eyes, long flowing brows, a thin mustache, black hair, a black official cap with a gold pin, layered silk robes with a brocade sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ju_shou",
+  "ko": "저수",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, warm tan skin, sharp piercing eyes, thick straight brows, a long flowing beard, grey-streaked hair, a black official cap with a gold pin, layered silk robes with a brocade sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wen_yang",
+  "ko": "문앙",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his twenties, warm tan skin, fierce glaring eyes, slanted sword-like brows, clean-shaven, black hair, a crested iron war helmet with a red plume, bronze-studded scale armor, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "fa_zheng",
+  "ko": "법정",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his fifties, warm tan skin, sharp piercing eyes, long arched brows, a thin mustache, black hair, a black official cap with a gold pin, layered silk robes with a brocade sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gao_shun",
+  "ko": "고순",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his fifties, warm tan skin, sharp piercing eyes, long arched brows, clean-shaven, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yue_jin",
+  "ko": "악진",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, calm thoughtful eyes, long arched brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gan_ning",
+  "ko": "감녕",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, fierce glaring eyes, slanted sword-like brows, a thin mustache, black hair, a cloth headband tied over loose hair, lacquered leather armor, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wei_yan",
+  "ko": "위연",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his sixties, weathered bronze skin, fierce glaring eyes, slanted sword-like brows, a black jaw-length beard, white-streaked hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a pale scar across one cheek, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "pang_tong",
+  "ko": "방통",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, sun-darkened skin, narrow shrewd eyes, long flowing brows, a long flowing beard, black hair, a tall black gauze scholar hat, layered silk robes with a brocade sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "jia_xu",
+  "ko": "가후",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, sun-darkened skin, narrow shrewd eyes, long flowing brows, a long flowing beard, grey-streaked hair, a black official cap with a gold pin, layered silk robes with a brocade sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tian_feng",
+  "ko": "전풍",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, warm tan skin, narrow shrewd eyes, slanted sword-like brows, a black jaw-length beard, black hair, a black official cap with a gold pin, layered silk robes with a brocade sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhou_tai",
+  "ko": "주태",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, wide glaring eyes, thick straight brows, a black jaw-length beard, black hair, a cloth headband tied over loose hair, bronze-studded scale armor, a pale scar across one cheek, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_ru",
+  "ko": "이유",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a sycophantic court official, a man in his forties, sun-darkened skin, narrow shrewd eyes, slanted sword-like brows, a thin mustache, black hair, a black official cap, a dark court robe, the imperial palace hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hua_xiong",
+  "ko": "화웅",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, fierce glaring eyes, slanted sword-like brows, a long flowing beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wutugu",
+  "ko": "올돌골",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a giant Nanman rattan-armor warrior, tattooed face, a man in his thirties, sun-darkened skin, wide glaring eyes, thick straight brows, a long flowing beard, black hair, a bone-and-feather headdress, rattan scale armor with bronze studs, blue-black tribal tattoos on the face, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_chu",
+  "ko": "허저",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, wide glaring eyes, thick straight brows, a black jaw-length beard, black hair, a cloth headband tied over loose hair, ornate dark steel lamellar armor with gold trim, a pale scar across one cheek, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_liang",
+  "ko": "안량",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, fierce glaring eyes, thick straight brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wen_chu",
+  "ko": "문추",
+  "group": 1,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his fifties, sun-darkened skin, fierce glaring eyes, thick straight brows, a black jaw-length beard, black hair, a crested iron war helmet with a red plume, ornate dark steel lamellar armor with gold trim, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yuan_shao",
+  "ko": "원소",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a proud northern warlord, handsome haughty face, a man in his forties, weathered bronze skin, fierce glaring eyes, heavy furrowed brows, a neat grey-streaked beard, black hair, a tall black-and-gold court crown, rich crimson and gold noble armor over robes, banners of a great northern army behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_teng",
+  "ko": "마등",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Qiang-blooded western general, a man in his fifties, ruddy weathered skin, deep-set watchful eyes, thick straight brows, a long thin beard, black hair, a fur-edged iron helmet over a white headcloth, western frontier lamellar armor with a fur mantle, western mountains behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_biao",
+  "ko": "유표",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a scholarly southern governor, calm dignified face, a man in his fifties, weathered bronze skin, calm thoughtful eyes, thick straight brows, a long silken beard, black hair, a black court crown, a dark green and gold noble robe, a peaceful southern hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "han_sui",
+  "ko": "한수",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a cautious western official, a man in his fifties, weathered bronze skin, deep-set watchful eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a dark court robe, western mountain walls behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_lu",
+  "ko": "장로",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a religious sect leader, serene confident face, a man in his forties, sun-darkened skin, steady resolute eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black Taoist headwrap with a jade clasp, white and grey Taoist robes over light armor, incense smoke behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gongsun_zan",
+  "ko": "공손찬",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a northern frontier warlord, fierce proud face, a man in his forties, sun-darkened skin, fierce glaring eyes, long arched brows, a long thin beard, black hair, a white-plumed iron helmet, white and silver lamellar armor, white horse banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_yan",
+  "ko": "유언",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of an ambitious old governor, a man in his sixties, ruddy weathered skin, steady resolute eyes, slanted sword-like brows, a neat grey-streaked beard, grey hair, a black court crown, an imperial yellow robe, western mountain walls behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_xie",
+  "ko": "사섭",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a refined Jiaozhi lord, a man in his fifties, sun-darkened skin, deep-set watchful eyes, long arched brows, a long thin beard, black hair, a soft black cap with a jade pin, a deep red southern silk robe, southern palms behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_rui",
+  "ko": "조예",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_jue",
+  "ko": "장각",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Yellow Turban rebel sorcerer and sect leader, a man in his fifties, ruddy weathered skin, deep-set watchful eyes, thick straight brows, a neat grey-streaked beard, black hair, a yellow cloth turban wound tight around his brow, a faded yellow Taoist robe over light armor, yellow banners and burning villages behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tao_qian",
+  "ko": "도겸",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mild elderly governor, a man in his fifties, warm tan skin, sharp piercing eyes, thick straight brows, a wispy mustache and goatee, black hair, a black official cap, a dark green robe, a peaceful city hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_yao",
+  "ko": "유요",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a vain imperial clansman, weak chin, ornate dress, a man in his forties, weathered bronze skin, narrow shrewd eyes, long arched brows, a wispy mustache and goatee, black hair, a black court crown, an imperial purple noble robe, imperial banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yuan_shu",
+  "ko": "원술",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a vainglorious self-declared emperor, plump face, arrogant eyes, a man in his forties, sun-darkened skin, narrow shrewd eyes, long arched brows, a wispy mustache and goatee, black hair, an imperial-style gold crown, lavish purple and gold imperial robes, imperial banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gongsun_du",
+  "ko": "공손도",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a smug shrewd Liaodong warlord, a man in his fifties, fair skin, calm thoughtful eyes, slanted sword-like brows, a long thin beard, black hair, a fur-edged iron helmet, rich lamellar armor over silk robes, a cold northern fortress behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "meng_huo",
+  "ko": "맹획",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Nanman tribal king, a man in his forties, ruddy weathered skin, narrow shrewd eyes, heavy furrowed brows, a long silken beard, black hair, a leopard-skin headwrap with bronze ornaments, bronze-studded hide armor, bare muscular arms, jungle banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_zhang",
+  "ko": "유장",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a soft wealthy provincial lord, plump mild face, a man in his forties, warm tan skin, fierce glaring eyes, long arched brows, a long thin beard, black hair, a black official crown, a yellow-green silken noble robe, a rich western hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "kong_rong",
+  "ko": "공융",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a famous Confucian scholar-official, refined courteous face, a man in his fifties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a wispy mustache and goatee, black hair, a black scholar cap, a deep blue scholar robe, a library of scrolls behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_jue",
+  "ko": "이각",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brutal western general, a man in his forties, sun-darkened skin, sharp piercing eyes, long arched brows, a thick dark beard, black hair, an iron helmet with a red plume, heavy dark lamellar armor, a burning capital behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "he_jin",
+  "ko": "하진",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a bloated arrogant Han regent, heavy jowls, a man in his fifties, fair skin, sharp piercing eyes, slanted sword-like brows, a long thin beard, black hair, a tall black court crown, a sumptuous dark red court robe with gold embroidery, the imperial palace hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_shan",
+  "ko": "유선",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, sun-darkened skin, fierce glaring eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_yan",
+  "ko": "이엄",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, sharp piercing eyes, heavy furrowed brows, a thick dark beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cheng_pu",
+  "ko": "정보",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, steady resolute eyes, slanted sword-like brows, a black jaw-length beard, black hair, a cloth-wrapped head with an iron browband, lacquered leather lamellar armor with a blue sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yu_jin",
+  "ko": "우금",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, sun-darkened skin, sharp piercing eyes, thick straight brows, a thick grey-streaked beard, black hair, a light iron helmet, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_xiu",
+  "ko": "조휴",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, sharp piercing eyes, slanted sword-like brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_yi",
+  "ko": "오의",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, steady resolute eyes, heavy furrowed brows, a grey-streaked jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wen_pin",
+  "ko": "문빙",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, sharp piercing eyes, slanted sword-like brows, a thick dark beard, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "man_chong",
+  "ko": "만총",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, narrow shrewd eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huang_quan",
+  "ko": "황권",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, narrow shrewd eyes, heavy furrowed brows, a neat grey-streaked beard, black hair, a black official cap, a deep green official robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_ren",
+  "ko": "장임",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, fierce glaring eyes, thick straight brows, a short cropped beard, black hair, a crested iron war helmet with a red plume, lacquered black-and-gold lamellar armor, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_chun",
+  "ko": "조순",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, fair skin, narrow shrewd eyes, long arched brows, a short cropped beard, black hair, a light iron helmet, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huang_gai",
+  "ko": "황개",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, fierce glaring eyes, long arched brows, a long flowing beard, black hair, a leather cap with a sea-green sash, lacquered leather lamellar armor with a blue sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_dian",
+  "ko": "이전",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, fair skin, calm thoughtful eyes, heavy furrowed brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ling_tong",
+  "ko": "능통",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, steady resolute eyes, long arched brows, a black jaw-length beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_dai",
+  "ko": "여대",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, calm thoughtful eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_dai",
+  "ko": "마대",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_ye",
+  "ko": "유엽",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, deep-set watchful eyes, long arched brows, a long thin beard, black hair, a tall black gauze scholar hat, flowing dark silk robes with wide sleeves, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "han_dang",
+  "ko": "한당",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, steady resolute eyes, thick straight brows, a thick dark beard, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhu_zhi",
+  "ko": "주치",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, steady resolute eyes, thick straight brows, a grey-streaked jaw-length beard, black hair, a cloth-wrapped head with an iron browband, lacquered leather lamellar armor with a blue sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_qun",
+  "ko": "진군",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, ruddy weathered skin, calm thoughtful eyes, heavy furrowed brows, a neat grey-streaked beard, black hair, a black official cap, a deep green official robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_hong",
+  "ko": "조홍",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, fair skin, narrow shrewd eyes, slanted sword-like brows, a thick grey-streaked beard, black hair, a light iron helmet, lamellar armor over a dark robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gao_lan",
+  "ko": "고람",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, sharp piercing eyes, thick straight brows, a long flowing beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhuge_jin",
+  "ko": "제갈근",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, calm thoughtful eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a deep green official robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "quan_cong",
+  "ko": "전종",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, narrow shrewd eyes, heavy furrowed brows, a grey-streaked jaw-length beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xun_you",
+  "ko": "순유",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, warm tan skin, deep-set watchful eyes, slanted sword-like brows, a long thin beard, black hair, a tall black gauze scholar hat, flowing dark silk robes with wide sleeves, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lu_su",
+  "ko": "노숙",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, calm thoughtful eyes, heavy furrowed brows, a long silken beard, black hair, a black silk headwrap, grey robes with a brocade sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "jiang_qin",
+  "ko": "장흠",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, calm thoughtful eyes, long arched brows, a short cropped beard, black hair, a leather cap with a sea-green sash, light scale armor over a white under-robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhu_huan",
+  "ko": "주환",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, fierce glaring eyes, slanted sword-like brows, a short cropped beard, black hair, a leather cap with a sea-green sash, light scale armor over a white under-robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_sheng",
+  "ko": "서성",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, ruddy weathered skin, calm thoughtful eyes, long arched brows, a grey-streaked jaw-length beard, black hair, a leather cap with a sea-green sash, lacquered leather lamellar armor with a blue sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ding_feng",
+  "ko": "정봉",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, fierce glaring eyes, slanted sword-like brows, a grey-streaked jaw-length beard, black hair, a leather cap with a sea-green sash, lacquered leather lamellar armor with a blue sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhu_ling",
+  "ko": "주령",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, warm tan skin, calm thoughtful eyes, slanted sword-like brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhong_yao",
+  "ko": "종요",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, fair skin, fierce glaring eyes, thick straight brows, a long silken beard, black hair, a tall black gauze scholar hat, flowing dark silk robes with wide sleeves, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_ang",
+  "ko": "조앙",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, calm thoughtful eyes, slanted sword-like brows, a thick dark beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_hu",
+  "ko": "양호",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his forties, warm tan skin, deep-set watchful eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black silk headwrap, grey robes with a brocade sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sima_shi",
+  "ko": "사마사",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, deep-set watchful eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a tall black gauze scholar hat, flowing dark silk robes with wide sleeves, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_fan",
+  "ko": "여범",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, calm thoughtful eyes, thick straight brows, a thick grey-streaked beard, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "kuai_yue",
+  "ko": "괴월",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, weathered bronze skin, deep-set watchful eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_pi",
+  "ko": "조비",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, fair skin, sharp piercing eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "kuai_liang",
+  "ko": "괴량",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, narrow shrewd eyes, heavy furrowed brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "mao_jie",
+  "ko": "모개",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, deep-set watchful eyes, long arched brows, a long silken beard, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sima_zhao",
+  "ko": "사마소",
+  "group": 2,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, sharp piercing eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a tall black gauze scholar hat, flowing dark silk robes with wide sleeves, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "bu_zhi",
+  "ko": "보즐",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_qian",
+  "ko": "손건",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, calm thoughtful eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_deng",
+  "ko": "진등",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_zhao",
+  "ko": "장소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, sun-darkened skin, fierce glaring eyes, thick straight brows, a long thin beard, black hair, a soft black official cap with a jade pin, a deep blue scholar robe with a white collar, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_wan",
+  "ko": "장완",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, sharp piercing eyes, heavy furrowed brows, a long thin beard, black hair, a soft black official cap with a jade pin, a deep blue scholar robe with a white collar, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "jia_kui",
+  "ko": "가규",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_ji",
+  "ko": "왕기",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, weathered bronze skin, steady resolute eyes, slanted sword-like brows, a short trim mustache, black hair, a leather cap with an iron rim, scale armor over a padded jacket, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "mi_zhu",
+  "ko": "미축",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, calm thoughtful eyes, heavy furrowed brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "jian_yong",
+  "ko": "간옹",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, deep-set watchful eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhuge_ke",
+  "ko": "제갈각",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, steady resolute eyes, slanted sword-like brows, a long silken beard, black hair, a black silk headwrap, grey robes with a brocade sash, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xiahou_shang",
+  "ko": "하후상",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, deep-set watchful eyes, slanted sword-like brows, a thick dark beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_shao",
+  "ko": "손소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, sharp piercing eyes, long arched brows, a thick dark beard, black hair, a leather cap with a sea-green sash, light scale armor over a white under-robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shen_pei",
+  "ko": "심배",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, steady resolute eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_zhen",
+  "ko": "조진",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, calm thoughtful eyes, long arched brows, a long flowing beard, black hair, a light iron helmet, scale armor over a padded jacket, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guo_huai",
+  "ko": "곽회",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, fair skin, fierce glaring eyes, thick straight brows, clean-shaven, black hair, a light iron helmet, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "fei_yi",
+  "ko": "비의",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, steady resolute eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "he_zhao",
+  "ko": "학소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, fierce glaring eyes, slanted sword-like brows, a thick dark beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_zhong",
+  "ko": "마충",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, deep-set watchful eyes, thick straight brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhu_ran",
+  "ko": "주연",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, calm thoughtful eyes, thick straight brows, a black jaw-length beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "dong_zhao",
+  "ko": "동소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_chang",
+  "ko": "왕창",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, sun-darkened skin, calm thoughtful eyes, thick straight brows, a long thin beard, black hair, a black official cap, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_yi_wu",
+  "ko": "시의",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, sun-darkened skin, steady resolute eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guo_jun",
+  "ko": "곽준",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, sun-darkened skin, calm thoughtful eyes, slanted sword-like brows, clean-shaven, black hair, a light iron helmet, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_zhang",
+  "ko": "조창",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a mighty Chinese Three Kingdoms general, a man in his forties, warm tan skin, deep-set watchful eyes, thick straight brows, a short cropped beard, black hair, a crested iron war helmet with a red plume, lacquered black-and-gold lamellar armor, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tian_yu",
+  "ko": "전예",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, ruddy weathered skin, deep-set watchful eyes, thick straight brows, clean-shaven, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lu_kai",
+  "ko": "육개",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, fierce glaring eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_jiao",
+  "ko": "손교",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, steady resolute eyes, heavy furrowed brows, a short cropped beard, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "du_yu",
+  "ko": "두예",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant strategist, a man in his thirties, weathered bronze skin, narrow shrewd eyes, thick straight brows, a wispy mustache and goatee, black hair, a soft black official cap with a jade pin, a deep blue scholar robe with a white collar, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xiahou_xuan",
+  "ko": "하후현",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, thick straight brows, a long thin beard, black hair, a black silk headwrap, grey robes with a brocade sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gu_yong",
+  "ko": "고옹",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, deep-set watchful eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_tai",
+  "ko": "진태",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, calm thoughtful eyes, slanted sword-like brows, a black jaw-length beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "kan_ze",
+  "ko": "감택",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, sharp piercing eyes, slanted sword-like brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_qian",
+  "ko": "여건",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, deep-set watchful eyes, long arched brows, a thick dark beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_rong",
+  "ko": "서영",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, calm thoughtful eyes, thick straight brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cai_mao",
+  "ko": "채모",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, steady resolute eyes, thick straight brows, a black jaw-length beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_gui",
+  "ko": "유괴",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, narrow shrewd eyes, long arched brows, a thick dark beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_ping",
+  "ko": "왕평",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, fierce glaring eyes, long arched brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hua_xin",
+  "ko": "화흠",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, sharp piercing eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_tong",
+  "ko": "이통",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, sharp piercing eyes, heavy furrowed brows, a thick dark beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_xing",
+  "ko": "염행",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, ruddy weathered skin, deep-set watchful eyes, slanted sword-like brows, a grey-streaked jaw-length beard, grey hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sima_fu",
+  "ko": "사마부",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, sun-darkened skin, sharp piercing eyes, heavy furrowed brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guanqiu_jian",
+  "ko": "관구검",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, warm tan skin, narrow shrewd eyes, heavy furrowed brows, a long flowing beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "luo_tong",
+  "ko": "낙통",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, narrow shrewd eyes, heavy furrowed brows, a long flowing beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_yan",
+  "ko": "엄안",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, calm thoughtful eyes, long arched brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_wei",
+  "ko": "장위",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, fair skin, sharp piercing eyes, heavy furrowed brows, a thick grey-streaked beard, black hair, a light iron helmet, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_pu",
+  "ko": "염포",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, narrow shrewd eyes, slanted sword-like brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_su",
+  "ko": "마속",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a deep green official robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_ling",
+  "ko": "왕릉",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, narrow shrewd eyes, long arched brows, a short cropped beard, black hair, a light iron helmet, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhuge_dan",
+  "ko": "제갈탄",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, sharp piercing eyes, slanted sword-like brows, a long flowing beard, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hu_zhi",
+  "ko": "호질",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, calm thoughtful eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "han_song",
+  "ko": "한숭",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, narrow shrewd eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xin_pi",
+  "ko": "신비",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, deep-set watchful eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "luo_xian",
+  "ko": "나헌",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, deep-set watchful eyes, thick straight brows, a black jaw-length beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_lang",
+  "ko": "왕랑",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, sun-darkened skin, sharp piercing eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "meng_da",
+  "ko": "맹달",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, steady resolute eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_dao",
+  "ko": "진도",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, deep-set watchful eyes, heavy furrowed brows, a long flowing beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_gui",
+  "ko": "진규",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gao_gan",
+  "ko": "고간",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, fierce glaring eyes, heavy furrowed brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_li",
+  "ko": "손례",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, calm thoughtful eyes, heavy furrowed brows, a thick dark beard, black hair, a light iron helmet, lamellar armor over a dark robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hu_zun",
+  "ko": "호준",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, warm tan skin, steady resolute eyes, heavy furrowed brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yi_ji",
+  "ko": "이규",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, steady resolute eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_ren",
+  "ko": "양임",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, fair skin, narrow shrewd eyes, long arched brows, a long flowing beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_yu",
+  "ko": "유우",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of an imperial clansman governor, refined face, a man in his forties, weathered bronze skin, sharp piercing eyes, thick straight brows, a long thin beard, black hair, a black court crown, an imperial clan robe, a northern hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yuan_shang",
+  "ko": "원상",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, deep-set watchful eyes, thick straight brows, a long flowing beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_huai",
+  "ko": "양회",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, weathered bronze skin, deep-set watchful eyes, slanted sword-like brows, a grey-streaked jaw-length beard, grey hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_xiu",
+  "ko": "양수",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, steady resolute eyes, thick straight brows, a wispy mustache and goatee, black hair, a tall black gauze scholar hat, flowing dark silk robes with wide sleeves, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_yi",
+  "ko": "장억",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, sun-darkened skin, narrow shrewd eyes, heavy furrowed brows, a thin youthful mustache, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhu_ju",
+  "ko": "주거",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, narrow shrewd eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_jun",
+  "ko": "엄준",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, narrow shrewd eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_qian",
+  "ko": "진건",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, fierce glaring eyes, slanted sword-like brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xiahou_ba",
+  "ko": "하후패",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, fair skin, calm thoughtful eyes, heavy furrowed brows, a short trim mustache, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_hui",
+  "ko": "이회",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, fierce glaring eyes, slanted sword-like brows, a thin youthful mustache, black hair, a black court cap with side wings, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_shu",
+  "ko": "서서",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, fierce glaring eyes, heavy furrowed brows, a long silken beard, black hair, a soft black official cap with a jade pin, a deep blue scholar robe with a white collar, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zang_ba",
+  "ko": "장패",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, warm tan skin, steady resolute eyes, thick straight brows, a thick dark beard, black hair, a heavy iron helmet with cheek guards, plated iron armor over a dark red robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huang_zu",
+  "ko": "황조",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, sharp piercing eyes, slanted sword-like brows, a long flowing beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guan_xing",
+  "ko": "관흥",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, deep-set watchful eyes, long arched brows, a short cropped beard, black hair, a light iron helmet, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liao_hua",
+  "ko": "요화",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_xiu",
+  "ko": "마휴",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, sun-darkened skin, calm thoughtful eyes, long arched brows, a long flowing beard, grey hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "qin_lang",
+  "ko": "진랑",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, slanted sword-like brows, a black jaw-length beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_qi",
+  "ko": "유기",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, narrow shrewd eyes, slanted sword-like brows, a grey-streaked jaw-length beard, black hair, a cloth-wrapped head with an iron browband, lacquered leather lamellar armor with a blue sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wei_guan",
+  "ko": "위관",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, fair skin, fierce glaring eyes, thick straight brows, a short trim mustache, black hair, a black official cap, a dark blue court robe with gold embroidery, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_can",
+  "ko": "오찬",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, steady resolute eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huo_yi",
+  "ko": "곽익",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, narrow shrewd eyes, thick straight brows, a long flowing beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_huan",
+  "ko": "손환",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, sharp piercing eyes, thick straight brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gao_pei",
+  "ko": "고패",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, steady resolute eyes, slanted sword-like brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "feng_ji",
+  "ko": "봉기",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, weathered bronze skin, fierce glaring eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lei_tong",
+  "ko": "뇌동",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, narrow shrewd eyes, long arched brows, a grey-streaked jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yuan_tan",
+  "ko": "원담",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, steady resolute eyes, heavy furrowed brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_tie",
+  "ko": "마철",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, narrow shrewd eyes, long arched brows, a long flowing beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guan_ping",
+  "ko": "관평",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, fair skin, calm thoughtful eyes, thick straight brows, clean-shaven, black hair, a light iron helmet, lamellar armor over a dark robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zong_yu",
+  "ko": "종예",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, calm thoughtful eyes, thick straight brows, a thin youthful mustache, black hair, a black official cap, a dark red ceremonial robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ma_liang",
+  "ko": "마량",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, sun-darkened skin, fierce glaring eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "dong_yun",
+  "ko": "동윤",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, narrow shrewd eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "pan_zhang",
+  "ko": "반장",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, sharp piercing eyes, long arched brows, a thick dark beard, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_zhi",
+  "ko": "조식",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, fierce glaring eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a deep green official robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ling_bao",
+  "ko": "냉포",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, fierce glaring eyes, thick straight brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_bao_zi",
+  "ko": "장포",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhuge_xu",
+  "ko": "제갈서",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, sun-darkened skin, steady resolute eyes, slanted sword-like brows, a short trim mustache, black hair, a leather cap with an iron rim, scale armor over a padded jacket, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_bao",
+  "ko": "석포",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, fair skin, steady resolute eyes, thick straight brows, a thin youthful mustache, black hair, a black official cap, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_ban",
+  "ko": "오반",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, fierce glaring eyes, slanted sword-like brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guo_tu",
+  "ko": "곽도",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, sun-darkened skin, fierce glaring eyes, long arched brows, a long thin beard, black hair, a black official cap, a deep green official robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cai_xun",
+  "ko": "채훈",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, warm tan skin, deep-set watchful eyes, heavy furrowed brows, a grey-streaked jaw-length beard, grey hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_jing",
+  "ko": "손정",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, calm thoughtful eyes, long arched brows, a black jaw-length beard, black hair, a leather cap with a sea-green sash, lacquered leather lamellar armor with a blue sash, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_jing",
+  "ko": "왕경",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_kai",
+  "ko": "여개",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, steady resolute eyes, thick straight brows, a short trim mustache, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_feng",
+  "ko": "유봉",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, narrow shrewd eyes, thick straight brows, a black jaw-length beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "deng_zhong",
+  "ko": "등충",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, sharp piercing eyes, slanted sword-like brows, a long flowing beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_song",
+  "ko": "장송",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, sharp piercing eyes, long arched brows, a long silken beard, black hair, a black court cap with side wings, a deep green official robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "deng_xian",
+  "ko": "등현",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, deep-set watchful eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhuge_zhan",
+  "ko": "제갈첨",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, deep-set watchful eyes, thick straight brows, clean-shaven, black hair, a black official cap, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "bao_xin",
+  "ko": "포신",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, steady resolute eyes, heavy furrowed brows, a thick dark beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_yun",
+  "ko": "장윤",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, steady resolute eyes, long arched brows, a long flowing beard, black hair, a leather cap with a sea-green sash, lacquered leather lamellar armor with a blue sash, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tian_kai",
+  "ko": "전해",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, sun-darkened skin, deep-set watchful eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_min",
+  "ko": "유민",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, calm thoughtful eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_you",
+  "ko": "허유",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, warm tan skin, fierce glaring eyes, thick straight brows, a neat grey-streaked beard, black hair, a soft black official cap with a jade pin, a deep blue scholar robe with a white collar, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guan_jing",
+  "ko": "관정",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, fierce glaring eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_yi",
+  "ko": "양의",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, deep-set watchful eyes, slanted sword-like brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cheng_yi",
+  "ko": "성의",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, steady resolute eyes, thick straight brows, a thick grey-streaked beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_bo",
+  "ko": "양백",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhurong",
+  "ko": "축융",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Nanman warrior queen, striking proud face, tribal paint on her cheek, a woman in her thirties, sun-darkened skin, sharp piercing eyes, long arched brows, black hair, a feathered tribal crown over long dark hair, ornate hide and bronze armor, a spear at her shoulder, jungle banners behind her, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liao_li",
+  "ko": "요립",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, warm tan skin, calm thoughtful eyes, heavy furrowed brows, a thin youthful mustache, black hair, a black official cap, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xiang_lang",
+  "ko": "상랑",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, fierce glaring eyes, heavy furrowed brows, clean-shaven, black hair, a black court cap with side wings, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_yun",
+  "ko": "왕윤",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a worried loyal Han minister, a man in his fifties, ruddy weathered skin, deep-set watchful eyes, long arched brows, a wispy mustache and goatee, black hair, a black official cap, a dark court robe, a lamp-lit hall behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hu_lie",
+  "ko": "호열",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, fair skin, narrow shrewd eyes, thick straight brows, a short trim mustache, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "fu_qian",
+  "ko": "부첨",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, narrow shrewd eyes, heavy furrowed brows, a black jaw-length beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_ba",
+  "ko": "유파",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, heavy furrowed brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_lan",
+  "ko": "오란",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, steady resolute eyes, slanted sword-like brows, a thick dark beard, black hair, a light iron helmet, lamellar armor over a dark robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_yan",
+  "ko": "장연",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ding_yuan",
+  "ko": "정원",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a veteran frontier general, a man in his fifties, ruddy weathered skin, steady resolute eyes, heavy furrowed brows, a short cropped beard, black hair, an iron helmet with gold trim, ornate lamellar armor, a halberd at his shoulder, frontier walls behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "jia_chong",
+  "ko": "가충",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, deep-set watchful eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_wen",
+  "ko": "장온",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, sharp piercing eyes, slanted sword-like brows, a thin youthful mustache, black hair, a black official cap, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cheng_gongying",
+  "ko": "성공영",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, sun-darkened skin, narrow shrewd eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_feng",
+  "ko": "이풍",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_jun",
+  "ko": "손준",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, sharp piercing eyes, long arched brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ji_ling",
+  "ko": "기령",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, ruddy weathered skin, sharp piercing eyes, heavy furrowed brows, a thick grey-streaked beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_ji",
+  "ko": "장제",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a western officer, a man in his thirties, ruddy weathered skin, fierce glaring eyes, long arched brows, a short cropped beard, black hair, an iron helmet, lamellar armor, western hills behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_tai",
+  "ko": "조태",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, fierce glaring eyes, thick straight brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_jing",
+  "ko": "오경",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, ruddy weathered skin, calm thoughtful eyes, slanted sword-like brows, a grey-streaked jaw-length beard, grey hair, a leather cap with a sea-green sash, lacquered leather lamellar armor with a blue sash, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_yan",
+  "ko": "오언",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a broad-faced Wuhuan chieftain, a man in his forties, ruddy weathered skin, deep-set watchful eyes, heavy furrowed brows, a long flowing beard, black hair, a fur-trimmed helmet, hide armor over a wool caftan, grassland hills behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_xun",
+  "ko": "장훈",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, deep-set watchful eyes, heavy furrowed brows, a thick dark beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_shi",
+  "ko": "진식",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, steady resolute eyes, long arched brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_ben",
+  "ko": "손분",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, warm tan skin, sharp piercing eyes, long arched brows, a short cropped beard, white-streaked hair, a light iron helmet with a blue plume, light scale armor over a white under-robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hou_xuan",
+  "ko": "후선",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, steady resolute eyes, thick straight brows, a long thin beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_yi",
+  "ko": "사의",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Jiaozhi officer, a man in his thirties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, a black jaw-length beard, black hair, a leather cap, lacquered armor over a red robe, southern palms behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wen_qin",
+  "ko": "문흠",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, ruddy weathered skin, calm thoughtful eyes, long arched brows, a thin youthful mustache, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_miao",
+  "ko": "장막",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, sun-darkened skin, calm thoughtful eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gongsun_kang",
+  "ko": "공손강",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, sharp piercing eyes, thick straight brows, a long thin beard, black hair, a black official cap, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "deng_yin",
+  "ko": "등윤",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, sharp piercing eyes, thick straight brows, a short trim mustache, black hair, a black official cap, a dark blue court robe with gold embroidery, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_yan_shu",
+  "ko": "유염",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, calm thoughtful eyes, heavy furrowed brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_yi",
+  "ko": "손익",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, fair skin, narrow shrewd eyes, heavy furrowed brows, a black jaw-length beard, black hair, a light iron helmet with a blue plume, lacquered leather lamellar armor with a blue sash, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chunyu_qiong",
+  "ko": "순우경",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, narrow shrewd eyes, thick straight brows, a long thin beard, black hair, a black official cap, a deep green official robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hu_zhen",
+  "ko": "호진",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, fair skin, calm thoughtful eyes, long arched brows, a long flowing beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liang_xing",
+  "ko": "양흥",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, narrow shrewd eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lu_yu",
+  "ko": "노육",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tasa_daiwang",
+  "ko": "타사대왕",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a tattooed Nanman chief, a man in his forties, warm tan skin, sharp piercing eyes, long arched brows, a long thin beard, black hair, a bone headdress, hide armor, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sima_hui",
+  "ko": "사마휘",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a reclusive old scholar, a man in his sixties, warm tan skin, steady resolute eyes, heavy furrowed brows, a neat grey-streaked beard, white hair, a straw hermit hat pushed back over a black cloth cap, a plain hemp robe, mountain mist and pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "li_su",
+  "ko": "이숙",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, deep-set watchful eyes, slanted sword-like brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_ju",
+  "ko": "여거",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, fair skin, sharp piercing eyes, heavy furrowed brows, a short trim mustache, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_shuang",
+  "ko": "조상",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, narrow shrewd eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_shuang",
+  "ko": "왕쌍",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, steady resolute eyes, heavy furrowed brows, a thick dark beard, black hair, a heavy iron helmet with cheek guards, plated iron armor over a dark red robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "qian_hong",
+  "ko": "전속",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, steady resolute eyes, heavy furrowed brows, a short cropped beard, black hair, a light iron helmet, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "meng_guang",
+  "ko": "맹광",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, narrow shrewd eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_hong",
+  "ko": "장굉",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, steady resolute eyes, long arched brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_zan",
+  "ko": "유찬",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a haughty northern governor, a man in his forties, warm tan skin, calm thoughtful eyes, thick straight brows, a long silken beard, black hair, a black court crown, a dark red noble robe, northern walls behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tang_zi",
+  "ko": "당자",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, fierce glaring eyes, long arched brows, a short cropped beard, black hair, a cloth-wrapped head with an iron browband, light scale armor over a white under-robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_lin",
+  "ko": "손림",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, weathered bronze skin, narrow shrewd eyes, long arched brows, clean-shaven, black hair, a light iron helmet, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "tao_jun",
+  "ko": "도준",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, sun-darkened skin, fierce glaring eyes, thick straight brows, a thick dark beard, black hair, a leather cap with a sea-green sash, light scale armor over a white under-robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yuan_xi",
+  "ko": "원희",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, deep-set watchful eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "qiao_zhou",
+  "ko": "초주",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, narrow shrewd eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black silk headwrap, grey robes with a brocade sash, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_hong",
+  "ko": "양홍",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, steady resolute eyes, long arched brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_jing",
+  "ko": "허정",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, deep-set watchful eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "qiu_liju",
+  "ko": "구력거",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a proud Xiongnu shanyu, a man in his fifties, warm tan skin, narrow shrewd eyes, long arched brows, a thick grey-streaked beard, black hair, a fur-trimmed helmet with a tall crest, ornate lacquered lamellar armor over fur, the open steppe behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "dailai_dongzhu",
+  "ko": "대래동주",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a scarred stern Nanman cave lord, a man in his forties, warm tan skin, sharp piercing eyes, thick straight brows, a wispy mustache and goatee, black hair, a tall feathered headdress, bronze-scaled hide armor, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "mulok_daiwang",
+  "ko": "목록대왕",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a deep-weathered Nanman tribal king, a man in his fifties, weathered bronze skin, steady resolute eyes, heavy furrowed brows, a wispy mustache and goatee, black hair, a feathered tribal headdress, hide robes with bronze plates, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_xiang",
+  "ko": "염상",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, fair skin, steady resolute eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "fan_chou",
+  "ko": "번조",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a narrow-eyed western officer, a man in his thirties, warm tan skin, deep-set watchful eyes, slanted sword-like brows, a black jaw-length beard, black hair, an iron helmet, lamellar armor, western hills behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_yang",
+  "ko": "장양",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, heavy furrowed brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xue_zong",
+  "ko": "설종",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, fierce glaring eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "pang_degong",
+  "ko": "방덕공",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a respected local elder, a man in his fifties, fair skin, steady resolute eyes, thick straight brows, a long thin beard, black hair, a black cloth cap, a brown scholar robe, a quiet courtyard behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhuge_shang",
+  "ko": "제갈상",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, narrow shrewd eyes, slanted sword-like brows, a black jaw-length beard, black hair, a light iron helmet, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_bao",
+  "ko": "장보",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Yellow Turban rebel commander, a man in his forties, warm tan skin, sharp piercing eyes, thick straight brows, a long thin beard, black hair, a yellow cloth turban, a yellow Taoist robe over lamellar armor, yellow banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xiahou_mao",
+  "ko": "하후무",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "feng_xi",
+  "ko": "풍습",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his twenties, ruddy weathered skin, sharp piercing eyes, long arched brows, clean-shaven, black hair, a light iron helmet, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ta_dun",
+  "ko": "답돈",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a sharp-eyed Xiongnu horseman, a man in his thirties, warm tan skin, calm thoughtful eyes, heavy furrowed brows, a long flowing beard, black hair, a fur-lined iron helmet, shaved temples with braided tails, leather lamellar armor, a bow at his back, steppe banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huang_chengyan",
+  "ko": "황승언",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a sharp-tongued court official, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, long arched brows, a long thin beard, black hair, a black official cap, a dark blue court robe, a painted screen behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guan_ning",
+  "ko": "관녕",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a hermit scholar of Liaodong, serene expression, a man in his fifties, ruddy weathered skin, narrow shrewd eyes, thick straight brows, a wispy mustache and goatee, black hair, a grey cloth cap, a simple grey scholar robe, a lonely mountain hut behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "deng_yang",
+  "ko": "등양",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, fierce glaring eyes, heavy furrowed brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shan_jing",
+  "ko": "선경우",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, weathered bronze skin, calm thoughtful eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "qiao_rui",
+  "ko": "교예",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, steady resolute eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_xi",
+  "ko": "조희",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, weathered bronze skin, sharp piercing eyes, heavy furrowed brows, clean-shaven, black hair, a black official cap, a deep green official robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gongsun_yue",
+  "ko": "공손월",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, fierce glaring eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guo_si",
+  "ko": "곽사",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a harsh cruel western general, a man in his forties, weathered bronze skin, deep-set watchful eyes, long arched brows, a short cropped beard, black hair, an iron helmet, dark lamellar armor, a burning capital behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_nan",
+  "ko": "장남",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, steady resolute eyes, long arched brows, a short cropped beard, black hair, a light iron helmet, lamellar armor over a dark robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yu_ji",
+  "ko": "우길",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Taoist healer and diviner, a man in his sixties, warm tan skin, steady resolute eyes, long arched brows, a wispy mustache and goatee, white-streaked hair, a black Taoist headwrap, dark Taoist robes, a dim shrine behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_cong",
+  "ko": "유종",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, deep-set watchful eyes, long arched brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ling_cao",
+  "ko": "능조",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, fierce glaring eyes, slanted sword-like brows, a short cropped beard, black hair, a light iron helmet with a blue plume, light scale armor over a white under-robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_zun",
+  "ko": "장준",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, fair skin, fierce glaring eyes, slanted sword-like brows, a thin youthful mustache, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "han_hyeon",
+  "ko": "한현",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, steady resolute eyes, long arched brows, a long thin beard, black hair, a black official cap, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_xing",
+  "ko": "조성",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, weathered bronze skin, steady resolute eyes, long arched brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_zhuan",
+  "ko": "사찬",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, weathered bronze skin, calm thoughtful eyes, thick straight brows, a black jaw-length beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gong_zhi",
+  "ko": "공지",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, fierce glaring eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ke_bineng",
+  "ko": "가비능",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Xiongnu chieftain, wind-burned face, a man in his forties, weathered bronze skin, fierce glaring eyes, long arched brows, a thick dark beard, black hair, a fur-trimmed iron helmet, fur-collared leather armor, steppe banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gongsun_fan",
+  "ko": "공손범",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, fierce glaring eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_ying",
+  "ko": "장영",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, narrow shrewd eyes, heavy furrowed brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "niu_fu",
+  "ko": "우보",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, steady resolute eyes, thick straight brows, a thick dark beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "meng_you",
+  "ko": "맹우",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, ruddy weathered skin, calm thoughtful eyes, slanted sword-like brows, a black jaw-length beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "bing_yuan",
+  "ko": "병원",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a fierce-tempered scholar, a man in his thirties, warm tan skin, steady resolute eyes, long arched brows, a wispy mustache and goatee, black hair, a black scholar cap, a grey scholar robe, a shadowed study behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "meng_gongwei",
+  "ko": "맹공위",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a scholarly official, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, heavy furrowed brows, a long silken beard, black hair, a black official cap, a dark court robe, a painted screen behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_dai",
+  "ko": "유대",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, sharp piercing eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_bao",
+  "ko": "조표",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, narrow shrewd eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hua_tuo",
+  "ko": "화타",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a legendary Chinese physician, a man in his seventies, ruddy weathered skin, steady resolute eyes, slanted sword-like brows, a neat grey-streaked beard, white hair, a soft black cloth cap, plain grey physician robes with a wide sash, a dim apothecary shelf behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cui_zhouping",
+  "ko": "최주평",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a stern official of the Han court, a man in his forties, sun-darkened skin, fierce glaring eyes, thick straight brows, a long silken beard, black hair, a black official cap, a dark court robe, a painted screen behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "qiao_mao",
+  "ko": "교모",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, calm thoughtful eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_kuang",
+  "ko": "여광",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_lin",
+  "ko": "진림",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a literary scholar with a writing brush at his sash, a man in his thirties, ruddy weathered skin, steady resolute eyes, thick straight brows, a wispy mustache and goatee, black hair, a black scholar cap, a grey scholar robe, a shadowed study behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "han_fu",
+  "ko": "한복",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, deep-set watchful eyes, long arched brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhou_cang",
+  "ko": "주창",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, warm tan skin, calm thoughtful eyes, thick straight brows, a short cropped beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wang_can",
+  "ko": "왕찬",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a famous poet, gentle refined face, a man in his thirties, warm tan skin, fierce glaring eyes, heavy furrowed brows, a long silken beard, black hair, a black scholar cap, a grey-blue scholar robe, a shadowed study behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_liang",
+  "ko": "장량",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a gaunt Yellow Turban rebel commander, a man in his forties, sun-darkened skin, calm thoughtful eyes, long arched brows, a long silken beard, black hair, a yellow cloth turban, a yellow Taoist robe over lamellar armor, yellow banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yan_gang",
+  "ko": "엄강",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, steady resolute eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "nan_lou",
+  "ko": "난루",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a weathered Wuhuan chieftain, a man in his forties, fair skin, sharp piercing eyes, heavy furrowed brows, a thick dark beard, black hair, a fur-trimmed helmet with earflaps, leather armor with a fur mantle, grassland hills behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sun_hao",
+  "ko": "손호",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, deep-set watchful eyes, thick straight brows, a long flowing beard, black hair, a cloth-wrapped head with an iron browband, lacquered leather lamellar armor with a blue sash, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wei_xu",
+  "ko": "위속",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, ruddy weathered skin, deep-set watchful eyes, long arched brows, a long flowing beard, black hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zou_dan",
+  "ko": "추단",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, fair skin, calm thoughtful eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_feng",
+  "ko": "양봉",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a rough western officer, a man in his thirties, weathered bronze skin, calm thoughtful eyes, long arched brows, a short cropped beard, black hair, an iron helmet, dark armor, western hills behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_yan",
+  "ko": "조언",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, narrow shrewd eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "mang_yazhang",
+  "ko": "망아장",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a hulking Nanman warrior, a man in his thirties, warm tan skin, sharp piercing eyes, thick straight brows, a long silken beard, black hair, bone-pierced ears, a feather band, hide armor, a fang-bladed club at his shoulder, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zuo_ci",
+  "ko": "좌자",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Taoist immortal sorcerer, a man in his seventies, warm tan skin, sharp piercing eyes, slanted sword-like brows, a neat grey-streaked beard, white hair, a black Taoist headwrap, dark Taoist robes, a wooden staff at his shoulder, swirling mountain mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "jin_xuan",
+  "ko": "금선",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, narrow shrewd eyes, heavy furrowed brows, a long silken beard, black hair, a black court cap with side wings, a dark red ceremonial robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lv_xiang",
+  "ko": "여상",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huang_chong",
+  "ko": "황숭",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, ruddy weathered skin, steady resolute eyes, heavy furrowed brows, a short trim mustache, black hair, a black official cap, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_guangyuan",
+  "ko": "석광원",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a young talented scholar, a man in his twenties, sun-darkened skin, fierce glaring eyes, slanted sword-like brows, a short trim mustache, black hair, a black scholar cap, a grey scholar robe, a shadowed study behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xu_shao",
+  "ko": "허소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, fair skin, sharp piercing eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "song_jian",
+  "ko": "송건",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, a short cropped beard, black hair, a leather cap with an iron rim, lamellar armor over a dark robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_hui",
+  "ko": "사휘",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Jiaozhi officer, a man in his thirties, sun-darkened skin, narrow shrewd eyes, slanted sword-like brows, a black jaw-length beard, black hair, a leather cap, lacquered armor, southern palms behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "fan_neng",
+  "ko": "번능",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, warm tan skin, sharp piercing eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "wu_anguo",
+  "ko": "무안국",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, sun-darkened skin, fierce glaring eyes, thick straight brows, a long flowing beard, black hair, a light iron helmet, scale armor over a padded jacket, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cao_xun",
+  "ko": "조훈",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, warm tan skin, calm thoughtful eyes, heavy furrowed brows, clean-shaven, black hair, a black official cap, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "dong_tuona",
+  "ko": "동도나",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a painted Nanman archer chief, a man in his forties, ruddy weathered skin, fierce glaring eyes, thick straight brows, a wispy mustache and goatee, black hair, a feathered band over loose hair, hide armor, a bow at his back, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "han_xian",
+  "ko": "한섬",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his thirties, fair skin, deep-set watchful eyes, thick straight brows, a thick dark beard, black hair, a black cloth headwrap over a leather cap, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "mi_fang",
+  "ko": "미방",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, steady resolute eyes, thick straight brows, a neat grey-streaked beard, black hair, a black official cap, a dark red ceremonial robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_zhen",
+  "ko": "유정",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a poet and scholar, a man in his thirties, ruddy weathered skin, calm thoughtful eyes, long arched brows, a long silken beard, black hair, a black scholar cap, a grey scholar robe, a shadowed study behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hou_cheng",
+  "ko": "후성",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, warm tan skin, sharp piercing eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "bo_cai",
+  "ko": "파재",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a hardened Yellow Turban rebel fighter, unshaven peasant face, a man in his thirties, ruddy weathered skin, narrow shrewd eyes, heavy furrowed brows, a long flowing beard, black hair, a yellow cloth turban, worn leather armor over a rough tunic, yellow banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lou_ban",
+  "ko": "누반",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Wuhuan warrior chief, a man in his thirties, warm tan skin, deep-set watchful eyes, long arched brows, a thick dark beard, black hair, a fur-trimmed helmet, hide armor, grassland hills behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_du",
+  "ko": "유도",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, fair skin, steady resolute eyes, long arched brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhao_fan",
+  "ko": "조범",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, sun-darkened skin, sharp piercing eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "ahuinan",
+  "ko": "아회남",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Nanman poison-arrow warrior, a man in his thirties, ruddy weathered skin, sharp piercing eyes, long arched brows, a long silken beard, black hair, a feather band, hide armor, venomous arrows at his belt, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "geumhwan_samgyeol",
+  "ko": "금환삼결",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a Nanman champion with gold rings braided into his hair, a man in his thirties, fair skin, sharp piercing eyes, thick straight brows, a long silken beard, black hair, a bronze-banded warrior headdress, hide armor with rattan plates, twin hooked swords, jungle mist behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "lei_bao",
+  "ko": "뇌박",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, deep-set watchful eyes, thick straight brows, a long thin beard, black hair, a black official cap, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yu_mi",
+  "ko": "우미",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, fierce glaring eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "guan_hai",
+  "ko": "관해",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a broad-faced Yellow Turban rebel fighter, a man in his thirties, warm tan skin, sharp piercing eyes, heavy furrowed brows, a short cropped beard, black hair, a yellow cloth turban, worn leather armor over a rough tunic, yellow banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "gongsun_gong",
+  "ko": "공손공",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, fierce glaring eyes, long arched brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "song_xian",
+  "ko": "송헌",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, narrow shrewd eyes, slanted sword-like brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "hao_meng",
+  "ko": "학맹",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, ruddy weathered skin, fierce glaring eyes, heavy furrowed brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_lan",
+  "ko": "진란",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, warm tan skin, deep-set watchful eyes, thick straight brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a screen of dark pines behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yang_song",
+  "ko": "양송",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, warm tan skin, fierce glaring eyes, thick straight brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "mi_heng",
+  "ko": "예형",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a brilliant arrogant young scholar, a man in his twenties, weathered bronze skin, narrow shrewd eyes, slanted sword-like brows, clean-shaven, black hair, a loose black scholar cap, a pale blue scholar robe, a shadowed study behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "yu_du",
+  "ko": "우독",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, warm tan skin, fierce glaring eyes, long arched brows, a short cropped beard, white-streaked hair, a light iron helmet, lamellar armor over a dark robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "zhang_mancheng",
+  "ko": "장만성",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a lean Yellow Turban rebel fighter, a man in his thirties, fair skin, calm thoughtful eyes, thick straight brows, a short cropped beard, black hair, a yellow cloth turban, worn leather armor, yellow banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "xing_daorong",
+  "ko": "형도영",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his sixties, warm tan skin, calm thoughtful eyes, slanted sword-like brows, a long flowing beard, grey hair, a black cloth headwrap over a leather cap, scale armor over a padded jacket, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "huang_shao",
+  "ko": "황소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a scarred Yellow Turban rebel raider, a man in his thirties, warm tan skin, narrow shrewd eyes, long arched brows, a black jaw-length beard, black hair, a yellow cloth turban, worn leather armor, yellow banners behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "sui_gu",
+  "ko": "수고",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his fifties, warm tan skin, deep-set watchful eyes, thick straight brows, a thick grey-streaked beard, black hair, a light iron helmet, lamellar armor over a dark robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "shi_ren",
+  "ko": "사인",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his twenties, sun-darkened skin, narrow shrewd eyes, long arched brows, a thin youthful mustache, black hair, a black court cap with side wings, a dark red ceremonial robe, a misty mountain pass behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "chen_ying",
+  "ko": "진응",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his fifties, warm tan skin, fierce glaring eyes, thick straight brows, a long silken beard, black hair, a black court cap with side wings, a dark blue court robe with gold embroidery, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "he_yi",
+  "ko": "하의",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, sun-darkened skin, narrow shrewd eyes, heavy furrowed brows, a wispy mustache and goatee, black hair, a black court cap with side wings, a deep green official robe, a tattered war banner behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "pei_yuanshao",
+  "ko": "배원소",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, weathered bronze skin, calm thoughtful eyes, heavy furrowed brows, a long thin beard, black hair, a black official cap, a deep green official robe, a rain-streaked city gate behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "liu_xian",
+  "ko": "유현",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his thirties, weathered bronze skin, fierce glaring eyes, slanted sword-like brows, a neat grey-streaked beard, black hair, a black official cap, a dark blue court robe with gold embroidery, an army camp at dusk behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "cheng_ji",
+  "ko": "성제",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a seasoned Chinese Three Kingdoms general, a man in his forties, warm tan skin, steady resolute eyes, thick straight brows, a long flowing beard, black hair, a leather cap with an iron rim, scale armor over a padded jacket, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ },
+ {
+  "gid": "bao_long",
+  "ko": "포륭",
+  "group": 3,
+  "prompt": "Classic Koei Romance of the Three Kingdoms style painterly oil portrait of a learned Three Kingdoms official and strategist, a man in his forties, fair skin, deep-set watchful eyes, slanted sword-like brows, a long thin beard, black hair, a black official cap, a dark red ceremonial robe, dark clouds and distant spears behind him, dignified commanding presence, warm dramatic lighting, dark gold-brown background, bust shot, no text"
+ }
+]

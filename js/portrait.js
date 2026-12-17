@@ -931,17 +931,41 @@ export function portraitURL(gid, general, size = 64, color = '#3b4f6b', style = 
   return portraitSVG(gid, general, size, color, style);
 }
 
-/* ---------- 유화풍 초상화 (핵심 명장 20명) ----------
-   손으로 그린 정통 삼국지 유화풍 그림을 WebP로 얹은 장수들.
-   그림이 있는 장수만 이 목록에 넣고, 나머지 364명은 위의 96칸 도트 SVG가 그대로 나온다.
-   그림은 384×384(정사각) · 장당 20~40KB — 20장을 합쳐 600KB 안쪽이다. */
+/* ---------- 유화풍 초상화 (111명) ----------
+   정통 삼국지 유화풍 그림을 WebP로 얹은 장수들.
+   그림이 있는 장수만 이 목록에 넣고, 나머지 273명은 위의 96칸 도트 SVG가 그대로 나온다.
+   그림은 384×384(정사각) · 장당 15~40KB — 111장을 합쳐 2.9MB다.
+   나머지 장수 그림을 더 만들면 assets/portraits/에 파일을 넣고 이 표에 한 줄씩 추가하면 된다
+   (tools/portraits/ 에 생성 스크립트가 있다). */
 export const PORTRAIT_ASSETS = new Map([
-  ['liu_bei', '유비'], ['guan_yu', '관우'], ['zhang_fei', '장비'], ['zhao_yun', '조운'],
-  ['zhuge_liang', '제갈량'], ['ma_chao', '마초'], ['huang_zhong', '황충'], ['jiang_wei', '강유'],
-  ['cao_cao', '조조'], ['xiahou_dun', '하후돈'], ['zhang_liao', '장료'], ['sima_yi', '사마의'],
-  ['guo_jia', '곽가'], ['dian_wei', '전위'],
-  ['sun_quan', '손권'], ['sun_ce', '손책'], ['zhou_yu', '주유'], ['lu_xun', '육손'],
-  ['lu_bu', '여포'], ['dong_zhuo', '동탁'],
+  ['cao_cao', '조조'], ['xiahou_dun', '하후돈'], ['xiahou_yuan', '하후연'], ['cao_ren', '조인'],
+  ['cao_hong', '조홍'], ['zhang_liao', '장료'], ['xu_huang', '서황'], ['yue_jin', '악진'],
+  ['yu_jin', '우금'], ['dian_wei', '전위'], ['xu_chu', '허저'], ['xun_yu', '순욱'],
+  ['xun_you', '순유'], ['guo_jia', '곽가'], ['cheng_yu', '정욱'], ['sima_yi', '사마의'],
+  ['jia_xu', '가후'], ['liu_ye', '유엽'], ['man_chong', '만총'], ['cao_ang', '조앙'],
+  ['wen_pin', '문빙'], ['li_dian', '이전'], ['zhang_he', '장합'], ['gao_lan', '고람'],
+  ['zhu_ling', '주령'], ['cao_chun', '조순'], ['cao_xiu', '조휴'], ['liu_bei', '유비'],
+  ['guan_yu', '관우'], ['zhang_fei', '장비'], ['zhao_yun', '조운'], ['zhuge_liang', '제갈량'],
+  ['pang_tong', '방통'], ['huang_zhong', '황충'], ['wei_yan', '위연'], ['fa_zheng', '법정'],
+  ['li_yan', '이엄'], ['wu_yi', '오의'], ['ma_dai', '마대'], ['sun_jian', '손견'],
+  ['sun_ce', '손책'], ['sun_quan', '손권'], ['zhou_yu', '주유'], ['lu_su', '노숙'],
+  ['lu_meng', '여몽'], ['lu_xun', '육손'], ['huang_gai', '황개'], ['han_dang', '한당'],
+  ['cheng_pu', '정보'], ['taishi_ci', '태사자'], ['gan_ning', '감녕'], ['zhou_tai', '주태'],
+  ['jiang_qin', '장흠'], ['lv_fan', '여범'], ['zhuge_jin', '제갈근'], ['ling_tong', '능통'],
+  ['xu_sheng', '서성'], ['ding_feng', '정봉'], ['zhu_zhi', '주치'], ['lu_bu', '여포'],
+  ['chen_gong', '진궁'], ['gao_shun', '고순'], ['yuan_shao', '원소'], ['yan_liang', '안량'],
+  ['wen_chu', '문추'], ['ju_shou', '저수'], ['tian_feng', '전풍'], ['liu_biao', '유표'],
+  ['kuai_yue', '괴월'], ['liu_zhang', '유장'], ['zhang_ren', '장임'], ['huang_quan', '황권'],
+  ['ma_teng', '마등'], ['ma_chao', '마초'], ['pang_de', '방덕'], ['han_sui', '한수'],
+  ['gongsun_zan', '공손찬'], ['gongsun_du', '공손도'], ['yuan_shu', '원술'], ['zhang_lu', '장로'],
+  ['tao_qian', '도겸'], ['liu_yao', '유요'], ['kong_rong', '공융'], ['li_jue', '이각'],
+  ['shi_xie', '사섭'], ['zhang_jue', '장각'], ['huangfu_song', '황보숭'], ['lu_zhi', '노식'],
+  ['zhu_jun', '주준'], ['he_jin', '하진'], ['dong_zhuo', '동탁'], ['hua_xiong', '화웅'],
+  ['li_ru', '이유'], ['cao_pi', '조비'], ['cao_rui', '조예'], ['deng_ai', '등애'],
+  ['zhong_hui', '종회'], ['yang_hu', '양호'], ['sima_shi', '사마사'], ['jiang_wei', '강유'],
+  ['lu_kang', '육항'], ['meng_huo', '맹획'], ['wutugu', '올돌골'], ['liu_yan', '유언'],
+  ['chen_qun', '진군'], ['wen_yang', '문앙'], ['zhong_yao', '종요'], ['liu_shan', '유선'],
+  ['quan_cong', '전종'], ['zhu_huan', '주환'], ['lv_dai', '여대'],
 ]);
 const PORTRAIT_DIR = 'assets/portraits/';
 
