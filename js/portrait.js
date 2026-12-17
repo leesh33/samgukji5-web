@@ -931,6 +931,29 @@ export function portraitURL(gid, general, size = 64, color = '#3b4f6b', style = 
   return portraitSVG(gid, general, size, color, style);
 }
 
+/* ---------- 유화풍 초상화 (핵심 명장 20명) ----------
+   손으로 그린 정통 삼국지 유화풍 그림을 WebP로 얹은 장수들.
+   그림이 있는 장수만 이 목록에 넣고, 나머지 364명은 위의 96칸 도트 SVG가 그대로 나온다.
+   그림은 384×384(정사각) · 장당 20~40KB — 20장을 합쳐 600KB 안쪽이다. */
+export const PORTRAIT_ASSETS = new Map([
+  ['liu_bei', '유비'], ['guan_yu', '관우'], ['zhang_fei', '장비'], ['zhao_yun', '조운'],
+  ['zhuge_liang', '제갈량'], ['ma_chao', '마초'], ['huang_zhong', '황충'], ['jiang_wei', '강유'],
+  ['cao_cao', '조조'], ['xiahou_dun', '하후돈'], ['zhang_liao', '장료'], ['sima_yi', '사마의'],
+  ['guo_jia', '곽가'], ['dian_wei', '전위'],
+  ['sun_quan', '손권'], ['sun_ce', '손책'], ['zhou_yu', '주유'], ['lu_xun', '육손'],
+  ['lu_bu', '여포'], ['dong_zhuo', '동탁'],
+]);
+const PORTRAIT_DIR = 'assets/portraits/';
+
+/* 그림이 있는 장수는 WebP 경로, 없으면 도트 SVG data URL.
+   신군주(cl_lord)처럼 style을 고른 그림은 유화가 없으므로 언제나 SVG로 간다. */
+export function portraitSrc(gid, general, size = 64, color = '#3b4f6b', style = null) {
+  const key = String(gid || '');
+  if (!style && PORTRAIT_ASSETS.has(key)) return `${PORTRAIT_DIR}${key}.webp`;
+  return portraitSVG(gid, general, size, color, style);
+}
+export function hasPortraitAsset(gid) { return PORTRAIT_ASSETS.has(String(gid || '')); }
+
 /* 테스트·검증용 — 초상화 한 장의 특징과 SVG 원문 */
 export function portraitStyleOf(gid, general, style) { return portraitFeatures(gid, general, style); }
 export function portraitSVGText(gid, general, size = 64, color = '#3b4f6b', style = null) {

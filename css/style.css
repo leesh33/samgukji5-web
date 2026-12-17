@@ -2085,3 +2085,9 @@ body.sheet-open .toast {
 .cx-spec { padding: 5px 0; border-bottom: 1px dashed #3a2a1c; }
 .cx-spec b { display: block; font-size: 11px; color: #ffe3b4; letter-spacing: 0.4px; }
 .cx-spec span { font-size: 9.5px; color: #a2917a; line-height: 1.6; }
+
+/* ── 유화풍 초상화 (핵심 명장 20명) ──────────────────────────
+   도트 SVG는 칸이 보이게 pixelated 로 두지만, WebP 유화는 사진이라
+   확대 보간을 그대로 쓴다. 40px 칩부터 84px 미리보기까지 같은 그림을 줄여 쓴다. */
+img[src$=".webp"] { image-rendering: auto; }
+.bt-unitinfo img[src$=".webp"], .bfr-head img[src$=".webp"] { image-rendering: auto; }

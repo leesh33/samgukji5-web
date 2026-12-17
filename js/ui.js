@@ -4,7 +4,7 @@ import { formationSVG, drawFormation, DIR_KO } from './formation-art.js';
 import * as E from './engine.js';
 import * as B from './battle.js';
 import { createDuel, duelRound, DUEL_ACTIONS } from './duel.js';
-import { portraitURL } from './portrait.js';
+import { portraitSrc } from './portrait.js';
 import { playActionFx } from './actionfx.js';
 import { openLegal } from './legal.js';
 import { createMapView } from './mapview.js';
@@ -419,7 +419,7 @@ function renderLords(scenarioId) {
     const lord = gd(f.lord);
     const color = (game && game.factions[f.id]) ? game.factions[f.id].color : (FACTION_COLORS[f.id] || SCENARIO_COLORS[f.id] || '#888');
     return `<button class="lord-card" data-act="pick-lord" data-id="${f.id}" data-sc="${sc.id}">
-      <img src="${portraitURL(lord.id, lord, 56, color)}" alt="${lord.ko}" />
+      <img src="${portraitSrc(lord.id, lord, 56, color)}" alt="${lord.ko}" />
       <div class="lc-name">${f.name}</div>
       ${f.mark && f.mark !== f.name[0] ? `<div class="lc-mark">깃발 ${f.mark}</div>` : ''}
       <div class="lc-meta"><span>성 <b>${f.cities.length}</b></span><span>장수 <b>${f.generals.length}</b></span></div>
@@ -490,7 +490,7 @@ function renderCustomBody() {
 
   $('#custom-body').innerHTML = `
     <div class="cst-preview" style="--fac:${d.color}">
-      <img class="cst-face" src="${portraitURL('cl_lord', preview, 104, d.color, d.style)}" alt="신군주 초상화" />
+      <img class="cst-face" src="${portraitSrc('cl_lord', preview, 104, d.color, d.style)}" alt="신군주 초상화" />
       <div class="cst-who">
         <div class="cst-flag" style="background:${d.color}">${esc(d.mark)}</div>
         <div class="cst-name" data-live="name">${esc(d.name || '새 군주')}</div>
@@ -1226,7 +1226,7 @@ function renderCityPanel(dir = 0) {
     const arm = E.armOf(game, g.id);
     const own = Math.min(E.assignedOf(game, g.id), rk.cap);
     return `<button class="gen-chip ${g.acted ? 'done' : ''} ${rk.canPromote ? 'up' : ''}" data-act="gen-detail" data-gid="${g.id}" title="${t.ko} · ${rk.ko} · 공적 ${rk.merit} · 최대 지휘 ${fmt(rk.cap)}명 · 편성 ${fmt(own)}명 · ${arm}" aria-label="${t.ko} 능력치 보기 — ${rk.ko}, 공적 ${rk.merit}, 최대 지휘 ${fmt(rk.cap)}명, 편성 ${fmt(own)}명, ${arm}">
-      <img src="${portraitURL(g.id, t, 32, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 32, colorOf(g.faction))}" alt="${t.ko}" />
       <span>${t.ko}</span>
       <i class="gc-tr ${own ? 'on' : ''}"><b class="arm-${E.ARMS.indexOf(arm)}">${arm}</b>${own ? fmt(own) : '0'}</i>
       <i class="gc-merit" aria-hidden="true"><b style="width:${Math.max(4, Math.round(rk.progress * 100))}%"></b></i></button>`;
@@ -1683,7 +1683,7 @@ function officerRowHTML(g, actionAct, extra = '', disabledHint = '') {
   const done = g.acted || g.captive;
   const rk = E.rankInfoOf(game, g.id);
   return `<button class="officer-row ${done ? 'done' : ''}" data-act="${actionAct}" data-officer="${g.id}" ${done ? 'disabled' : ''}>
-    <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+    <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
     <div class="or-main">
       <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
       <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>정<b>${t.pol}</b></span><span>매<b>${t.cha}</b></span><span>충<b>${g.loyalty}</b></span><span>친<b>${E.affinityOf(game, g.id)}</b></span></div>
@@ -1758,7 +1758,7 @@ function openCommandSheet(type, cityId) {
       const chance = Math.round(E.hireChance(game, cityId, g.id, officer ? officer.id : null) * 100);
       const bef = E.befriendCheck(game, g.id).ok;
       return `<div class="officer-row hire">
-        <img src="${portraitURL(g.id, t, 40, '#444')}" alt="${t.ko}" />
+        <img src="${portraitSrc(g.id, t, 40, '#444')}" alt="${t.ko}" />
         <div class="or-main"><div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>매<b>${t.cha}</b></span></div>
         <div class="or-stats"><span>친밀 <b>${aff}</b> ${E.affinityLabel(aff)}</span><span>등용 성공률 <b>${chance}%</b></span></div></div>
@@ -1782,7 +1782,7 @@ function openCommandSheet(type, cityId) {
       const t = gd(g.id);
       const maxed = g.loyalty >= 100;
       return `<button class="officer-row" data-act="do-reward" data-officer="${g.id}" data-city="${cityId}" ${maxed ? 'disabled' : ''}>
-        <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+        <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
         <div class="or-main"><div class="or-name">${t.ko}</div>
         <div class="or-stats"><span>충성 <b>${g.loyalty}</b></span><span>친밀 <b>${E.affinityOf(game, g.id)}</b></span><span>매력 <b>${t.cha}</b></span></div></div>
         <div class="or-go">${maxed ? '최대' : '포상'}</div></button>`;
@@ -1825,7 +1825,7 @@ function openFocusSearchSheet(cityId) {
   const rows = all.slice(0, 40).map((g) => {
     const chance = Math.round(g.chance * 100);
     return `<div class="officer-row hire">
-      <img src="${portraitURL(g.id, g, 40, '#444')}" alt="${g.ko}" />
+      <img src="${portraitSrc(g.id, g, 40, '#444')}" alt="${g.ko}" />
       <div class="or-main"><div class="or-name">${g.ko} ${orTagHTML(g)}</div>
       <div class="or-stats"><span>통<b>${g.lead}</b></span><span>무<b>${g.war}</b></span><span>지<b>${g.int}</b></span><span>매<b>${g.cha}</b></span></div>
       <div class="or-stats"><span>${g.cityKo}<b>${g.ownerName}</b></span><span>친밀 <b>${g.affinity}</b></span><span>승낙 <b>${chance}%</b></span></div></div>
@@ -1888,7 +1888,7 @@ function renderFormationLearnSheet() {
     const blocked = owns || g.acted || ap < 1;
     const tag = owns ? '보유' : g.acted ? '완료' : ap < 1 ? '행동력' : '전수';
     return `<button class="officer-row learn ${owns ? 'done' : ''}" data-act="learn-do" data-officer="${g.id}" ${blocked ? 'disabled' : ''}>
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>통솔<b>${t.lead}</b></span><span>지력<b>${t.int}</b></span><span>${owns ? '주력 진형' : '숙련도'}</span></div>
@@ -1922,7 +1922,7 @@ function doLearnFormation(gid) {
   const fx = res.fx || {};
   playActionFx({
     kind: 'learn', name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
-    merit: res.merit || 0, portrait: portraitURL(gid, t, 64, colorOf(game.playerId)),
+    merit: res.merit || 0, portrait: portraitSrc(gid, t, 64, colorOf(game.playerId)),
   }).then(() => { if (learnDraft && !$('#sheet').classList.contains('hidden')) renderFormationLearnSheet(); });
 }
 
@@ -1997,7 +1997,7 @@ function doCommand(type, officerId, cityId) {
   const t = gd(gid);
   playActionFx({
     kind: fx.kind || type, name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
-    merit: fx.merit || res.merit || 0, tone: fx.tone, portrait: portraitURL(gid, t, 64, colorOf(game.playerId)),
+    merit: fx.merit || res.merit || 0, tone: fx.tone, portrait: portraitSrc(gid, t, 64, colorOf(game.playerId)),
   }).then(() => { if (ob.length) onboardToast(ob); });
   if (up) setTimeout(promoteToast, 2100);
 }
@@ -2026,7 +2026,7 @@ function doHire(cityId, gid) {
   const t = gd(officer.id);
   playActionFx({
     kind: 'hire', name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
-    merit: res.merit || 0, tone: fx.tone, portrait: portraitURL(officer.id, t, 64, colorOf(game.playerId)),
+    merit: res.merit || 0, tone: fx.tone, portrait: portraitSrc(officer.id, t, 64, colorOf(game.playerId)),
   }).then(() => { if ((res.onboard || []).length) onboardToast(res.onboard); });
 }
 
@@ -2047,7 +2047,7 @@ function doBefriend(gid) {
   const at = gd(agentId);
   playActionFx({
     kind: 'befriend', name: fx.name || at.ko, line: fx.line || res.msg, delta: fx.delta || '',
-    merit: res.merit || 0, portrait: portraitURL(agentId, at, 64, colorOf(game.playerId)),
+    merit: res.merit || 0, portrait: portraitSrc(agentId, at, 64, colorOf(game.playerId)),
   }).then(refresh);
 }
 
@@ -2063,7 +2063,7 @@ function doReward(cityId, gid) {
   const t = gd(officer.id);
   playActionFx({
     kind: 'reward', name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
-    merit: res.merit || 0, portrait: portraitURL(officer.id, t, 64, colorOf(game.playerId)),
+    merit: res.merit || 0, portrait: portraitSrc(officer.id, t, 64, colorOf(game.playerId)),
   });
 }
 
@@ -2099,7 +2099,7 @@ function renderMoveSheet() {
     const on = d.gids.includes(g.id);
     const done = !!g.acted;
     return `<button class="officer-row ${done ? 'done' : ''} ${on ? 'picked' : ''}" data-act="mv-gen" data-officer="${g.id}" ${done ? 'disabled' : ''}>
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko}${g.id === lordId ? ' <i class="mv-lord">군주</i>' : ''} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>충<b>${g.loyalty}</b></span></div>
@@ -2169,7 +2169,7 @@ function renderTalkSheet() {
     const off = talked || maxed || game.actionPoints < 1;
     const tag = talked ? '이번 달 완료' : maxed ? '충성 최대' : '대화';
     return `<button class="officer-row ${off ? 'done' : ''}" data-act="talk-go" data-officer="${g.id}" ${off ? 'disabled' : ''}>
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>매력 <b>${t.cha}</b></span><span>충성 <b>${g.loyalty}</b></span></div>
@@ -2198,7 +2198,7 @@ function renderTalkScene(gid, res) {
   openSheet(`${E.withJosa(t.ko, '과')}의 대화`,
     `<div class="talk-scene">
       <div class="talk-who">
-        <img src="${portraitURL(gid, t, 64, colorOf(game.playerId))}" alt="${t.ko}" />
+        <img src="${portraitSrc(gid, t, 64, colorOf(game.playerId))}" alt="${t.ko}" />
         <div style="flex:1">
           <div class="talk-name">${t.ko} ${orTagHTML(t)}</div>
           <div class="talk-loy">충성 <b>${res.before}</b> → <b class="up">${res.after}</b><em>+${res.gain}</em></div>
@@ -2283,7 +2283,7 @@ function renderArmySheet() {
     }).join('');
     return `<div class="rg-card ${cur ? '' : 'empty'}" data-gid="${row.gid}">
       <div class="rg-head">
-        <img src="${portraitURL(row.gid, t, 34, colorOf(game.playerId))}" alt="${row.ko}" />
+        <img src="${portraitSrc(row.gid, t, 34, colorOf(game.playerId))}" alt="${row.ko}" />
         <div class="rg-id"><b>${row.ko}</b><span>${row.rankKo} · 지휘 ${fmt(row.cap)}</span>${specChipsHTML(t, 'rg-spec')}</div>
         <div class="rg-arms" role="group" aria-label="${row.ko} 병종">${armHTML}</div>
       </div>
@@ -2522,7 +2522,7 @@ function openAttackEnemySheet(enemyCityId) {
   if (!sources.length) { toast('공격할 수 있는 인접 아군 성이 없습니다.'); sfx.fail(); return; }
   openSheet(`${CITY_BY_ID[enemyCityId].ko} 공격`, `<p class="note">어느 성에서 출진할지 고르세요.</p>
     ${sources.map((s) => `<button class="officer-row" data-act="march-from" data-city="${s}" data-to="${enemyCityId}">
-      <img src="${portraitURL(Object.values(game.generals).find((g) => g.city === s && g.faction === game.playerId)?.id || game.factions[game.playerId].lord, gd(game.factions[game.playerId].lord), 40, colorOf(game.playerId))}" alt="" />
+      <img src="${portraitSrc(Object.values(game.generals).find((g) => g.city === s && g.faction === game.playerId)?.id || game.factions[game.playerId].lord, gd(game.factions[game.playerId].lord), 40, colorOf(game.playerId))}" alt="" />
       <div class="or-main"><div class="or-name">${CITY_BY_ID[s].ko}</div><div class="or-stats"><span>병력 <b>${fmt(game.cities[s].troops)}</b></span><span>장수 <b>${E.generalsInCity(game, s).length}</b></span></div></div>
       <div class="or-go">출진</div></button>`).join('')}`);
 }
@@ -3024,7 +3024,7 @@ function unitInfoHTML(u) {
   const faced = u.gid ? gd(u.gid) : null;
   const faceCol = u.side === battle.playerSide ? colorOf(game.playerId) : '#8c2f24';
   return `<div class="bt-unitinfo">
-    ${faced ? `<img class="bu-face" src="${portraitURL(u.gid, faced, 56, faceCol)}" alt="${faced.ko}" />` : ''}
+    ${faced ? `<img class="bu-face" src="${portraitSrc(u.gid, faced, 56, faceCol)}" alt="${faced.ko}" />` : ''}
     ${formationSVG(u.formation, u.dir || 'E', 34)}
     <div class="bu-main">
       <div class="bu-name"><b>${u.name}</b> <span>${fmt(u.troops)} · 사기 ${Math.round(u.morale)}</span>${u.acted ? ' <i class="bu-done">행동 완료</i>' : ''}${u.confused > 0 ? ' <i class="bu-chaos">혼란</i>' : ''}</div>
@@ -3644,7 +3644,7 @@ function prisonerRowHTML(rec) {
   const chance = Math.round(E.recruitChance(game, rec.gid) * 100);
   const confirm = execConfirm === rec.gid;
   return `<div class="pw-row">
-    <img src="${portraitURL(rec.gid, t, 46, colorOf(rec.faction))}" alt="" />
+    <img src="${portraitSrc(rec.gid, t, 46, colorOf(rec.faction))}" alt="" />
     <div class="pw-main">
       <div class="pw-name">${t.ko}${rec.isLord ? ' <i class="pw-lord">군주</i>' : ''}</div>
       <div class="pw-stats">통 <b>${t.lead}</b> 무 <b>${t.war}</b> 지 <b>${t.int}</b> 매 <b>${t.cha}</b></div>
@@ -3709,7 +3709,7 @@ function openDuel(target, mineArg = null, opts = {}) {
 
 function renderDuel() {
   const { d, mine, target } = duelCtx;
-  const img = (gid, color) => `<img src="${portraitURL(gid, gd(gid), 62, color)}" alt="" />`;
+  const img = (gid, color) => `<img src="${portraitSrc(gid, gd(gid), 62, color)}" alt="" />`;
   const sideColor = (isMine) => (isMine ? colorOf(game.playerId) : '#8c2f24');
   $('#duel-a').className = 'fighter a';
   $('#duel-a').innerHTML = `${img(d.a.gid, sideColor(true))}
@@ -3792,12 +3792,12 @@ function openProvokeSheet(ev) {
     </div>
     <div class="provoke-faces">
       <div class="pf a">
-        <img src="${portraitURL(ev.target.gid, tt, 46, colorOf(game.playerId))}" alt="" />
+        <img src="${portraitSrc(ev.target.gid, tt, 46, colorOf(game.playerId))}" alt="" />
         <div class="pf-main"><b>${tt.ko}</b><span>아군 · 무력 ${tt.war} · 병력 ${fmt(ev.target.troops)}</span></div>
       </div>
       <div class="pf-sep">VS</div>
       <div class="pf b">
-        <img src="${portraitURL(ev.challenger.gid, ct, 46, '#8c2f24')}" alt="" />
+        <img src="${portraitSrc(ev.challenger.gid, ct, 46, '#8c2f24')}" alt="" />
         <div class="pf-main"><b>${ct.ko}</b><span>적군 · 무력 ${ct.war} · 병력 ${fmt(ev.challenger.troops)}</span></div>
       </div>
     </div>
@@ -3981,7 +3981,7 @@ function renderDiplomacySheet() {
     const btns = open ? diploPanelHTML(d, b) : '';
     return `<div class="dp-row ${tone} ${open ? 'open' : ''}">
       <button class="dp-top" data-act="diplo-open" data-fid="${d.id}" aria-expanded="${open}">
-        <img src="${portraitURL(d.lordId, gd(d.lordId), 44, d.color)}" alt="${d.lordName}" />
+        <img src="${portraitSrc(d.lordId, gd(d.lordId), 44, d.color)}" alt="${d.lordName}" />
         <div class="dp-main">
           <div class="dp-name">${d.name}군 <small>${d.lordName}</small></div>
           <div class="dp-meta">성 ${d.cities} · 병력 ${fmt(d.troops)} · 명성 ${d.fame}</div>
@@ -4159,7 +4159,7 @@ function renderPlotSheet() {
     const on = d.gid === g.id;
     const chance = Math.round(E.plotChance(game, d.fromCityId, d.toCityId, d.kind, g.id) * 100);
     return `<button class="officer-row ${on ? 'picked' : ''} ${g.acted ? 'done' : ''}" data-act="plot-gen" data-officer="${g.id}" ${g.acted ? 'disabled' : ''}>
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>지 <b>${t.int}</b></span><span>충 <b>${g.loyalty}</b></span><span>성공률 <b>${chance}%</b></span></div>
@@ -4205,7 +4205,7 @@ function doPlot() {
   const fx = res.fx || {};
   playActionFx({
     kind: 'plot', name: fx.name || t.ko, line: fx.line || res.msg, delta: fx.delta || '',
-    merit: res.merit || 0, tone: fx.tone, portrait: portraitURL(d.gid, t, 64, colorOf(game.playerId)),
+    merit: res.merit || 0, tone: fx.tone, portrait: portraitSrc(d.gid, t, 64, colorOf(game.playerId)),
   });
 }
 
@@ -4357,7 +4357,7 @@ function openTreasurePick(tid) {
         ? `${same.kind} ${same.ko} → 교체`
         : `지닌 보물 ${held.map((x) => x.ko).join('·')}`;
     return `<button class="officer-row" data-act="treasure-award" data-tid="${tid}" data-gid="${g.id}">
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko} <span class="or-tag">${tag}</span></div>
         <div class="or-stats"><span>통<b>${t.lead}</b></span><span>무<b>${t.war}</b></span><span>지<b>${t.int}</b></span><span>정<b>${t.pol}</b></span><span>매<b>${t.cha}</b></span></div>
@@ -4397,7 +4397,7 @@ function openAdvisorSheet() {
   }
   const rows = gens.map(({ g, t }) => `
     <button class="officer-row ${g.id === cur ? 'picked' : ''}" data-act="advisor-pick" data-gid="${g.id}">
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko} ${g.id === cur ? '<i class="mv-lord">참모</i>' : ''} ${orTagHTML(t)}</div>
         <div class="or-stats"><span>지력 <b>${t.int}</b></span><span>정치 <b>${t.pol}</b></span><span>충성 <b>${g.loyalty}</b></span></div>
@@ -4448,7 +4448,7 @@ function openBriefingSheet() {
 function renderBriefingSheet() {
   const b = Brief.militaryBriefing(game);
   const sp = b.speaker;
-  const face = sp ? `<img src="${portraitURL(sp.id, gd(sp.id), 44, colorOf(game.playerId))}" alt="${esc(sp.ko)}" />` : '';
+  const face = sp ? `<img src="${portraitSrc(sp.id, gd(sp.id), 44, colorOf(game.playerId))}" alt="${esc(sp.ko)}" />` : '';
   const role = sp ? (sp.isAdvisor ? `참모 · 지력 ${sp.int}` : '군주 · 참모 없음') : '참모 없음';
   const ad = b.autoDev;
   const autoBlock = `<div class="sp-block">
@@ -4652,7 +4652,7 @@ function infoTabHTML() {
       const trTag = trNames.length > 1 ? `${trNames[0]} +${trNames.length - 1}` : trNames[0];
       return `
       <button class="info-gen" data-act="gen-detail" data-gid="${g.gid}">
-        <img src="${portraitURL(g.gid, gd(g.gid), 34, g.faction ? colorOf(g.faction) : '#6b6b6b')}" alt="${g.ko}" />
+        <img src="${portraitSrc(g.gid, gd(g.gid), 34, g.faction ? colorOf(g.faction) : '#6b6b6b')}" alt="${g.ko}" />
         <div class="ig-main">
           <div class="ig-name">${g.ko}${g.isAdvisor ? ' <i class="mv-lord">참모</i>' : ''}${trTag ? ` <i class="ig-tr">${trTag}</i>` : ''}<em>${infoScope === 'all' ? g.factionName + ' · ' + g.city : g.city}</em></div>
           <div class="ig-stats"><span>통 ${g.lead}</span><span>무 ${g.war}</span><span>지 ${g.int}</span><span>정 ${g.pol}</span><span>매 ${g.cha}</span>${infoScope === 'mine' ? `<span>충 ${g.loyalty}</span><span>친 ${g.affinity}</span>` : ''}</div>
@@ -4763,7 +4763,7 @@ function codexListHTML() {
     const fac = Codex.historyFactionOf(r.gid);
     const color = r.got ? ((fac && fac.color) || '#8a7a5a') : '#3a3428';
     return `<button class="cx-card ${r.got ? 'got' : 'locked'}" data-act="codex-gen" data-gid="${r.gid}" aria-label="${r.got ? r.ko : '미수집 장수'}">
-      <img src="${portraitURL(r.gid, gd(r.gid), 52, color)}" alt="" />
+      <img src="${portraitSrc(r.gid, gd(r.gid), 52, color)}" alt="" />
       <b>${r.got ? r.ko : '???'}</b>
       <span>${r.got ? `${r.arms} · ${r.mark}` : '아직 만나지 못함'}</span>
     </button>`;
@@ -4800,7 +4800,7 @@ function openCodexGeneral(gid) {
     </div>`).join('');
   openSheet(`${r.ko} — 열전`, `
     <div class="cx-detail">
-      <img class="cx-face" src="${portraitURL(gid, g, 96, (fac && fac.color) || '#8a7a5a')}" alt="${r.ko}" />
+      <img class="cx-face" src="${portraitSrc(gid, g, 96, (fac && fac.color) || '#8a7a5a')}" alt="${r.ko}" />
       <div class="cx-id">
         <div class="cx-name">${r.ko}</div>
         <div class="cx-sub"><b>${fac ? fac.name + '군' : '재야'}</b> · ${r.arms} · 지금 ${r.standingKo}</div>
@@ -5154,7 +5154,7 @@ function renderLegionRegister() {
     return `<button class="pick-chip ${on ? 'on' : ''}" data-act="legion-city" data-city="${c.id}">${CITY_BY_ID[c.id].ko} <b>${fmt(c.troops)}</b></button>`;
   }).join('');
   const gens = snap ? snap.generals.map((g) => `<div class="lg-genrow">
-      <img src="${portraitURL(g.id, gd(g.id), 34, colorOf(game.playerId))}" alt="" />
+      <img src="${portraitSrc(g.id, gd(g.id), 34, colorOf(game.playerId))}" alt="" />
       <span class="lg-gn">${esc(g.ko)}<em>${g.arm} · ${esc((FORMATIONS[g.formation] || {}).ko || '')}</em></span>
       <span class="lg-gs">통 ${g.lead} · 무 ${g.war} · 지 ${g.int}</span>
       <b class="lg-gt">${fmt(g.troops)}</b>
@@ -5580,7 +5580,7 @@ function openGeneralDetail(gid) {
   }).join('');
   openSheet(`${t.ko} — 장수`, `
     <div class="gd-top">
-      <img class="gd-face" src="${portraitURL(gid, t, 92, colorOf(rec.faction))}" alt="${t.ko}" />
+      <img class="gd-face" src="${portraitSrc(gid, t, 92, colorOf(rec.faction))}" alt="${t.ko}" />
       <div class="gd-id">
         <div class="gd-name">${t.ko}</div>
         <div class="gd-sub"><b style="color:${fac ? fac.color : '#9a8f7a'}">${fac ? fac.name + '군' : '재야'}</b>${city ? ` · ${city.ko} 주둔` : ''}</div>
@@ -5624,7 +5624,7 @@ function openPromoteSheet() {
     const chk = E.canPromote(game, g.id);
     const next = rk.next;
     return `<div class="officer-row promo-row ${chk.ok ? 'ready' : ''}">
-      <img src="${portraitURL(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
+      <img src="${portraitSrc(g.id, t, 40, colorOf(g.faction))}" alt="${t.ko}" />
       <div class="or-main">
         <div class="or-name">${t.ko} <span class="or-rank ${chk.ok ? 'up' : ''}">${rk.ko}</span></div>
         <div class="pm-gauge">
@@ -5656,7 +5656,7 @@ function doPromote(gid) {
   playActionFx({
     kind: 'promote', name: t.ko, line: `${E.withJosa(res.to, '로')} 임명되었습니다!`,
     delta: `최대 지휘 ${fmt(res.cap)} · 충성 +${res.loyaltyGain != null ? res.loyaltyGain : E.PROMOTE_LOYALTY}`,
-    merit: 0, portrait: portraitURL(gid, t, 64, colorOf(game.playerId)),
+    merit: 0, portrait: portraitSrc(gid, t, 64, colorOf(game.playerId)),
   }).then(() => { if (game) openPromoteSheet(); });
 }
 
@@ -5835,7 +5835,7 @@ function loadRow(slot, raw, label) {
     info = `${s.year}년 ${s.month}월 · ${f.name} · 성 ${E.factionCities(s, s.playerId).length}곳`;
   } catch (e) { info = '손상된 기록'; }
   return `<button class="officer-row" data-act="do-load" data-slot="${slot}">
-    <img src="${portraitURL('save-' + slot, { war: 60, lead: 60 }, 40, '#3a3428')}" alt="" />
+    <img src="${portraitSrc('save-' + slot, { war: 60, lead: 60 }, 40, '#3a3428')}" alt="" />
     <div class="or-main"><div class="or-name">${label}</div><div class="or-stats">${info}</div></div>
     <div class="or-go">불러오기</div></button>`;
 }
@@ -6487,7 +6487,7 @@ function onClick(e) {
       openSheet('일기토 상대', opts.map((u) => {
         const t = gd(u.gid);
         return `<button class="officer-row" data-act="bt-duel-go" data-unit="${u.id}">
-          <img src="${portraitURL(u.gid, t, 40, '#8c2f24')}" alt="" />
+          <img src="${portraitSrc(u.gid, t, 40, '#8c2f24')}" alt="" />
           <div class="or-main"><div class="or-name">${t.ko}</div>
           <div class="or-stats"><span>무력 <b>${t.war}</b></span><span>병력 <b>${fmt(u.troops)}</b></span><span>사기 <b>${Math.round(u.morale)}</b></span></div></div>
           <div class="or-go">일기토</div></button>`;
