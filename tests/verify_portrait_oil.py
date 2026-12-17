@@ -112,6 +112,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(450)
     page.click('[data-act="info-scope"][data-scope="all"]')
     page.wait_for_timeout(700)
+    # 안내 토스트(첫 달 조언)가 걷힌 뒤에 찍는다
+    for _ in range(12):
+        if not page.locator(".toast").count() or not page.locator(".toast").first.is_visible():
+            break
+        page.wait_for_timeout(600)
     roster = portrait_state(page, ".info-gen img")
     step("무장 일람 초상 40장 이상 모두 로드", roster["count"] >= 40 and roster["loaded"] == roster["count"],
          f"{roster['loaded']}/{roster['count']} · 깨진 그림 {roster['broken']}")
