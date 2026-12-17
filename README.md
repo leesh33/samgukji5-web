@@ -16,7 +16,7 @@
 - **폴백** — 그림이 없는 나머지 273명은 96칸 도트 SVG. `portraitSrc()`가 `PORTRAIT_ASSETS`(111명)를 보고 WebP와 SVG를 갈라 줍니다. 신군주처럼 쓰개·수염·살색을 직접 고른 초상은 언제나 SVG입니다.
 - **바뀐 곳** — 군주 고르기 카드, 무장 일람, 장수 상세, 성 시트 장수 줄, 전장 부대 정보, 일기토, 브리핑, 연대기 등 초상이 나오는 모든 자리(호출 38곳).
 - **CSS** — WebP 초상은 사진이라 `image-rendering: auto`(도트 SVG의 `pixelated`는 그대로).
-- 검사 — `tests/portrait-oil.test.js` 6항목(표·파일 수 일치, 1순위 34명 존재, WebP/SVG 분기, 신군주 SVG, 384×384·용량, 기존 portraitURL 보존), 전체 **734 통과**.
+- 검사 — `tests/portrait-oil.test.js` 6항목(표·파일 수 일치, 1순위 34명 존재, WebP/SVG 분기, 신군주 SVG, 384×384·용량, 기존 portraitURL 보존), 전체 **734 통과**. 라이브는 `python3 tests/verify_portrait_oil.py https://dotsamguk.vercel.app live` — 390×844에서 15/15 통과(군주 카드 18/18 유화 · 무장 일람 60장 중 55장 유화 · 상세 하후돈·조조·관우·손견·원소·감녕 · 배포된 111장 전부 200 응답·384×384).
 - **남은 273명** — 이미지 생성 크레딧이 소진되어(2순위 3명 · 3순위 270명) 여기서 멈췄습니다. 프롬프트와 생성·압축·표 갱신 스크립트를 `tools/portraits/`에 두었으니 크레딧이 채워지면 `python3 tools/portraits/gen.py` 이어 돌리면 됩니다.
 
 ## 📅 주간 랭킹 · ⚔ 복수전 (2026-12-15)

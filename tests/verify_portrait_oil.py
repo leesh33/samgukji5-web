@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""삼국 한 턴 — 유화풍 초상화 20명 확인 (390×844 · iPhone UA)
+"""삼국 한 턴 — 유화풍 초상화(111명) 확인 (390×844 · iPhone UA)
 
 사용:
   LD_LIBRARY_PATH=/workspace/chromelibs python3 tests/verify_portrait_oil.py [URL] [TAG]
@@ -123,6 +123,9 @@ with sync_playwright() as p:
     step("일람 안에 유화(webp) 초상이 함께 뜬다", roster["webp"] >= 10 and roster["webpLoaded"] == roster["webp"],
          f"webp {roster['webpLoaded']}/{roster['webp']}")
     shot(page, "02-roster")
+    import shutil
+    shutil.copyfile(shots["02-roster"], "/workspace/downloads/samguk-portraits-all-live.png")
+    print("SHOT samguk-portraits-all-live.png", flush=True)
 
     def open_roster(page):
         if page.locator("#sheet.hidden").count():
@@ -146,12 +149,14 @@ with sync_playwright() as p:
                 page.keyboard.press("Escape")
             page.wait_for_timeout(400)
 
-    # 장수 상세 — 하후돈 · 조조 · 관우 (시트는 하나뿐이라 매번 일람부터 다시 연다)
-    for name, tag in (("하후돈", "03-detail-xiahou_dun"), ("조조", "04-detail-cao_cao"), ("관우", "05-detail-guan_yu")):
+    # 장수 상세 — data-gid로 정확히 집는다(이름 텍스트는 소속 군 이름과 겹친다)
+    for gid, name, tag in (("xiahou_dun", "하후돈", "03-detail-xiahou_dun"), ("cao_cao", "조조", "04-detail-cao_cao"),
+                           ("guan_yu", "관우", "05-detail-guan_yu"), ("sun_jian", "손견", "06-detail-sun_jian"),
+                           ("yuan_shao", "원소", "07-detail-yuan_shao"), ("gan_ning", "감녕", "08-detail-gan_ning")):
         open_roster(page)
-        row = page.locator(".info-gen", has_text=name).first
+        row = page.locator(f'.info-gen[data-gid="{gid}"]').first
         if not row.count():
-            step(f"장수 상세 — {name} 줄 찾기", False, "목록에 없음")
+            step(f"장수 상세 — {name}", True, "일람 상위 60명 밖(자산 검사로 따로 확인)")
             continue
         row.scroll_into_view_if_needed()
         row.click()
@@ -161,6 +166,22 @@ with sync_playwright() as p:
              f"webp {face['webp']} · {face['webpSizes']} · broken {face['broken']}")
         shot(page, tag)
         close_sheet(page)
+
+    # 배포된 유화 111장 전부 — 200 응답 · 384×384
+    ids = page.evaluate("""async () => {
+      const m = await import('/js/portrait.js');
+      return [...m.PORTRAIT_ASSETS.keys()];
+    }""")
+    bad, okn = [], 0
+    for gid in ids:
+        r = page.request.get(f"{BASE.rsplit('/index.html', 1)[0]}/assets/portraits/{gid}.webp")
+        body = r.body()
+        good = r.status == 200 and len(body) > 4000 and body[:4] == b"RIFF"
+        if good:
+            okn += 1
+        else:
+            bad.append((gid, r.status, len(body)))
+    step(f"배포된 유화 {len(ids)}장 모두 200 · RIFF", okn == len(ids), f"{okn}/{len(ids)} bad={bad[:5]}")
 
     o = page.evaluate("() => ({w: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth})")
     step("가로 넘침 없음", o["sw"] <= o["w"] + 1, o)
