@@ -931,10 +931,10 @@ export function portraitURL(gid, general, size = 64, color = '#3b4f6b', style = 
   return portraitSVG(gid, general, size, color, style);
 }
 
-/* ---------- 유화풍 초상화 (111명) ----------
+/* ---------- 유화풍 초상화 (200명) ----------
    정통 삼국지 유화풍 그림을 WebP로 얹은 장수들.
-   그림이 있는 장수만 이 목록에 넣고, 나머지 273명은 위의 96칸 도트 SVG가 그대로 나온다.
-   그림은 384×384(정사각) · 장당 15~40KB — 111장을 합쳐 2.9MB다.
+   그림이 있는 장수만 이 목록에 넣고, 나머지 184명은 위의 96칸 도트 SVG가 그대로 나온다.
+   그림은 384×384(정사각) · 장당 15~40KB — 200장을 합쳐 4.9MB다.
    나머지 장수 그림을 더 만들면 assets/portraits/에 파일을 넣고 이 표에 한 줄씩 추가하면 된다
    (tools/portraits/ 에 생성 스크립트가 있다). */
 export const PORTRAIT_ASSETS = new Map([
@@ -942,30 +942,52 @@ export const PORTRAIT_ASSETS = new Map([
   ['cao_hong', '조홍'], ['zhang_liao', '장료'], ['xu_huang', '서황'], ['yue_jin', '악진'],
   ['yu_jin', '우금'], ['dian_wei', '전위'], ['xu_chu', '허저'], ['xun_yu', '순욱'],
   ['xun_you', '순유'], ['guo_jia', '곽가'], ['cheng_yu', '정욱'], ['sima_yi', '사마의'],
-  ['jia_xu', '가후'], ['liu_ye', '유엽'], ['man_chong', '만총'], ['cao_ang', '조앙'],
-  ['wen_pin', '문빙'], ['li_dian', '이전'], ['zhang_he', '장합'], ['gao_lan', '고람'],
-  ['zhu_ling', '주령'], ['cao_chun', '조순'], ['cao_xiu', '조휴'], ['liu_bei', '유비'],
-  ['guan_yu', '관우'], ['zhang_fei', '장비'], ['zhao_yun', '조운'], ['zhuge_liang', '제갈량'],
-  ['pang_tong', '방통'], ['huang_zhong', '황충'], ['wei_yan', '위연'], ['fa_zheng', '법정'],
-  ['li_yan', '이엄'], ['wu_yi', '오의'], ['ma_dai', '마대'], ['sun_jian', '손견'],
-  ['sun_ce', '손책'], ['sun_quan', '손권'], ['zhou_yu', '주유'], ['lu_su', '노숙'],
-  ['lu_meng', '여몽'], ['lu_xun', '육손'], ['huang_gai', '황개'], ['han_dang', '한당'],
-  ['cheng_pu', '정보'], ['taishi_ci', '태사자'], ['gan_ning', '감녕'], ['zhou_tai', '주태'],
-  ['jiang_qin', '장흠'], ['lv_fan', '여범'], ['zhuge_jin', '제갈근'], ['ling_tong', '능통'],
-  ['xu_sheng', '서성'], ['ding_feng', '정봉'], ['zhu_zhi', '주치'], ['lu_bu', '여포'],
-  ['chen_gong', '진궁'], ['gao_shun', '고순'], ['yuan_shao', '원소'], ['yan_liang', '안량'],
-  ['wen_chu', '문추'], ['ju_shou', '저수'], ['tian_feng', '전풍'], ['liu_biao', '유표'],
-  ['kuai_yue', '괴월'], ['liu_zhang', '유장'], ['zhang_ren', '장임'], ['huang_quan', '황권'],
-  ['ma_teng', '마등'], ['ma_chao', '마초'], ['pang_de', '방덕'], ['han_sui', '한수'],
-  ['gongsun_zan', '공손찬'], ['gongsun_du', '공손도'], ['yuan_shu', '원술'], ['zhang_lu', '장로'],
-  ['tao_qian', '도겸'], ['liu_yao', '유요'], ['kong_rong', '공융'], ['li_jue', '이각'],
-  ['shi_xie', '사섭'], ['zhang_jue', '장각'], ['huangfu_song', '황보숭'], ['lu_zhi', '노식'],
-  ['zhu_jun', '주준'], ['he_jin', '하진'], ['dong_zhuo', '동탁'], ['hua_xiong', '화웅'],
-  ['li_ru', '이유'], ['cao_pi', '조비'], ['cao_rui', '조예'], ['deng_ai', '등애'],
-  ['zhong_hui', '종회'], ['yang_hu', '양호'], ['sima_shi', '사마사'], ['jiang_wei', '강유'],
-  ['lu_kang', '육항'], ['meng_huo', '맹획'], ['wutugu', '올돌골'], ['liu_yan', '유언'],
-  ['chen_qun', '진군'], ['wen_yang', '문앙'], ['zhong_yao', '종요'], ['liu_shan', '유선'],
-  ['quan_cong', '전종'], ['zhu_huan', '주환'], ['lv_dai', '여대'],
+  ['jia_xu', '가후'], ['liu_ye', '유엽'], ['man_chong', '만총'], ['lv_qian', '여건'],
+  ['cao_ang', '조앙'], ['wen_pin', '문빙'], ['li_dian', '이전'], ['zhang_he', '장합'],
+  ['gao_lan', '고람'], ['zhu_ling', '주령'], ['mao_jie', '모개'], ['cao_chun', '조순'],
+  ['cao_xiu', '조휴'], ['liu_bei', '유비'], ['guan_yu', '관우'], ['zhang_fei', '장비'],
+  ['zhao_yun', '조운'], ['zhuge_liang', '제갈량'], ['xu_shu', '서서'], ['pang_tong', '방통'],
+  ['huang_zhong', '황충'], ['wei_yan', '위연'], ['fa_zheng', '법정'], ['li_yan', '이엄'],
+  ['sun_qian', '손건'], ['mi_zhu', '미축'], ['jian_yong', '간옹'], ['yan_yan', '엄안'],
+  ['wu_yi', '오의'], ['liao_hua', '요화'], ['ma_dai', '마대'], ['chen_deng', '진등'],
+  ['chen_gui', '진규'], ['sun_jian', '손견'], ['sun_ce', '손책'], ['sun_quan', '손권'],
+  ['zhou_yu', '주유'], ['lu_su', '노숙'], ['lu_meng', '여몽'], ['lu_xun', '육손'],
+  ['huang_gai', '황개'], ['han_dang', '한당'], ['cheng_pu', '정보'], ['taishi_ci', '태사자'],
+  ['gan_ning', '감녕'], ['zhou_tai', '주태'], ['jiang_qin', '장흠'], ['lv_fan', '여범'],
+  ['zhuge_jin', '제갈근'], ['zhang_zhao', '장소'], ['gu_yong', '고옹'], ['ling_tong', '능통'],
+  ['xu_sheng', '서성'], ['ding_feng', '정봉'], ['zhu_zhi', '주치'], ['sun_huan', '손환'],
+  ['lu_bu', '여포'], ['chen_gong', '진궁'], ['gao_shun', '고순'], ['zang_ba', '장패'],
+  ['yuan_shao', '원소'], ['yuan_shang', '원상'], ['yan_liang', '안량'], ['wen_chu', '문추'],
+  ['ju_shou', '저수'], ['tian_feng', '전풍'], ['feng_ji', '봉기'], ['shen_pei', '심배'],
+  ['gao_gan', '고간'], ['liu_biao', '유표'], ['cai_mao', '채모'], ['kuai_yue', '괴월'],
+  ['huang_zu', '황조'], ['han_song', '한숭'], ['yi_ji', '이규'], ['liu_zhang', '유장'],
+  ['zhang_ren', '장임'], ['huang_quan', '황권'], ['liu_gui', '유괴'], ['yang_huai', '양회'],
+  ['gao_pei', '고패'], ['ma_teng', '마등'], ['ma_chao', '마초'], ['pang_de', '방덕'],
+  ['ma_xiu', '마휴'], ['han_sui', '한수'], ['yan_xing', '염행'], ['gongsun_zan', '공손찬'],
+  ['gongsun_du', '공손도'], ['yuan_shu', '원술'], ['zhang_lu', '장로'], ['zhang_wei', '장위'],
+  ['yang_ren', '양임'], ['yan_pu', '염포'], ['tao_qian', '도겸'], ['liu_yao', '유요'],
+  ['kong_rong', '공융'], ['li_jue', '이각'], ['shi_xie', '사섭'], ['zhang_jue', '장각'],
+  ['huangfu_song', '황보숭'], ['lu_zhi', '노식'], ['zhu_jun', '주준'], ['he_jin', '하진'],
+  ['dong_zhuo', '동탁'], ['hua_xiong', '화웅'], ['li_ru', '이유'], ['xu_rong', '서영'],
+  ['cao_pi', '조비'], ['cao_rui', '조예'], ['cao_zhen', '조진'], ['deng_ai', '등애'],
+  ['zhong_hui', '종회'], ['yang_hu', '양호'], ['du_yu', '두예'], ['guo_huai', '곽회'],
+  ['xiahou_ba', '하후패'], ['sima_shi', '사마사'], ['sima_zhao', '사마소'], ['jiang_wei', '강유'],
+  ['zhang_wan', '장완'], ['fei_yi', '비의'], ['guo_jun', '곽준'], ['ma_zhong', '마충'],
+  ['guan_xing', '관흥'], ['wang_ping', '왕평'], ['ma_su', '마속'], ['lu_kang', '육항'],
+  ['zhu_ran', '주연'], ['zhuge_ke', '제갈각'], ['meng_huo', '맹획'], ['wutugu', '올돌골'],
+  ['liu_yan', '유언'], ['xiahou_shang', '하후상'], ['xiahou_xuan', '하후현'], ['cao_zhang', '조창'],
+  ['chen_tai', '진태'], ['chen_qun', '진군'], ['sima_fu', '사마부'], ['wang_ling', '왕릉'],
+  ['guanqiu_jian', '관구검'], ['wen_yang', '문앙'], ['zhuge_dan', '제갈탄'], ['zhong_yao', '종요'],
+  ['hua_xin', '화흠'], ['wang_lang', '왕랑'], ['dong_zhao', '동소'], ['sun_li', '손례'],
+  ['meng_da', '맹달'], ['xin_pi', '신비'], ['yang_xiu', '양수'], ['li_tong', '이통'],
+  ['jia_kui', '가규'], ['wang_ji', '왕기'], ['hu_zhi', '호질'], ['hu_zun', '호준'],
+  ['wang_chang', '왕창'], ['tian_yu', '전예'], ['wei_guan', '위관'], ['qin_lang', '진랑'],
+  ['he_zhao', '학소'], ['liu_shan', '유선'], ['zhang_yi', '장억'], ['chen_dao', '진도'],
+  ['luo_xian', '나헌'], ['quan_cong', '전종'], ['zhu_huan', '주환'], ['bu_zhi', '보즐'],
+  ['sun_shao', '손소'], ['lv_dai', '여대'], ['zhu_ju', '주거'], ['wu_can', '오찬'],
+  ['luo_tong', '낙통'], ['shi_yi_wu', '시의'], ['kan_ze', '감택'], ['yan_jun', '엄준'],
+  ['lu_kai', '육개'], ['sun_jiao', '손교'], ['liu_qi', '유기'], ['liu_yu', '유우'],
+  ['kuai_liang', '괴량'], ['chen_qian', '진건'], ['li_hui', '이회'], ['huo_yi', '곽익'],
 ]);
 const PORTRAIT_DIR = 'assets/portraits/';
 
