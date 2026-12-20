@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""삼국 한 턴 — 유화풍 초상화(280명) 확인 (390×844 · iPhone UA)
+"""삼국 한 턴 — 유화풍 초상화(360명) 확인 (390×844 · iPhone UA)
 
 사용:
   LD_LIBRARY_PATH=/workspace/chromelibs python3 tests/verify_portrait_oil.py [URL] [TAG]
@@ -167,7 +167,7 @@ with sync_playwright() as p:
         shot(page, tag)
         close_sheet(page)
 
-    # 배포된 유화 280장 전부 — 200 응답 · 384×384
+    # 배포된 유화 360장 전부 — 200 응답 · 384×384
     ids = page.evaluate("""async () => {
       const m = await import('/js/portrait.js');
       return [...m.PORTRAIT_ASSETS.keys()];

@@ -190,7 +190,7 @@ test('시각 표기 — 방금·시간 전·일 전', () => {
 /* ---------- 엔진 ---------- */
 test('한 판 결과 — 이번 주 기록과 복수전 명단에 함께 남는다', () => {
   const s = newGame(93);
-  const now = at('2026-12-15T10:00:00+09:00');
+  const now = Date.now(); // 이번 주 안에서 한 판씩 남긴다 — 주 경계를 넘어가면 기록이 0으로 돌아가므로 실제 시계의 이번 주를 쓴다
   const foe = FOE();
   const first = E.legionNoteResult(s, { kind: 'expedition', win: false, foe, nowMs: now });
   assert.deepEqual({ w: first.weekly.wins, l: first.weekly.losses }, { w: 0, l: 1 });
@@ -214,12 +214,12 @@ test('한 판 결과 — 이번 주 기록과 복수전 명단에 함께 남는�
 
 test('주가 바뀌면 이번 주 기록이 0부터 — 전체 전적은 그대로', () => {
   const s = newGame(94);
-  const mon = at('2026-12-14T09:00:00+09:00');
+  const mon = LG.weekStart(Date.now()) + 9 * 3600 * 1000; // 이번 주 월요일 09:00 (실제 시계와 같은 주)
   E.legionNoteResult(s, { kind: 'expedition', win: true, foe: FOE(), nowMs: mon });
   s.legion.records.wins = 7;
   assert.equal(E.legionWeek(s, mon).wins, 1);
   const nextWeek = E.legionWeek(s, mon + 8 * 86400000);
-  assert.deepEqual(nextWeek, { key: '2026-12-21', wins: 0, losses: 0, revengeWins: 0 });
+  assert.deepEqual(nextWeek, { key: LG.weekKey(mon + 8 * 86400000), wins: 0, losses: 0, revengeWins: 0 });
   assert.equal(s.legion.records.wins, 7, '전체 전적은 지워지지 않는다');
 });
 
